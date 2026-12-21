@@ -1,8 +1,8 @@
-# Mika documentation
+# ULTRON-PRO documentation
 
 [简体中文](README.md) | English
 
-All of Mika's documentation lives here. If you're new, reading the "Getting started" docs in order is enough; look up the rest when you need it.
+All ULTRON-PRO documentation lives here. If you're new, reading the "Getting started" docs in order is enough; look up the rest when you need it.
 
 ## Getting started (in order)
 
