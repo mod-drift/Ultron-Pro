@@ -1,4 +1,4 @@
-# Mika 全面梳理：架构、清理与补丁式实现（2026-12-14）
+# ULTRON-PRO 全面梳理：架构、清理与补丁式实现（2026-12-14）
 
 基于提交 `6d5885c9a`（0.1.61）。这份文档是给后续动手的人和 Agent 用的工作底稿：每条有编号、位置、证据、改法、风险和把握，可以按编号单独领走。
 
@@ -113,7 +113,7 @@
 - `ExportLabels` 的 `answer`、`screens` 没人读，删要连带 13 种语言的字符串。
 - `cap/phonedata/DeviceData.kt` 的机型拼法和 `DeviceIdentity.modelName` 不一致，是工具输出，没动。
 
-### 真机回归（2026-12-15，荣耀 Android 14，Mika Dev）
+### 真机回归（2026-12-15，荣耀 Android 14，ULTRON-PRO Dev）
 
 - 挑了和这三批改动相关的 34 个真机测试类（任务、静音、确认、接管、报告与时间线、导出、开关、自检、无障碍、沙箱、朗读、对话页、小窗、浏览器、备份对话框、配对页、渠道收图），187 条里 12 条失败；在改动前的 `70e20870f` 上跑同样几组，失败的就是这 12 条、原因一样，都是原来就有的：`TaskServiceTest` 的 `scheduledPartialOutcomeKeepsOneShotPlan`、`stopLeavesASummaryAsTheAnswer`，`CancelLeakDeviceTest.quickCancelLeavesNoDisplay`，`TakeoverTest.handOverMovesToMainAndBack`，`TaskReportScreenTest` 三条，`RunTimelineDeviceTest.opensFromTaskCard`，`ChatScreenDeviceTest` 四条。
 - 手动跑了一个真实任务：冷启动、手机助手交接、在副屏打开设置、停下来问问题、停止、运行过程页都正常。
@@ -434,7 +434,7 @@ ARCH-1、2、3 和 PATCH-4 是同一件事，建议合成一个任务：服务�
   - `A/proactive/LearnJournalOps.kt:127`（`rawFor`）
   - `A/proactive/LearnRunner.kt:120-144`（`digestDays` / `Weeks` / `Months` / `Removed` / `RemovedDays` / `topicsBlocked` / `digestNotes` 七个 StateFlow）
   - `C/proactive/TopicPool.kt:363`（`mergeCandidates`）、`C/proactive/ContactIdentity.kt` 的 `ContactIdStrategy.Key`
-- **证据**：main 里没有调用方，只有 `LearnRunnerTest.kt`（3384 行，约 80–130 处引用）在用。「Mika 知道了什么」页在 `29109aac4` 下线，架构文档 §21 写明话题、联系人、归纳不在界面上。
+- **证据**：main 里没有调用方，只有 `LearnRunnerTest.kt`（3384 行，约 80–130 处引用）在用。「ULTRON-PRO 知道了什么」页在 `29109aac4` 下线，架构文档 §21 写明话题、联系人、归纳不在界面上。
 - **同因**：`A/proactive/ProactiveRuntime.kt:133` 的 `sensitive = { false }` 和 `:136` 的 `digest = { true }` 是写死的，所以 `allowSensitive` / `includeSensitive` / `PURGE_SENSITIVE` 整条分支永远走不到。
 - **改法**：删掉无调用方的操作和对应测试；敏感开关去掉参数，按「不做」写死。
 - **未核实**：删除后 `purge` / `LearnPurges` 还剩哪些 mark 真有来源。
@@ -939,7 +939,7 @@ ARCH-1、2、3 和 PATCH-4 是同一件事，建议合成一个任务：服务�
 
 1. **收尾核查**（CLEAN-2）：删掉，还是留着等恢复？留的话写进 roadmap 并写明恢复条件。
 2. **语音旧路径**（ARCH-4）：迁移失败的旧安装改成「目录为空，提示重试」，可以吗？这是删掉 27 处分叉的前提。
-3. **主动学习的管理操作**（CLEAN-1）：确认不再做「Mika 知道了什么」这类界面就删。
+3. **主动学习的管理操作**（CLEAN-1）：确认不再做「ULTRON-PRO 知道了什么」这类界面就删。
 4. **「解除配对」**（CLEAN-5）：生产里已没有入口，是有意下线还是入口丢了？
 5. **`persona` 开关**（CLEAN-7）：以前手动关过的旧安装怎么办？直接按开处理，还是在开发者选项里接上？
 6. **拦截范围会变的几项**：PATCH-1（数字键盘放宽）、PATCH-5（不可逆判定）、PATCH-6（敏感词和记忆意图合并）、PATCH-7（记忆意图交给模型）。这几项超出「不改后端功能」，做不做、做到哪一步需要拍板。

@@ -116,7 +116,7 @@
 - 强制工具调用、输出上限是单次调用选项，不放在整个 Light client 上；纯文本 Light 调用不受影响。
 - Provider 显式声明 forced-tool/max-token 能力及不支持时的降级；400/422 fallback 不吞掉真实错误。
 - 重试合并两次 usage；`task_progress` 伪调用与第一个实际动作分开验证；privileged/最终总结/插话审查路由保持一致。
-- 2026-11-27 决定：不做 #808 的每 15 步定期压缩，也不加统一的 100k 输入上限，#808 已关闭。原因：定期改写历史会改变请求前缀，令 provider 的 prompt cache 失效；Mika 保持请求前缀只追加，只在接近上下文窗口时按大小压缩，这一行为不变。现有按轮数折叠（`compactionEveryRounds`）与大小触发的压缩维持现状。
+- 2026-11-27 决定：不做 #808 的每 15 步定期压缩，也不加统一的 100k 输入上限，#808 已关闭。原因：定期改写历史会改变请求前缀，令 provider 的 prompt cache 失效；ULTRON-PRO 保持请求前缀只追加，只在接近上下文窗口时按大小压缩，这一行为不变。现有按轮数折叠（`compactionEveryRounds`）与大小触发的压缩维持现状。
 - 每次真实请求重新计算需要变化的 prompt transform，overflow retry 与普通 retry 不混用陈旧状态。
 - 验收：所有 provider、不支持 forced tools、纯文本 Light、重试 usage 及与 #306 的组合。
 

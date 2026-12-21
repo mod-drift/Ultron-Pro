@@ -17,7 +17,7 @@
     <string name="about_group">Contact the author</string>
     <string name="about_group_sub">Chat on WeChat about tips and ideas</string>
     <string name="about_group_sheet_title">Contact the author</string>
-    <string name="about_group_sheet_sub">Chat about usage or share ideas. When adding on WeChat, mention Mika in your request</string>
+    <string name="about_group_sheet_sub">Chat about usage or share ideas. When adding on WeChat, mention ULTRON-PRO in your request</string>
     <string name="about_group_hint">Long-press to save · or scan in WeChat</string>
     <string name="about_save_qr">Save QR code</string>
     <string name="about_qr_saved">QR code saved to Photos</string>
@@ -98,11 +98,11 @@
     <string name="about_mirrors_testing">Testing…</string>
     <string name="about_mirrors_test_ok">Works for update checks.</string>
     <string name="about_mirrors_test_fail">Update checks can’t use this mirror. Downloads may still work.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) and talloc (LGPL-3.0-or-later) ship inside the ULTRON-PRO package as separate programs; ULTRON-PRO does not link to them. Their complete source, ULTRON-PRO’s patches and build scripts are on Mika’s release page for every version, in mika-&lt;version&gt;-gpl-sources.tar.gz. The tools/sandbox/ folder of the source repository also has the source locations, checksums, patches and build scripts, so you can rebuild them yourself.</string>
-    <string name="licenses_runtime_note">The system used to run Python, Node and other programs ships inside the ULTRON-PRO package. It comes from Alpine Linux %1$s; its packages and licenses are listed one by one below. Source for the GPL, LGPL and MPL packages (Alpine’s build recipes and upstream source) is also in mika-&lt;version&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) and talloc (LGPL-3.0-or-later) ship inside the Mika package as separate programs; Mika does not link to them. Their complete source, Mika’s patches and build scripts are on Mika’s release page for every version, in mika-&lt;version&gt;-gpl-sources.tar.gz. The tools/sandbox/ folder of the source repository also has the source locations, checksums, patches and build scripts, so you can rebuild them yourself.</string>
+    <string name="licenses_runtime_note">The system used to run Python, Node and other programs ships inside the Mika package. It comes from Alpine Linux %1$s; its packages and licenses are listed one by one below. Source for the GPL, LGPL and MPL packages (Alpine’s build recipes and upstream source) is also in mika-&lt;version&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">Each package’s own license</string>
     <string name="licenses_note_version">Version %1$s. %2$s</string>
-    <string name="licenses_note_mika">The inherited runtime launcher, its mika command and skill scripts. The full license text is at the top of this page.</string>
+    <string name="licenses_note_mika">Mika itself, including the runtime launcher, its mika command and skill scripts. The full license text is at the top of this page.</string>
     <string name="licenses_note_proot">The environment used to run Python, Node and other programs, version %1$s, with one patch (all child processes end when PRoot exits). %2$s</string>
     <string name="licenses_note_talloc">Version %1$s, unmodified, statically linked into the PRoot program. It can be relinked with the source and scripts in tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">Unpacks the bundled runtime on first launch. %1$s</string>

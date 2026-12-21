@@ -17,7 +17,7 @@
     <string name="about_group">聯絡作者</string>
     <string name="about_group_sub">加微信聊用法、提想法</string>
     <string name="about_group_sheet_title">聯絡作者</string>
-    <string name="about_group_sheet_sub">聊用法、提想法；加微信時請備註 Mika</string>
+    <string name="about_group_sheet_sub">聊用法、提想法；加微信時請備註 ULTRON-PRO</string>
     <string name="about_group_hint">長按圖片儲存 · 或在微信裡掃一掃</string>
     <string name="about_save_qr">儲存 QR 碼</string>
     <string name="about_qr_saved">QR 碼已儲存到相簿</string>
