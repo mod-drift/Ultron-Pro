@@ -1,6 +1,6 @@
 # Contributing
 
-English | [简体中文](CONTRIBUTING.zh-CN.md)
+English |(CONTRIBUTING.zh-CN.md)
 
 Help make ULTRON-PRO better. This repository imports Mika's Apache-2.0 source foundation; the easiest contribution is usage knowledge for an app or website, and bug reports and code are welcome too.
 
