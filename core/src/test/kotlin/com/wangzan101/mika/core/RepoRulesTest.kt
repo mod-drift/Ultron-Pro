@@ -6,7 +6,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * 仓库规则里能机械检查的部分（原先写在 CLAUDE.md、CONTRIBUTING 里的文字）。失败信息说明规则本身和怎么改。
+ * 仓库规则里能机械检查的部分（原先写在 CLAUDE.md 里的文字）。失败信息说明规则本身和怎么改。
  * 存量例外冻结在各条的 baseline 里：只拦新增，不要求一次改完旧的。
  * 工作目录是 core/，仓库根是上一级。
  */

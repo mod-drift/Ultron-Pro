@@ -1,6 +1,6 @@
 name: PR policy
 
-# 从 fork 提的 PR 要勾选「Allow edits by maintainers」，维护者才能在 PR 分支上直接补修复后合并（见 CONTRIBUTING）。
+# 从 fork 提的 PR 要勾选「Allow edits by maintainers」，维护者才能在 PR 分支上直接补修复后合并。
 # 没勾选时这项检查失败。勾选不会触发新的运行：勾上后推一个提交，或由维护者重新运行这项检查。
 on:
   pull_request:
@@ -49,9 +49,9 @@ jobs:
             echo "### \"Allow edits by maintainers\" is off"
             echo
             echo "Please check **Allow edits by maintainers** in the right sidebar of this PR, then push a commit or ask a maintainer to re-run this check."
-            echo "This lets a maintainer add small fixes on top of your commits and merge, instead of opening a separate PR. See CONTRIBUTING.md."
+            echo "This lets a maintainer add small fixes on top of your commits and merge, instead of opening a separate PR."
             echo
-            echo "请在 PR 页面右侧栏勾选 **Allow edits by maintainers**（允许维护者编辑），然后推一个提交，或请维护者重新运行这项检查。详见 CONTRIBUTING.zh-CN.md。"
+            echo "请在 PR 页面右侧栏勾选 **Allow edits by maintainers**（允许维护者编辑），然后推一个提交，或请维护者重新运行这项检查。"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error::\"Allow edits by maintainers\" is off. Check it in the PR sidebar so maintainers can push fixes to this branch."
           exit 1

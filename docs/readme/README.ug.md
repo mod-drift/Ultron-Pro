@@ -215,7 +215,6 @@ flowchart LR
 - **پىكىر ئالماشتۇرۇش**: ئەپتىكى «ھەققىدە › ئاپتور بىلەن ئالاقىلىشىش» تىن كودنى سىكانىرلاپ ئاپتورنىڭ ئۈندىدارىنى قوشۇڭ (ئىزاھاتقا ULTRON-PRO دەپ يېزىڭ)؛ ئۈندىدار ئىشلەتمىسىڭىز [X گۇرۇپپا سۆھبىتى](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL) گە قوشۇلسىڭىز بولىدۇ
 - **ئاپتورغا ئەگىشىش**: X [@wangzan101](https://x.com/wangzan101)
 - **مەسىلە ئىنكاس قىلىش**: [Issue يوللاڭ](https://github.com/wangzan101/Mika/issues/new/choose)، ئەپتىكى «ھەققىدە › مەسىلە ئىنكاس قىلىش» تە دىئاگنوز ئۇچۇرىنى قوشۇپ ئەۋەتكىلى بولىدۇ
-- **تۆھپە قوشۇش**: ئەڭ ئاسىنى مەلۇم بىر ئەپ ياكى تور بېكەتكە ئىشلىتىش بىلىمى تولۇقلاپ بېرىش (ساپ تېكىست، كود يېزىش كېرەك ئەمەس)؛ كود تۆھپىسىمۇ قارشى ئېلىنىدۇ، [تۆھپە قوشۇش قوللانمىسى](../../.github/CONTRIBUTING.zh-CN.md) غا قاراڭ
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ug.dark.svg" /><img src="../media/readme/star-card.ug.light.svg" width="640" alt="ئەگەر مۇكا ۋاقتىڭىزنى تېجەپ بەرگەن بولسا، بىر Star بېسىپ قويۇڭ، تېخىمۇ كۆپ كىشى ئۇنى تاپالىسۇن." /></picture></a></p>
 

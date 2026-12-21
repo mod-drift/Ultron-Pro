@@ -36,7 +36,3 @@
 | [飞书机器人](feishu.md) | 扫码新建、关联已有应用、私聊派任务与收取结果 |
 | [电脑连接（MCP）](mcp.md) | 让 MCP 客户端把任务交给 ULTRON-PRO：USB、Wi-Fi / VPN、工具、安全 |
 | [用电脑上的 AI 助手安装](install-with-agent.md) | 写给电脑上的 AI 助手看的安装步骤：手机经 USB 连着电脑时，把这份交给它，它替你装好 |
-
-## 参与开发
-
-想贡献代码、补 App 和网站的使用知识，先读[贡献指南](../.github/CONTRIBUTING.zh-CN.md)，再看[开发文档](dev/README.md)（架构、知识格式、路线图等）。

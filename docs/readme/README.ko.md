@@ -225,7 +225,6 @@ flowchart LR
 - **커뮤니티**: [X 그룹 채팅](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL)에 참여하세요. WeChat으로 작성자에게 연락하려면 앱의 ULTRON-PRO 정보 › 개발자에게 연락에 있는 QR 코드를 스캔하세요(친구 신청에 "ULTRON-PRO"라고 적어 주세요)
 - **작성자 팔로우**: X [@wangzan101](https://x.com/wangzan101)
 - **문제 신고**: [Issue 열기](https://github.com/wangzan101/Mika/issues/new/choose). 앱의 ULTRON-PRO 정보 › 의견 보내기에서 진단 정보를 첨부할 수 있습니다
-- **기여하기**: 가장 쉬운 시작은 앱이나 사이트의 사용 지식을 보태는 것입니다(일반 텍스트라 코드를 몰라도 됩니다). 코드 기여도 환영합니다. [기여 가이드](../../.github/CONTRIBUTING.md)를 보세요
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ko.dark.svg" /><img src="../media/readme/star-card.ko.light.svg" width="640" alt="ULTRON-PRO가 시간을 아껴 줬다면 Star를 눌러 주세요. 더 많은 사람이 ULTRON-PRO를 찾는 데 도움이 됩니다." /></picture></a></p>
 

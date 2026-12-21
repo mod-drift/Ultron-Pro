@@ -213,7 +213,6 @@ Flowchart LR
 - **Pikir almashturush**: eptiki «Heqqide › aptor bilen alaqilishish» tin kodni sikanirlap aptorning ündidarini qoshung (izahatqa ULTRON-PRO dep yëzing); ündidar ishletmisingiz [X guruppa söhbiti](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL) ge qoshulsingiz bolidu
 - **Aptorgha egishish**: X [@wangzan101](https://x.com/wangzan101)
 - **Mesile inkas qilish**: [Issue yollang](https://github.com/wangzan101/Mika/issues/new/choose), eptiki «Heqqide › mesile inkas qilish» te di'agnoz uchurini qoshup ewetkili bolidu
-- **Töhpe qoshush**: eng asini melum bir ep yaki tor bëketke ishlitish bilimi toluqlap bërish (sap tëkist, kod yëzish kërek emes); kod töhpisimu qarshi ëlinidu, [töhpe qoshush qollanmisi](../../.github/CONTRIBUTING.zh-CN.md) gha qarang
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ug-Latn.dark.svg" /><img src="../media/readme/star-card.ug-Latn.light.svg" width="640" alt="Eger Muka waqtingizni tëjep bergen bolsa, bir Star bësip qoyung, tëximu köp kishi uni tapalisun." /></picture></a></p>
 

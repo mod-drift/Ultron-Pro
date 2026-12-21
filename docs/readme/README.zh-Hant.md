@@ -225,7 +225,6 @@ flowchart LR
 - **交流**：App 裡「關於 › 聯絡作者」掃碼加作者微信（請備註 ULTRON-PRO）；不用微信的話可以加入 [X 群聊](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL)
 - **關注作者**：X [@wangzan101](https://x.com/wangzan101)
 - **回報問題**：[開 Issue](https://github.com/wangzan101/Mika/issues/new/choose)，App 裡「關於 › 回報問題」可以附上診斷資訊
-- **參與貢獻**：門檻最低的是為某個 App 或網站補一份使用知識（純文字，不用寫程式）；也歡迎貢獻程式碼，見[貢獻指南](../../.github/CONTRIBUTING.zh-CN.md)
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.zh-Hant.dark.svg" /><img src="../media/readme/star-card.zh-Hant.light.svg" width="640" alt="如果 ULTRON-PRO 幫你省了時間，點個 Star，讓更多人找到它。" /></picture></a></p>
 

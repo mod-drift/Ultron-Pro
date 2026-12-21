@@ -226,7 +226,6 @@ flowchart LR
 - **جامعه**: به [گروه گفتگو در X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL) بپیوندید؛ برای تماس با سازنده در WeChat، کد QR را داخل برنامه در دربارهٔ میکا › تماس با سازنده اسکن کنید (در درخواستتان به ULTRON-PRO اشاره کنید)
 - **دنبال کردن سازنده**: X [@wangzan101](https://x.com/wangzan101)
 - **گزارش مشکل**: [یک issue باز کنید](https://github.com/wangzan101/Mika/issues/new/choose)؛ گزینهٔ دربارهٔ میکا › ارسال بازخورد در برنامه می‌تواند اطلاعات عیب‌یابی پیوست کند
-- **مشارکت**: ساده‌ترین شروع، افزودن دانش استفاده برای یک برنامه یا وب‌سایت است (متن ساده، بدون نیاز به کد)؛ از مشارکت در کد هم استقبال می‌کنیم، [راهنمای مشارکت](../../.github/CONTRIBUTING.md) را ببینید
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.fa.dark.svg" /><img src="../media/readme/star-card.fa.light.svg" width="640" alt="اگر ULTRON-PRO در وقتتان صرفه‌جویی می‌کند، به آن ستاره بدهید — این کمک می‌کند افراد بیشتری پیدایش کنند." /></picture></a></p>
 

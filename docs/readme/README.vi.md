@@ -223,7 +223,6 @@ flowchart LR
 - **Cộng đồng**: tham gia [nhóm trò chuyện trên X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); để liên hệ tác giả qua WeChat, quét mã QR trong ứng dụng tại About › Contact the author (Giới thiệu › Liên hệ tác giả) (nhắc đến ULTRON-PRO trong lời nhắn)
 - **Theo dõi tác giả**: X [@wangzan101](https://x.com/wangzan101)
 - **Báo lỗi**: [mở một issue](https://github.com/wangzan101/Mika/issues/new/choose); trong ứng dụng, About › Send feedback (Giới thiệu › Gửi phản hồi) có thể đính kèm thông tin chẩn đoán
-- **Đóng góp**: cách dễ nhất để bắt đầu là thêm kiến thức sử dụng cho một ứng dụng hoặc trang web (văn bản thuần, không cần code); đóng góp mã cũng rất được hoan nghênh, xem [hướng dẫn đóng góp](../../.github/CONTRIBUTING.md)
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.vi.dark.svg" /><img src="../media/readme/star-card.vi.light.svg" width="640" alt="Nếu ULTRON-PRO giúp bạn tiết kiệm thời gian, hãy cho nó một sao — để nhiều người biết đến nó hơn." /></picture></a></p>
 

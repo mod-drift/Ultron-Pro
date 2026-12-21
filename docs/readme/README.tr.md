@@ -221,7 +221,6 @@ flowchart LR
 - **Topluluk**: [X grup sohbetine](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL) katıl; yazara WeChat'ten ulaşmak için uygulamada About › Contact the author (Hakkında › Yazarla iletişim) altındaki QR kodu okut (isteğinde ULTRON-PRO'dan bahset)
 - **Yazarı takip et**: X [@wangzan101](https://x.com/wangzan101)
 - **Sorun bildir**: [bir issue aç](https://github.com/wangzan101/Mika/issues/new/choose); uygulamadaki About › Send feedback (Hakkında › Geri bildirim gönder) tanılama bilgisi ekleyebilir
-- **Katkıda bulun**: başlamanın en kolay yolu bir uygulama ya da web sitesi için kullanım bilgisi eklemek (düz metin, kod gerekmez); kod katkıları da memnuniyetle karşılanır, bkz. [katkı rehberi](../../.github/CONTRIBUTING.md)
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.tr.dark.svg" /><img src="../media/readme/star-card.tr.light.svg" width="640" alt="ULTRON-PRO sana zaman kazandırıyorsa ona bir yıldız ver; daha fazla insanın onu bulmasına yardımcı olur." /></picture></a></p>
 

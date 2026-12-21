@@ -223,7 +223,6 @@ flowchart LR
 - **Komunitas**: gabung ke [obrolan grup di X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); untuk menghubungi pembuatnya lewat WeChat, pindai kode QR di aplikasi pada Tentang ULTRON-PRO › Hubungi pembuat (sebutkan ULTRON-PRO dalam permintaan Anda)
 - **Ikuti pembuatnya**: X [@wangzan101](https://x.com/wangzan101)
 - **Laporkan masalah**: [buka issue](https://github.com/wangzan101/Mika/issues/new/choose); Tentang ULTRON-PRO › Kirim masukan di aplikasi bisa melampirkan data diagnostik
-- **Berkontribusi**: cara termudah untuk mulai adalah menambahkan pengetahuan penggunaan untuk sebuah aplikasi atau situs web (teks biasa, tanpa kode); kontribusi kode juga disambut, lihat [panduan kontribusi](../../.github/CONTRIBUTING.md)
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.id.dark.svg" /><img src="../media/readme/star-card.id.light.svg" width="640" alt="Jika ULTRON-PRO menghemat waktu Anda, beri bintang — itu membantu lebih banyak orang menemukannya." /></picture></a></p>
 

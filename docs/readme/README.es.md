@@ -225,7 +225,6 @@ flowchart LR
 - **Comunidad**: únete al [chat de grupo en X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); para escribir al autor por WeChat, escanea el código QR de la app en Acerca de ULTRON-PRO › Contactar con el autor (menciona «ULTRON-PRO» en la solicitud)
 - **Sigue al autor**: X [@wangzan101](https://x.com/wangzan101)
 - **Informa de un problema**: [abre un issue](https://github.com/wangzan101/Mika/issues/new/choose); en la app, Acerca de ULTRON-PRO › Enviar comentarios permite adjuntar información de diagnóstico
-- **Contribuye**: lo más fácil para empezar es añadir conocimiento de uso para una app o un sitio web (texto plano, sin programar); las contribuciones de código también son bienvenidas, consulta la [guía de contribución](../../.github/CONTRIBUTING.md)
 
 <p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.es.dark.svg" /><img src="../media/readme/star-card.es.light.svg" width="640" alt="Si ULTRON-PRO te ahorra tiempo, dale una estrella: ayuda a que más gente lo encuentre." /></picture></a></p>
 
