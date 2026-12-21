@@ -1,20 +1,20 @@
-# 从电脑使用 Mika
+# 从电脑使用 ULTRON-PRO
 
 简体中文 | [English](computer.en.md)
 
-电脑上的 AI 工具（或者你自己在终端里）可以把一件事交给手机上的 Mika，查进度、回答追问，拿回结果。电脑说「要办成什么」，怎么做由手机上的 Mika 决定。这一页帮你选入口、选连法，然后指向具体的步骤。
+电脑上的 AI 工具（或者你自己在终端里）可以把一件事交给手机上的 ULTRON-PRO，查进度、回答追问，拿回结果。电脑说「要办成什么」，怎么做由手机上的 ULTRON-PRO 决定。这一页帮你选入口、选连法，然后指向具体的步骤。
 
 AI Agent 请直接看 [Agent 快速路径](agent-quickstart.md)。
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 Mika、配好模型。只让 Mika 聊天、上网、处理文件时，安卓 10 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
+手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 ULTRON-PRO、配好模型。只让 ULTRON-PRO 聊天、上网、处理文件时，安卓 10 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
 
 ## 第一步：选入口（CLI + Skill 或 MCP）
 
-**通常选一种就够了**；要同时接入不同的客户端时，也可以并用。两种入口不一样：经 MCP，电脑上的 AI 像你一样跟 Mika 说话，和你在手机上用 Mika 是同一段对话、同样的能力；CLI 直接开任务、查状态，适合脚本。
+**通常选一种就够了**；要同时接入不同的客户端时，也可以并用。两种入口不一样：经 MCP，电脑上的 AI 像你一样跟 ULTRON-PRO 说话，和你在手机上用 ULTRON-PRO 是同一段对话、同样的能力；CLI 直接开任务、查状态，适合脚本。
 
 | 你的情况 | 选 | 去看 |
 | --- | --- | --- |
-| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT 等） | **MCP**：Mika 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
+| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT 等） | **MCP**：ULTRON-PRO 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
 | 电脑上的 Agent 加不了 MCP，但能执行命令、支持 Skill | **Skill**：自带 CLI 脚本，不用另装 CLI | [安装 Skill](computer-install.md#skill安装) |
 | 想在终端或脚本里派任务 | **CLI**：`mika` 命令 | [安装 CLI](computer-install.md#cli安装)，[连接与任务命令](cli.md) |
 
@@ -22,23 +22,23 @@ AI Agent 请直接看 [Agent 快速路径](agent-quickstart.md)。
 
 ## 第二步：选连法（USB 或 Wi-Fi / VPN）
 
-两种入口都能用这两种连法。最省事的是在手机 设置 › 让 AI 用 Mika › 接一个新的 AI 的「发一段话，让它自己连」里复制连接说明，发给电脑上的 AI，让它自己选、自己连；自己动手时照下面的步骤做。
+两种入口都能用这两种连法。最省事的是在手机 设置 › 让 AI 用 ULTRON-PRO › 接一个新的 AI 的「发一段话，让它自己连」里复制连接说明，发给电脑上的 AI，让它自己选、自己连；自己动手时照下面的步骤做。
 
 | | USB（推荐） | Wi-Fi / 私有 VPN |
 | --- | --- | --- |
 | 什么时候用 | 手机用数据线连着电脑 | 不想插线，或者人不在手机旁边（远程用） |
-| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机 设置 › 让 AI 用 Mika › 其他连接方式 里打开「经 Wi-Fi 连接」，默认关着 |
+| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 里打开「经 Wi-Fi 连接」，默认关着 |
 | 电脑上要有 | adb（Android platform-tools），手机在 `adb devices` 里显示为 `device` | 和手机在同一个 Wi-Fi，或同一个私有 VPN 网络里 |
 | 监听在哪 | 只在手机本机上，Wi-Fi 上连不到 | 只接受局域网、私有 VPN 网络的地址，公网和移动数据不接受 |
 
-两种连法各有自己的开关和令牌，可以都开。电脑或网页版 AI 不在同一网络时，在 让 AI 用 Mika 页顶部的卡片上打开远程连接（Tailscale 或自建网关），见[电脑连接（MCP）](mcp.md#远程连接)。连接是明文 HTTP，只在自己信任的网络里用；令牌别发给别人。付款、需要你同意的操作只能在手机上处理，电脑交来的任务不会替你点。
+两种连法各有自己的开关和令牌，可以都开。电脑或网页版 AI 不在同一网络时，在 让 AI 用 ULTRON-PRO 页顶部的卡片上打开远程连接（Tailscale 或自建网关），见[电脑连接（MCP）](mcp.md#远程连接)。连接是明文 HTTP，只在自己信任的网络里用；令牌别发给别人。付款、需要你同意的操作只能在手机上处理，电脑交来的任务不会替你点。
 
 ## 第三步：照着做
 
 - **CLI 或 Skill**：先按[安装、升级和卸载](computer-install.md)装好，再看[连接与任务命令](cli.md)。
 - **MCP**：按[电脑连接（MCP）](mcp.md)，USB 和 Wi-Fi / VPN 两种连法都有一步步的说明。
 - **飞书**：可选的[飞书连接器](feishu.md)扫码创建或关联机器人后，在飞书私聊里派任务、收结果；电脑上的连接器进程要一直在线。
-- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 Mika 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
+- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 ULTRON-PRO 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
 
 ## 电脑任务台（`mika ui`）
 

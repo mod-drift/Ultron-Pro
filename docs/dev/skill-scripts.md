@@ -13,7 +13,7 @@
 ## 导入的技能
 
 从别处导入的技能(见 `architecture.md`「导入别处的技能」)同步在 `/opt/mika/skills/imported/<名字>/`,`source` 写 `imported/<名字>`。
-它们原样保存、没有自己写的清单,Mika 导入时替它生成一份(`SkillDeps.manifest`,只放在沙箱里那份,原文不动):
+它们原样保存、没有自己写的清单,ULTRON-PRO 导入时替它生成一份(`SkillDeps.manifest`,只放在沙箱里那份,原文不动):
 
 - 解释器按扩展名,没有扩展名的看 shebang(python、node、bash、sh),写在清单项的 `interpreter` 里。
 - 依赖从脚本里扫:Python 的 import(去掉标准库和技能自带的模块,常见的 import 名换成 pip 名,如 `PIL` → `pillow`)、`requirements.txt`、`package.json` 的 dependencies、JS 的 `require` / `import`,还有正文里提到的命令(如 `markitdown`、`bash`)。写成 `apk:<包>`、`py:<pip 名>=<import 名>`、`npm:<包>`。

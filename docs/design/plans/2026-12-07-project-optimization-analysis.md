@@ -1,4 +1,4 @@
-# Mika 项目分析:优化方向与完善方案(2026-12-07)
+# ULTRON-PRO 项目分析:优化方向与完善方案(2026-12-07)
 
 范围:只看项目本身做得不完整、不到位、适配不够的地方,不含新功能和新方向。基于提交 `b5139e0e3`(0.1.56)。
 
@@ -38,7 +38,7 @@
 
 ### 1.1 发布包没开 R8
 
-- 证据:`app/build.gradle.kts` 里没有 `minify`、`shrink`、`proguard`。arm64 发布包 144,424,394 字节,其中 dex 58.7MB(未压缩存储),rootfs 60.7MB,sherpa 9.3MB,resources.arsc 7.3MB。dex 里 46,228 个类,Mika 自己 23,563 个。
+- 证据:`app/build.gradle.kts` 里没有 `minify`、`shrink`、`proguard`。arm64 发布包 144,424,394 字节,其中 dex 58.7MB(未压缩存储),rootfs 60.7MB,sherpa 9.3MB,resources.arsc 7.3MB。dex 里 46,228 个类,ULTRON-PRO 自己 23,563 个。
 - 影响:下载和应用内更新都是 144MB;Compose 也没有 R8 优化。
 - 做法:`release` 开 `isMinifyEnabled` 和 `isShrinkResources`,新增 `app/proguard-rules.pro`(kotlinx.serialization、protobuf-lite、Shizuku、AIDL、sherpa JNI、ML Kit)。先在 `perf` 包上真机回归。CI 的 app job 加一次 `assemblePerf`,现在 CI 完全不编 release 变体。
 - 工作量:中。能省多少是推测,dex 估计减半以上。
@@ -313,7 +313,7 @@ open issue 按根因归类:
 - **页面不在 `ui/` 子包**:`proactive/` 三个页面、`export/` 两个、`teach/TeachChip.kt`、`capsule/` 根下 11 个;`ui/` 根下的 `DiagnosticsSheet.kt`、`ToolLabels.kt`、`ui/terminal/` 和 `ui/viewer/` 里的 Screen 文件。清单登记的 Activity 不动。纯移动,一个 PR。小。
 - **`MikaRoot` 单函数 620 行**(`A/ui/MainActivity.kt:533-1155`):每个 Route 的装配搬到所属功能包。中。
 - **设置首页直接读写存储,59 个回调参数**(`A/settings/ui/SettingsScreen.kt`):按分组抽状态持有类。中。
-- **「Mika 知道了什么」页自带一套卡片和子页导航**(`A/proactive/ProactiveLearnScreen.kt`):把懒加载分组卡片提到 `ui/components/`。小到中。
+- **「ULTRON-PRO 知道了什么」页自带一套卡片和子页导航**(`A/proactive/ProactiveLearnScreen.kt`):把懒加载分组卡片提到 `ui/components/`。小到中。
 - **导出弹窗单函数 445 行**(`A/export/ExportConversationDialog.kt:129-574`):流程抽成状态持有类。小到中。
 - **编辑中的表单文字用 `remember`**:进程回收后丢(推测)。这一类统一成 `rememberSaveable`。小。
 - **8 处时间显示写死 24 小时制**:把 `A/task/ui/PlanTimeFormat.kt` 的格式函数提成全局共用。小。
@@ -372,7 +372,7 @@ open issue 按根因归类:
 ### 6.6 模型与语音的登记
 
 - **文本和语音两套登记**:同一把 Key 要配两次。唯一的桥 `ProviderVoiceOffers.kt:21-36` 按主机写死认三家。改成数据驱动:语音厂商声明对应哪个文本预设的主机。这是 #1118 的真实根因。中。
-- **失败转移覆盖不一致**:备援链只在任务和前台接了;通话摘要、小应用、教 Mika、应用分类这些一次性调用点没有。让 `modelFor` 的返回值自带备援链。中。
+- **失败转移覆盖不一致**:备援链只在任务和前台接了;通话摘要、小应用、教 ULTRON-PRO、应用分类这些一次性调用点没有。让 `modelFor` 的返回值自带备援链。中。
 - **实时语音抽象半成品**:火山和 OpenAI 两种方言共用 `VolcRealtimeClient`,靠 34 处 `openAi` 分支区分;协议枚举有两份。把 OpenAI 方言的事件解析拆成独立适配。中到大。
 - **语音备援**:整段识别和朗读有备援链,流式识别和实时通话没有。
 - **按模型名前缀的特判**(都在语音):`Transcriber.kt:159`(`gpt-transcribe`)、`BailianProtocol.kt:40`(`qwen-audio`)、`VendorStt.kt:141`(`qwen3-asr`)、`VoiceVoices.kt:35`(`seed-tts-1`)。

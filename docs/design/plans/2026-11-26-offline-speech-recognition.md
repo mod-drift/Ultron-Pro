@@ -4,7 +4,7 @@
 
 **Goal:** Hold-to-talk voice input that works fully offline on any arm64 Android phone after the user downloads (or imports) a hash-verified voice pack, usable as a chosen model, as a backup in `sttFallbacks`, and by Auto when device recognition is unusable.
 
-**Architecture:** A bundled manifest (`assets/voice-models/catalog.json`) is the only trust anchor; packs are fetched file by file from mirror → Mika Release → Hugging Face (pinned commit) or imported, verified, staged and atomically renamed into `filesDir/voice-models/`. Recognition goes through two small interfaces (`OnDeviceSttBackend` / `OnDeviceSttEngine`) with sherpa-onnx as the first backend; a new `SttProtocol.OnDevice` adapter exposes it to the existing voice catalog, failover chain and Auto resolution.
+**Architecture:** A bundled manifest (`assets/voice-models/catalog.json`) is the only trust anchor; packs are fetched file by file from mirror → ULTRON-PRO Release → Hugging Face (pinned commit) or imported, verified, staged and atomically renamed into `filesDir/voice-models/`. Recognition goes through two small interfaces (`OnDeviceSttBackend` / `OnDeviceSttEngine`) with sherpa-onnx as the first backend; a new `SttProtocol.OnDevice` adapter exposes it to the existing voice catalog, failover chain and Auto resolution.
 
 **Tech Stack:** Kotlin, sherpa-onnx v2.0.3 Android AAR (static onnxruntime, arm64-v8a only), OkHttp via `NetProxy`, kotlinx.serialization, JUnit + MockWebServer, instrumentation tests, Python 3 for the publish script.
 

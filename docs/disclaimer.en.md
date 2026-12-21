@@ -11,12 +11,12 @@
 ## Disclaimer
 
 - Operating third-party apps and websites through automation may violate their terms of service and carries a risk of restricted features or account bans. Use your own judgment, at your own risk.
-- You are responsible for actions you approve (and for actions Mika takes for you in Autonomous mode). For anything important, turn Autonomous mode off and check the results (see [Autonomous and Ask](modes.en.md)).
+- You are responsible for actions you approve (and for actions ULTRON-PRO takes for you in Autonomous mode). For anything important, turn Autonomous mode off and check the results (see [Autonomous and Ask](modes.en.md)).
 - This is beta software, provided "as is", without warranty of any kind (see [LICENSE](../LICENSE)).
 
 ## Data and privacy
 
-- **There is no Mika server.** What you say, screen contents and screenshots go only to the model provider you configure.
+- **There is no ULTRON-PRO server.** What you say, screen contents and screenshots go only to the model provider you configure.
 - API keys and other secrets are encrypted with the Android Keystore and stored on the phone. Memories, your user profile, conversations, run records and token usage stay on the device; when Android backup or phone transfer is on, they (not the keys) go with it to your backup or new phone.
 - By default, update checks and downloads contact GitHub and the mirrors listed under About › "Download sources" (a few common GitHub download mirrors are preset; you can edit the list, or turn mirrors off to use GitHub only). Packages are still checked by package name, version and signing certificate before install.
 - The built-in browser visits only the sites you send it to; the sandbox is online by default, and you can turn it off in Settings.

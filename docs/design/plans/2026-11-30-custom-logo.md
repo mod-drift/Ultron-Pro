@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 用户在「语言与外观」里从相册选一张图，App 内和悬浮胶囊的 Mika 标志当场换成它，可恢复默认；关于页保持原 logo。
+**Goal:** 用户在「语言与外观」里从相册选一张图，App 内和悬浮胶囊的 ULTRON-PRO 标志当场换成它，可恢复默认；关于页保持原 logo。
 
 **Architecture:** 照搬背景图片（`ui/theme/SkinImage.kt`）：图存 `files/logo/logo.webp`，`FeatureFlags` 存版本号并提供变化流；一个 `rememberMikaLogoPainter()` 按版本号读图，没有就用 `R.drawable.mika_launcher_art`，所有要跟着换的地方都用它。
 

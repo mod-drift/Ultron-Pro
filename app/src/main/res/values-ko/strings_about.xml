@@ -17,7 +17,7 @@
     <string name="about_group">개발자에게 연락</string>
     <string name="about_group_sub">WeChat으로 사용법·아이디어 이야기</string>
     <string name="about_group_sheet_title">개발자에게 연락</string>
-    <string name="about_group_sheet_sub">사용법을 이야기하거나 아이디어를 나눠 보세요. WeChat에서 친구 추가할 때 요청에 Mika라고 적어 주세요</string>
+    <string name="about_group_sheet_sub">사용법을 이야기하거나 아이디어를 나눠 보세요. WeChat에서 친구 추가할 때 요청에 ULTRON-PRO라고 적어 주세요</string>
     <string name="about_group_hint">길게 눌러 저장 · 또는 WeChat에서 스캔</string>
     <string name="about_save_qr">QR 코드 저장</string>
     <string name="about_qr_saved">QR 코드를 사진에 저장했어요</string>

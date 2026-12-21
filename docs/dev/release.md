@@ -10,7 +10,7 @@ The APKs are `Ultron-Pro-vX.Y.Z.apk` (universal) and `Ultron-Pro-vX.Y.Z-arm64.ap
 
 ## Signing setup
 
-ULTRON-PRO uses the new application ID `com.ultronpro.app`. Mika's signing key and rotation lineage cannot authorize updates to this different Android package. Generate and securely back up a new release key before publishing the first release. Keep the keystore and passwords outside the repository.
+ULTRON-PRO uses the new application ID `com.ultronpro.app`. ULTRON-PRO's signing key and rotation lineage cannot authorize updates to this different Android package. Generate and securely back up a new release key before publishing the first release. Keep the keystore and passwords outside the repository.
 
 Put the following properties in `~/.gradle/gradle.properties` (or the file selected by `GRADLE_USER_HOME`):
 
@@ -26,6 +26,6 @@ ultronReleaseCertSha256=<64-hex-digit-SHA-256-certificate-fingerprint>
 
 ## Android identity migration
 
-The Kotlin namespace and manifest component class names remain `com.wangzan101.mika.*`; this preserves the original implementation's Android component identities. The installed package is now `com.ultronpro.app`, so Android treats it as a separate application. Existing Mika installs and their permissions, accessibility/assistant roles, ADB pairing, app-private data, and Keystore credentials do not transfer. Export supported data before uninstalling any prior installation.
+The Kotlin namespace and manifest component class names remain `com.wangzan101.mika.*`; this preserves the original implementation's Android component identities. The installed package is now `com.ultronpro.app`, so Android treats it as a separate application. Existing ULTRON-PRO installs and their permissions, accessibility/assistant roles, ADB pairing, app-private data, and Keystore credentials do not transfer. Export supported data before uninstalling any prior installation.
 
 The application checks the latest release in this repository. Until a release exists here, update checks will not find an installable ULTRON-PRO package.

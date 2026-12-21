@@ -1,20 +1,20 @@
-# Use Mika from a computer
+# Use ULTRON-PRO from a computer
 
 [简体中文](computer.md) | English
 
-AI tools on your computer (or you, in a terminal) can hand a job to Mika on your phone, check progress, answer its follow-up questions and get the result back. The computer says what to get done; Mika on the phone decides how. This page helps you pick an entry point and a connection, then points you to the step-by-step guides.
+AI tools on your computer (or you, in a terminal) can hand a job to ULTRON-PRO on your phone, check progress, answer its follow-up questions and get the result back. The computer says what to get done; ULTRON-PRO on the phone decides how. This page helps you pick an entry point and a connection, then points you to the step-by-step guides.
 
 AI agents: go straight to the [agent quick path](agent-quickstart.en.md).
 
-On the phone: install the APK ([Releases](https://github.com/wangzan101/Mika/releases/latest)), open Mika once and add a model. If Mika only needs to chat, browse the web and work with files, Android 10 is enough; to let it operate phone apps, also finish the phone-control setup in the [setup guide](setup-guide.en.md) (Android 12+).
+On the phone: install the APK ([Releases](https://github.com/wangzan101/Mika/releases/latest)), open ULTRON-PRO once and add a model. If ULTRON-PRO only needs to chat, browse the web and work with files, Android 10 is enough; to let it operate phone apps, also finish the phone-control setup in the [setup guide](setup-guide.en.md) (Android 12+).
 
 ## Step 1: pick an entry point (CLI + Skill or MCP)
 
-**Normally one is enough**; you can use both if you need to connect different clients. They differ: over MCP, the AI on your computer talks to Mika the way you do, in the same conversations and with the same abilities as you have on the phone; the CLI starts tasks and reads their state directly, which suits scripts.
+**Normally one is enough**; you can use both if you need to connect different clients. They differ: over MCP, the AI on your computer talks to ULTRON-PRO the way you do, in the same conversations and with the same abilities as you have on the phone; the CLI starts tasks and reads their state directly, which suits scripts.
 
 | Your situation | Pick | Read |
 | --- | --- | --- |
-| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT and others) | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
+| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT and others) | **MCP**: ULTRON-PRO acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
 | Your computer agent can't add MCP servers but can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install | [Install the Skill](computer-install.en.md#skill-install) |
 | You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.en.md#cli-install), [connection and task commands](cli.en.md) |
 
@@ -38,7 +38,7 @@ Each connection has its own switch and token, and both can be on at once. When t
 - **CLI or Skill**: install it with [install, update and remove](computer-install.en.md), then read [connection and task commands](cli.en.md).
 - **MCP**: follow [Computer access (MCP)](mcp.en.md), which covers both USB and Wi-Fi / VPN step by step.
 - **Feishu**: the optional [Feishu connector](feishu.en.md) can create or link a bot with a QR scan; then you start tasks and get results in Feishu private chats. The connector process on your computer must stay online.
-- **Let an AI agent on your computer set it up**: with the phone connected over USB, give it [Install with an AI agent on your computer](install-with-agent.en.md). It installs Mika on the phone first; if you also want computer access, it then sets up the entry point you chose.
+- **Let an AI agent on your computer set it up**: with the phone connected over USB, give it [Install with an AI agent on your computer](install-with-agent.en.md). It installs ULTRON-PRO on the phone first; if you also want computer access, it then sets up the entry point you chose.
 
 ## Task desk (`mika ui`)
 

@@ -15,7 +15,7 @@
 - 不新增权限，不用 `SYSTEM_ALERT_WINDOW`；扇形只用**一块**浮层窗口（`OverlayHost.open`），不是每个按钮一块。
 - 双击拿掉：单击马上展开扇形，不等 `ViewConfiguration.getDoubleTapTimeout()`。
 - 有急事（`CapsuleKind.needsYou`）或 `HandedOver` 时，点胶囊照现在 `expand()`，不出扇形；扇形开着时变成急事，扇形收起。
-- 固定四个默认顺序：问这一屏、说话、打字、常用任务。候选：新对话、语音通话、教 Mika、打开 Mika、某一条常用任务。状态入口和隐藏不能换、不能删。
+- 固定四个默认顺序：问这一屏、说话、打字、常用任务。候选：新对话、语音通话、教 ULTRON-PRO、打开 ULTRON-PRO、某一条常用任务。状态入口和隐藏不能换、不能删。
 - 「长按胶囊直接说话」默认开。
 - 固定四个发给谁：没有任务在进行（`CapsuleKind.active` 的都不算）时是空闲卡片接着的那个对话（`loadIdle()`）；有任务在进行时开新对话（`CardView.Chat(null, fresh = true)`），不插进那个任务。长按说话不受这条影响，照现在走。
 - 扇形几何（dp）：按钮直径 46；入口 ≤5 个时半径 124、跨 150°；6 个时半径 165、跨 160°。第 i 个按钮（0 起，从上到下）角度 `θ = -span/2 + i·span/(n-1)`，圆心是胶囊中心，按钮中心 `x = cx ∓ cos θ·R`（停右边减、停左边加），`y = cy + sin θ·R`。标签在按钮靠屏幕内侧，间距 8。
@@ -24,7 +24,7 @@
   - `看结果 · %1$s · %2$s` / `See result · %1$s · %2$s`（`Done`、`Failed`、`Cancelled`，%2$s 用现有 `capsule_done` / `capsule_failed` / `capsule_stopped`）
   - `看后台网页` / `See background page`（`KeptPage`）
   - `看提醒 · %1$d 条` / `See reminders · %1$d`（`Notice`，用 plurals）
-- 入口文案：问这一屏 / Ask about this screen、说话 / Talk、打字 / Type、常用任务（沿用 `recommendations_title`）、隐藏 / Hide、新对话 / New chat、语音通话 / Voice call、教 Mika / Teach Mika、打开 Mika / Open Mika。设置页标题「点开胶囊后的入口」/ `Capsule shortcuts`，开关「长按胶囊直接说话」/ `Hold capsule to talk`，「自动出现」/ `Shows up on its own`。
+- 入口文案：问这一屏 / Ask about this screen、说话 / Talk、打字 / Type、常用任务（沿用 `recommendations_title`）、隐藏 / Hide、新对话 / New chat、语音通话 / Voice call、教 ULTRON-PRO / Teach ULTRON-PRO、打开 ULTRON-PRO / Open ULTRON-PRO。设置页标题「点开胶囊后的入口」/ `Capsule shortcuts`，开关「长按胶囊直接说话」/ `Hold capsule to talk`，「自动出现」/ `Shows up on its own`。
 - 新增字符串放进 `res/values*/strings_capsule_launcher.xml`，13 个语言都要有（照 `strings_capsule.xml` 的做法）；`python3 tools/i18n/translations.py check` 要过。
 - 代码注释、提交信息用中文；提交信息格式 `feat(capsule): 问题 → 改法`。分支 `feat/floating-capsule`（已建好）；设计文档、原型和本计划随第一个提交进去。
 - 新代码放进 `capsule/`、`capsule/ui/`，不新开顶层包。
@@ -256,7 +256,7 @@ Expected: 编译失败。
   - `Talk` → 设 `talkInto = t`，`beginTalk(byTouch = false)`；`spoken` 里 `sendSpoken(text, into = talkInto)` 后清掉。长按说话不设 `talkInto`，照旧。
   - `Type` → `pinned = t; open(); refresh(); openInput()`。
   - `NewChat` → 同 `Type`，但 `pinned = CardView.Chat(null, fresh = true)`。
-  - `Favorites` → `arcPage = ArcPage.Saved`（不关扇形窗口，原位换成列表：每行任务标题，右边写「直接发」或「先填再发」；没有常用任务时一行「还没有常用任务」和去设置的入口 → `open(null)` 进 Mika）。点一行：`Send` → `submit(t, CardInputKind.Start, task.prompt, t.target)`，`showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), …)`；`Fill` → `pinned = t; open(); inputUi = inputUi.copy(draft = task.prompt); refresh(); openInput()`。
+  - `Favorites` → `arcPage = ArcPage.Saved`（不关扇形窗口，原位换成列表：每行任务标题，右边写「直接发」或「先填再发」；没有常用任务时一行「还没有常用任务」和去设置的入口 → `open(null)` 进 ULTRON-PRO）。点一行：`Send` → `submit(t, CardInputKind.Start, task.prompt, t.target)`，`showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), …)`；`Fill` → `pinned = t; open(); inputUi = inputUi.copy(draft = task.prompt); refresh(); openInput()`。
   - `Saved`（设置里换上的那一条）→ 同上面点一行。
   - `VoiceCall` → `actions.voiceChat()`；`Teach` → `actions.teach()`；`OpenMika` → `open(null)`。
   - `submit` 里 `CardInputKind.Start` 分支 `startIn` 之后 `pinned = null`。
@@ -286,7 +286,7 @@ git commit -m "feat(capsule): 扇形入口点了没反应 → 问这一屏、说
 - Consumes: `flags.capsuleSlots/setCapsuleSlots/capsuleHoldToTalk/setCapsuleHoldToTalk`（Task 3）、`LaunchEntry`（Task 1）、`MikaApp.recommendedTasks.tasks`。
 - Produces: `@Composable fun CapsuleEntriesScreen(onBack: () -> Unit)`：
   - 上面一组「自动出现」：状态入口、隐藏，灰字说明，不能点。
-  - 中间一组固定四格：每行图标 + 名字 + 拖动把手；长按把手上下拖改顺序（读屏下每行有「上移」「下移」两个自定义操作）；点一行弹出候选（新对话、语音通话、教 Mika、打开 Mika、每条常用任务、以及四个默认入口里不在当前四格的），选了就换掉这一格；已在别格的不列出。
+  - 中间一组固定四格：每行图标 + 名字 + 拖动把手；长按把手上下拖改顺序（读屏下每行有「上移」「下移」两个自定义操作）；点一行弹出候选（新对话、语音通话、教 ULTRON-PRO、打开 ULTRON-PRO、每条常用任务、以及四个默认入口里不在当前四格的），选了就换掉这一格；已在别格的不列出。
   - 下面一行开关「长按胶囊直接说话」。
   - 改动当场 `setCapsuleSlots` 存下。
 

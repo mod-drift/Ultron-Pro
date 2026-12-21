@@ -2,7 +2,7 @@
 
 简体中文 | [English](agent-quickstart.en.md)
 
-给电脑上的 AI Agent：按下面的固定步骤安装 Mika 并连接手机，不用自己权衡方案。完整说明见[安装](computer-install.md)和[CLI](cli.md)。
+给电脑上的 AI Agent：按下面的固定步骤安装 ULTRON-PRO 并连接手机，不用自己权衡方案。完整说明见[安装](computer-install.md)和[CLI](cli.md)。
 
 ## 1. 解析最新版本 tag
 
@@ -18,7 +18,7 @@ curl -s https://api.github.com/repos/wangzan101/Mika/releases/latest   # 取 tag
 
 ## 2. 选 Skill、CLI 还是 MCP
 
-- 你是 MCP 客户端（能加 MCP 服务器）：**默认用 MCP**，跳过第 1、3、4 步，按下面「5. 用 MCP 连接」。经 MCP 你像用户一样跟 Mika 说话，和用户在手机上用 Mika 是同一段对话、同样的能力。
+- 你是 MCP 客户端（能加 MCP 服务器）：**默认用 MCP**，跳过第 1、3、4 步，按下面「5. 用 MCP 连接」。经 MCP 你像用户一样跟 ULTRON-PRO 说话，和用户在手机上用 ULTRON-PRO 是同一段对话、同样的能力。
 - 加不了 MCP、但支持 Skill：装 Skill，它自带 CLI 脚本。
 - 两样都不行、但能执行命令：装 CLI：`pipx install 'git+https://github.com/wangzan101/Mika.git@<tag>#subdirectory=companions/mika'`。
 
@@ -31,7 +31,7 @@ POSIX：
 ```sh
 curl -L -o mika.zip https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip
 unzip -q mika.zip -d mika-src
-mkdir -p <技能目录> && cp -R mika-src/Mika-<ver>/companions/mika <技能目录>/mika
+mkdir -p <技能目录> && cp -R mika-src/Ultron-Pro-<ver>/companions/mika <技能目录>/mika
 python3 <技能目录>/mika/scripts/mika_cli.py --version
 ```
 
@@ -41,7 +41,7 @@ Windows PowerShell：
 Invoke-WebRequest https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip -OutFile mika.zip
 Expand-Archive mika.zip -DestinationPath mika-src
 New-Item -ItemType Directory -Force "<技能目录>" | Out-Null
-Copy-Item -Recurse mika-src\Mika-<ver>\companions\mika "<技能目录>\mika"
+Copy-Item -Recurse mika-src\Ultron-Pro-<ver>\companions\mika "<技能目录>\mika"
 py -3 "<技能目录>\mika\scripts\mika_cli.py" --version
 ```
 
@@ -62,11 +62,11 @@ py -3 "<技能目录>\mika\scripts\mika_cli.py" --version
    mika --url http://PHONE:8765 --token-file /path/to/token doctor --json
    ```
 
-状态 `unauthorized`：让用户在手机上允许 USB 调试。`offline`：让用户重新插拔数据线。读不到连接信息（`connection_info`）：让用户解锁手机、打开一次 Mika，再运行 `connect`。
+状态 `unauthorized`：让用户在手机上允许 USB 调试。`offline`：让用户重新插拔数据线。读不到连接信息（`connection_info`）：让用户解锁手机、打开一次 ULTRON-PRO，再运行 `connect`。
 
 ## 5. 用 MCP 连接
 
-把 Mika 加成你的 MCP 服务器（Streamable HTTP，也叫「HTTP」类型）。完整说明见[电脑连接（MCP）](mcp.md)。
+把 ULTRON-PRO 加成你的 MCP 服务器（Streamable HTTP，也叫「HTTP」类型）。完整说明见[电脑连接（MCP）](mcp.md)。
 
 1. USB（能执行命令时）：
    ```sh
@@ -74,13 +74,13 @@ py -3 "<技能目录>\mika\scripts\mika_cli.py" --version
    adb forward tcp:8765 tcp:8765
    ```
    第一条打印的 JSON 里有 `url`（`http://127.0.0.1:8765/mcp`）和令牌；以手机上显示的端口为准。
-2. Wi-Fi / 私有 VPN：请用户在手机 设置 › 让 AI 用 Mika › 其他连接方式 打开「经 Wi-Fi 连接」，复制下面列出的地址，再在 让 AI 用 Mika 页「接一个新的 AI」的「填地址和令牌」里复制「请求头的值」（`Bearer ` 后面是令牌），自己按 [MCP 说明](mcp.md) 填进 MCP 设置（地址加 `/mcp`，请求头 `Authorization: Bearer <令牌>`）。用户发来的连接说明里已经带了令牌和地址时，直接用它填，不用再找用户要。
+2. Wi-Fi / 私有 VPN：请用户在手机 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 打开「经 Wi-Fi 连接」，复制下面列出的地址，再在 让 AI 用 ULTRON-PRO 页「接一个新的 AI」的「填地址和令牌」里复制「请求头的值」（`Bearer ` 后面是令牌），自己按 [MCP 说明](mcp.md) 填进 MCP 设置（地址加 `/mcp`，请求头 `Authorization: Bearer <令牌>`）。用户发来的连接说明里已经带了令牌和地址时，直接用它填，不用再找用户要。
 3. 配置写法：
    ```json
    { "mcpServers": { "mika": { "type": "http", "url": "<url>", "headers": { "Authorization": "Bearer <令牌>" } } } }
    ```
    令牌写进配置文件即可，不要在对话里显示。加好后列出工具，看到 `mika_send`、`mika_read`、`mika_file` 就算连上。
-4. 用法：用户要 Mika 做事时，用 `mika_send` 把用户的原话交给 Mika，把 Mika 的回话原样给用户看；在办的事用 `mika_read` 带上返回的 `cursor` 跟着，直到做完。连上这一步本身不用发消息。
+4. 用法：用户要 ULTRON-PRO 做事时，用 `mika_send` 把用户的原话交给 ULTRON-PRO，把 ULTRON-PRO 的回话原样给用户看；在办的事用 `mika_read` 带上返回的 `cursor` 跟着，直到做完。连上这一步本身不用发消息。
 
 ## 导出运行记录
 
