@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="messaging_channels_title">Messaging channels</string>
+    <string name="messaging_channels_intro">Connect WeChat, Telegram, Discord, or Slack to message ULTRON-PRO and run tasks remotely from any device.</string>
+    <string name="messaging_channels_section">Platforms</string>
+    <string name="messaging_channels_connected_count">%1$d connected</string>
+    <string name="messaging_channels_none_connected">Not connected</string>
+    <string name="messaging_wechat_subtitle">Control ULTRON-PRO from your private WeChat chat</string>
+    <string name="messaging_telegram_subtitle">Control ULTRON-PRO via private Telegram bot DMs</string>
+    <string name="channel_unsupported_message">ULTRON-PRO can’t handle this kind of message yet. Please send text or images.</string>
+    <string name="channel_confirm_ask">ULTRON-PRO needs your OK first: %1$s\nReply 1 to go ahead; any other reply, or no reply, means no.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="self_notify_channel">Tindakan ULTRON-PRO</string>
+    <string name="self_notify_channel_desc">Apa yang dibuka ULTRON-PRO atau diminta Anda lihat</string>
+    <string name="self_notify_open">Lihat</string>
+    <string name="self_screen_notice">ULTRON-PRO ingin menunjukkan %1$s</string>
+    <string name="self_file_notice">ULTRON-PRO punya file untuk Anda lihat</string>
+    <string name="self_file_failed">Tidak dapat membuka file itu</string>
+    <string name="self_browser_notice">Ketuk untuk membuka %1$s di browser</string>
+    <string name="self_browser_failed">Tidak dapat membuka halaman itu</string>
+</resources>
