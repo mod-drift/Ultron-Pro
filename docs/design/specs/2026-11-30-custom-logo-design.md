@@ -1,29 +1,29 @@
-# 自定义 logo（第一步：App 内与悬浮窗）
+# Customize logo (step one: App and floating window)
 
-## 意图
+## Intention
 
-现在 ULTRON-PRO 的 logo 是写死的。让用户换成自己喜欢的图，从简单到复杂：这一步只做 App 内和悬浮胶囊；桌面图标、App 名称以后再说。
+Now logo is written dead. Switching users to their favorite maps, from simple to complex: this step is only to make inside and suspended capsules in App; desktop icons, App names are to be taken later.
 
-## 目标 / 不做的
+## Goals / What not to do
 
-- 目标：用户在设置里从相册选一张图，App 内用到 ULTRON-PRO 标志的地方和悬浮胶囊当场换成这张图；可以恢复默认。
-- 不做：桌面图标（安卓不允许运行时换成任意图，以后在「预置几款」和「固定快捷方式」两条路里选）、通知栏小图标（系统要求单色剪影）、App 名称。称呼已有，在「人格 › 称呼」，界面文字跟随称呼是后续工作。
-- 不做：手动拖动裁剪的界面。
+- Target: The user selects a picture from the photo album in the settings, and the places where the ULTRON-PRO logo and the floating capsule are used in the App are replaced with this picture on the spot; the default can be restored.
+- Do not do this: Desktop icons (Anzour does not allow to be replaced by arbitrary maps, and is selected later in " preset few" and "fixed shortcuts" routes), small icons in the notice bar (system requires single-chrome cutting), App names. You already have a name, in "Personality Call", the interface text follows the name.
+- Do not do it: drag and crop interface manually.
 
-## 做法
+## Practice
 
-照搬「背景图片」（`ui/theme/SkinImage.kt`）的路子，没有别的合适做法：
+The way to carry `ui/theme/SkinImage.kt` is not appropriate:
 
-- **入口**：设置 ›「语言与外观」，背景图片下面加一组「Logo」。没换过时一行「选一张图」；换过后「换一张」「恢复默认」，带小预览。
-- **选图与存储**：系统相册选图（`PickVisualMedia.ImageOnly`），居中裁成正方形，缩到 512px，重新编码存 `files/logo/logo.webp`（不带 EXIF）。读不出图就提示失败，原来的不动。
-- **版本与刷新**：`FeatureFlags` 存一个 logo 版本号（0 = 默认），并提供变化流；导入成功换新版本，恢复默认置 0 并删文件。界面跟着版本号重新读图，悬浮胶囊同进程，当场刷新。
-- **跟着换的地方**：`ui/components/Logo.kt` 里的 logo 组件（胶囊、胶囊卡片、侧栏、个人助理页都走它）、空对话星云中心（`chat/ui/AppNebula.kt`）、欢迎页（`setup/ui/WelcomeScreen.kt`）。有自定义图用它，没有用原图 `app/src/main/res/drawable-nodpi/mika_launcher_art.png`。
-- **保持原 logo**：关于页（`about/ui/AboutScreen.kt`），按用户要求始终用原 logo。
+- ** entrance **: Sets the ›Speak and Appearance, with a `Logo' set below the background picture. No old line "Select a Picture" has been changed; then "Set another" "Recover the Default" with a little preview.
+- **Image selection and storage**: Select an image from the system album (`PickVisualMedia.ImageOnly`), cut it into a square in the center, reduce it to 512px, re-encode and save it as `files/logo/logo.webp` (without EXIF). If the picture cannot be read, it will prompt failure, and the original one will not move.
+- **Version and Refresh**: `FeatureFlags` saves a logo version number (0 = default) and provides a change stream; if the import is successful, the new version will be restored to the default setting of 0 and the file will be deleted. The interface re-reads the picture according to the version number, and the suspended capsule is refreshed on the spot in the same process.
+- **Follow the changes**: logo components in `ui/components/Logo.kt` (capsules, capsule cards, sidebars, and personal assistant pages all use it), chat Nebula center (`chat/ui/AppNebula.kt`), and welcome page (`setup/ui/WelcomeScreen.kt`). Use it if you have a custom image, but not the original image `app/src/main/res/drawable-nodpi/ultronpro_launcher_art.png`.
+- **Keep original logo**: About page (`about/ui/AboutScreen.kt`), always use the original logo according to user requirements.
 
-## 测试
+## Test
 
-只写证明可用的几条：导入后读到新图、恢复默认后回到原图。真机看一眼悬浮胶囊换了没有。
+Only a few entries that prove to be available: read the new chart after import, restore the default and return to the original image. Do you have a real chance to see the suspended capsule changed?
 
-## 留给实现的
+## Left to implementation
 
-预览的具体样式、字符串措辞（各语言）、缓存解码图的方式（参照 `SkinImage` 的进程内单份缓存）。
+Preview of specific styles, string wording (in languages), cache decoder charts (one cache within the `SkinImage` process).

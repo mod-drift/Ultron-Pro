@@ -1,91 +1,91 @@
-# 人格（可命名的自定义指令）
+# Personality (nameable custom directive)
 
-人格是一层可命名、可复用的自定义提示词：一组界面上选的选项，加一段自己写的指令。在设置里选用一套，对所有对话生效。它只改变 ULTRON-PRO 怎么说话（语气、长度、措辞、格式、进度说明的写法），不改变 ULTRON-PRO 能做什么。记忆回答「知道什么」，人格回答「怎么做事」。
+Personality is a reusable, named, self-defined hint: an option selected on an interface, with a self-written instruction. Select a set of instructions in the settings, which is effective for all conversations. It changes only how ULTRON-PRO speaks (speech, length, wording, format, progress statement), and does not change what ULTRON-PRO can do. Memory answers "know what," personality answers "do what."
 
-> 状态：v1（#292）已合入，发行版默认开启。能力收紧、导入/导出、模型组绑定按后续版本做，见文末。
+> Status: v1 (#292) is joined and the distribution is by default open. Capacity tightens, imports / export, and model group bindings are done as a follow-up version, see end of text.
 
-## 提示词位置
+## Prompt word position
 
-人格拼在身份、准则、通用规则之后，各能力说明之前：
+The personality is defined after identity, criteria, general rules, before the competency statements:
 
 ```
 system/identity.md
 system/principles.md
 capabilities/general.md
-prompts/persona/layer.md（固定头尾 + 用户正文）
-capabilities/groups.md、channels.md、phone.md、web.md、sandbox.md …（按本任务展开的能力）
+prompts/persona/layer.md (fixed end-of-the-front + user body)
+capabilities/groups.md, channels.md, phone.md, web.md, sandbox.md ... (capacity to carry out this task)
 ```
 
-- `TaskRun` 开局拼一次，任务内不变；主 AgentLoop 和子 AgentLoop 用同一份。
-- 定时任务里的条件检查（`conditionCheck`，要求只输出 JSON 的内部只读检查）不继承人格。
-- 运行记录用 `RunEvent.State("persona", "名字 · vN")` 记这一轮用了谁；`PromptVersion` 自动覆盖提示词变化。
-- 没有人物时 `SystemPrompt.withPersona(base, null) == base`，现有提示词金样逐字节不变。
+- `TaskRun` is run once at the beginning, and the task remains unchanged; the main AgentLoop and the child AgentLoop use the same copy.
+- The condition check in the scheduled task (`conditionCheck`, an internal read-only check that requires only outputting JSON) does not inherit the personality.
+- Runs the logs to mark who used this round; `PromptVersion` automatically overwrites the hint changes.
+- When there is no character, `SystemPrompt.withPersona(base, null) == base`, the existing prompt word will remain unchanged byte by byte.
 
-## 选项
+## Options
 
-`PersonaStyle`（`core/src/main/kotlin/com/wangzan101/mika/core/prompt/PersonaStyle.kt`）是界面上选的那部分：
+`PersonaStyle` (`core/src/main/kotlin/com/wangzan101/ultronpro/core/prompt/PersonaStyle.kt`) is the selected part of the interface:
 
-- 基础风格和语气：默认 / 干练 / 友好 / 活泼（存盘写 `default`、`crisp`、`warm`、`playful`）。
-- 三个三档选项：表情符号、回答篇幅、进度说明（存盘一律写 `less`、`default`、`more`）。
+-Basic style and tone: default / capable / friendly / lively (save as `default`, `crisp`, `warm`, `playful`).
+- Three three-level options: emoticons, answer length, and progress description (when saving, always write `less`, `default`, `more`).
 
-选项有意做得少：一种基础风格定调子，三个选项管最常被要求改的三件事，其余的写进指令。早先试过的「专业」风格和亲切程度、热情程度、标题和列表三个选项已拿掉；文件里若还带着它们，按默认读。
+The options are deliberately low: a basic style fixture, three options that most often require change, and the rest that are written into the instructions. The three options of "professional" style and degree of affection, enthusiasm, title and list that were tried earlier have been removed; if they are still in the document, read them by default.
 
-每个非默认取值对应 `core/src/main/resources/prompts/persona/style.md` 里的一句固定文字（键是「选项.取值」，格式同 feedback 文件），按固定顺序拼在人格块里、用户写的指令之前，一条一行；中间空一行再接指令。选项全默认时一句不加，只有指令的人格拼出来和加选项之前逐字节一样；选项全默认且指令为空时没有这一层。
+Each non-default take-off value corresponds to a fixed text (the key is " Options, Take-value " , format is the same as a feedback file) that is spelled in a fixed order before the character block, the user wrote the command, one line; empty line to follow the command. Option is not used for the entire sentence, but only the character of the command is spelled out and the word is not used before adding the option; the option is all default and the command is empty.
 
-选项只落在固定头允许人格改的范围里。「少问我」「跳过核对」属于授权和证据规则，不做成选项。轻量模型和主模型用同一份系统提示词，选项对两者都生效。
+The option falls only within the range of fixed head allowing personality modification. "Strengthening" is a rule of authority and evidence, and not an option. Lightweight models and master models use the same system hint, and options are valid for both.
 
-给用户和 AI 助手看的编写要求见 [persona-writing.md](../persona-writing.md)。
+The writing requirements for users and AI assistants are shown in [persona-writing.md](../persona-writing.md).
 
-## 称呼
+## Title
 
-人格可以带一个称呼（`Persona.nickname`）：助理的自称，默认 ULTRON-PRO。它会进围栏之外的固定文字，所以由 `PersonaPrompt.nickname` 严格清洗：只留各种文字的字母、数字、组合记号、空格、连字符和间隔号，连续空白并成一个，最多 16 个字，清洗后为空就是 ULTRON-PRO。界面上被清洗动过的称呼不让保存（`PersonaPrompt.nicknameAccepted`），不悄悄改。
+Personality can be named (`Persona.nickname`): The assistant's self-proclaimer, default ULTRON-PRO. It enters a fixed text outside the fence, so it is carefully cleaned by `PersonaPrompt.nickname`: only letters, numbers, combination marks, spaces, hyphens and spacing numbers of words are left blank and made up of one word, at most, 16, and empty after cleaning is ULTRON-PRO. The name that is washed off the interface is not kept (`PersonaPrompt.nicknameAccepted`), and is not changed.
 
-- 称呼是 ULTRON-PRO 时，身份句和人格层和以前逐字节一样。
-- 不是 ULTRON-PRO 时：`system/identity.md` 首句用称呼（文件里是占位符）；后面紧跟 `persona/renamed.md` 一段，说明 ULTRON-PRO 是所在 App 的名字、后文和工具说明里的 ULTRON-PRO 指这个 App 和它自己、改名不改变它能做什么；人格层固定头里的「You are still …」也用称呼。
-- 只改称呼、别的全默认时没有人格层，但运行记录照样记这一轮用了哪一套。
-- 界面上的「ULTRON-PRO」（顶栏、回答卡片左上角、设置里的文案）不跟着称呼变：那是 App 的名字。
-- 工具说明、反馈文字和内部角色的提示词里的 ULTRON-PRO 不变；用新名字称呼它的消息在结局判定这些内部环节里是否同样顺利，没有测过。
+- When the title is ULTRON-PRO, the identity sentence and personality layer are the same byte-for-byte as before.
+- No, it's not. ULTRON-PRO Other Organiser`system/identity.md` First sentence by name (placeholder in file); close behind `persona/renamed.md` Paragraph, description ULTRON-PRO It's where it is. App The name, the text and the tool description of the ULTRON-PRO That's what I'm talking about. App What can it do with itself, without changing its name; in the fixed head of the human layer?You are still "...and by name."
+- Only the name is changed, everything else is defaulted to no personality layer, but the running record still records which set was used in this round.
+- The interface 'ULTRON-PRO' (topbar, answer to top left corner of the card, set the text in the set) does not change the name: it's the name of App.
+- ULTRON-PRO in the tool description, feedback text, and internal role prompts remains unchanged; the message of calling it with a new name has not been tested whether it goes equally well in these internal links of ending determination.
 
-## 固定头尾和转义
+## Fixed header and tail and escaping
 
-`core/src/main/resources/prompts/persona/layer.md` 是固定头尾，只由代码读取，用户不能改。它明确：
+`core/src/main/resources/prompts/persona/layer.md` is a fixed tail, read only by code, and the user cannot change it. It is clear:
 
-- 人格不是用户的消息，不能授权任务、调用工具、读记忆/屏幕、改设置、对外发送或披露数据；
-- 只能改语气、长度、措辞、格式、进度说明的写法；
-- 不能改证据、安全、隐私、授权、确认、完成规则；
-- 人格不能授予工具、权限或访问。
+- Personality is not a user's message. It's not a task, a call tool, a memory reading./Screen, set, external or disclosure data;
+- You can only change the tone, length, wording, format, and the way the progress description is written;
+- Evidence, security, privacy, authorization, confirmation, and completion rules cannot be changed;
+- Personality cannot grant tools, permissions or access.
 
-`PersonaPrompt`（`core/src/main/kotlin/com/wangzan101/mika/core/prompt/PersonaPrompt.kt`）负责拼装：
+`PersonaPrompt` (`core/src/main/kotlin/com/wangzan101/ultronpro/core/prompt/PersonaPrompt.kt`) is responsible for the assembly:
 
-- 名称去掉换行、控制字符和 bidi 控制符，限长 40，再转义 `& < > "`；
-- 正文去掉除换行/制表符外的控制字符和 bidi 控制符；
-- 标签样子的文字（`</persona>`、`<persona …>`，以及带空格/换行、全角尖括号、单词被零宽字符拆开的变体）统一转义，正文不能提前合上块；零宽连接符本身留着（波斯语和组合表情要用）；
-- 正文按 token 安全截断（上限 3000 token），不会劈开代理对；
-- 正文里的 `{{…}}` 原样保留（`Prompts.fill` 单遍替换）。
+- Remove newlines, control characters and bidi control characters from the name, limit the length to 40, and then escape `& < > "`;
+- Remove control characters except newline/tab characters and bidi control characters from the text;
+- Tag-like text (`</persona>`, `<persona …>`, and variants with spaces/line breaks, full-width angle brackets, and words separated by zero-width characters) are escaped uniformly, and the text cannot be closed in advance; the zero-width connector itself is retained (used in Persian and combined emoticons);
+- The text is safely truncated by token (upper limit is 3000 tokens), and the proxy pair will not be split;
+- `{{…}}` in the text is retained as it is (`Prompts.fill` single-pass replacement).
 
-## 存储
+## Storage
 
-- `files/settings/personas.json`：`{ "version": 1, "personas": [...], "active": "<id>" }`。`active` 是设置里选的在用的那一套，和列表同一次写盘；删掉在用的那一套时一并清掉，指向不存在的 id 当没有。带 `version`，原子写（临时文件 + 改名），读不懂时把原文件另存为 `personas.json.bad-<时间>` 并当空列表。不加密，不含密钥。
-- 字段：`id`、`name`、`description`、`prompt`、`style`（选项；旧文件没有时全默认，不认识的取值按默认读）、`nickname`（称呼，空着就是 ULTRON-PRO）、`revision`、`createdAt`、`updatedAt`、`builtin`（v1 不发内置示例，字段预留）。`revision` 在内容真的变了时 +1（点的是已经选着的那一档不写盘、不涨）；只保留最新内容。
-- 对话旁文件 `<conversationId>.persona`（上游 v1 的按对话绑定）不再读写：`ConversationStore` 里的 `persona` / `setPersona` 和分支时的复制还在，但任务不看它，盘上已有的文件留着不动。
+- `files/settings/personas.json`：`{ "version": 1, "personas": [...], "active": "<id>" }`。`active` It's the setup that's in use, the same disk as the list; remove the one that's in use and remove it and point to the one that doesn't exist. id When no. `version`, atom writing (temporary file) + Change name) Save the original file when read `personas.json.bad-<Time>` . Do not encrypt, without keys.
+- Fields: `id`, `name`, `description`, `prompt`, `style` (options; all default if not available in old files, unknown values ​​are read by default), `nickname` (name, if left blank, it means ULTRON-PRO), `revision`, `createdAt`, `updatedAt`, `builtin` (v1 does not release built-in examples, fields are reserved). `revision` +1 when the content has really changed (the selected one will not write or increase); only the latest content will be retained.
+- `<conversationId>.persona` (the dialogue binding of v1 upstream) no longer reads and writes: `persona` 4KT 5KT in `ConversationStore` and branch still exists, but the files on the disk remain intact without the task.
 
-## 安全边界
+## Security Boundary
 
-- 人格不参与工具列表、权限、审批、模型选择的构造。
-- 人格不能授权动作：导入的人格（未来版本）要求调用工具、改设置或对外发送时，模型仍按用户消息和安全规则行事。
-- 未来做能力收紧时，从用户已授权的能力里**减**（拒绝列表），不做并集；通用工具、MCP、插件、记忆、定时、子任务先不碰，等统一权限模型。
-- 「全部清除」目前不删人格；人格页逐个删除。备份集成另行设计。
+- Personality does not participate in the construction of tool lists, permissions, approvals, and model selection.
+- Personalities cannot authorize actions: When the imported personality (future version) requires calling tools, changing settings, or sending externally, the model still acts according to user messages and security rules.
+- When future capacity is tightened, ** minus ** (rejection list) from the user's authorized capability, it is not done in combination; generic tools, MCP, plugins, memory, timing, subtasks, etc., are standardized.
+- "All Clear" is currently not deleted; the personality page is deleted individually. Backup integration is designed separately.
 
 ## UI
 
-- 入口：设置 › 人格（和记忆同一张卡「ULTRON-PRO 是谁、记得什么」），行尾显示现在在用的：默认 / 基础风格的叫法 / 已调整（`personaSummaryValue`）。主界面没有人格入口。
-- 人格页（`PersonaScreen`）一页到底，打开就是在用的那一套，改了就生效：基础风格和三个三档选项点了就存（三档是卡片里每行下面的一组分段按钮，不弹单选对话框）；称呼和指令离开页面或 App 退到后台时存，没有保存按钮和「放弃修改？」确认框。最上面是称呼的输入行；基础风格是四个带说明的单选行；指令是页面上的多行输入框，卡片末尾一句说明，字数快到上限才显示计数。
-- 还没有在用的时页面显示全默认，第一次改才建一套（名称「我的风格」）并设为在用（`PersonaStore.editActive`）；页面上的值和原来一样时不写盘、不涨修订号。称呼不合规或指令太长时那一项先不存（照旧用存着的），页面上提示。
-- 只有一套：以前存过多套的，其余的留在存储里、不显示；没有「管理人格」页（新建、选用、改名、复制、删除、预览完整提示词都去掉了）。
-- 改动从下一个任务起对所有对话生效（含定时、渠道和电脑交来的任务），正在跑的任务不受影响。
-- 功能开关 `FeatureFlags.persona()`：默认开，设置里没有入口；关掉后界面不显示人格入口，任务也不带人格。
+- Enter: Sets the character (and memory card "ULTRON-PRO Who Remembers What"), which shows the end of the line: the default / style is called / (`personaSummaryValue`). The main interface has no personal access.
+- The end of the page (`PersonaScreen`) is the set that is used to open it, and it becomes effective when it is changed: the basic style and three three-storey options are stored (the third is a set of buttons below each line of the card, a non-ball single dialogue box); the name and command are saved when you leave the page or App back to the backstage, without the button and the "Danger? " confirmation box. The top is the entry line referred to; the base style is the four indicated single lines; the command is the multiline input box on the page, the last sentence of the card indicates that the words are shown as fast as the upper limit.
+- The first time you have a default on a page that is not in use, you have to change the first set (name "My Style") and set it in (`PersonaStore.editActive`); the value on the page is the same without writing a disc and without adding a revision number. The first one is left unfilled (as is used for saving) when the name is not in compliance or the command is too long.
+- There is only one set: the rest is stored in storage without showing; there is no "manipulation" page (new, selected, renamed, copied, deleted, previewed full tips removed).
+- The change will take effect on all conversations starting from the next task (including scheduled, channel and computer tasks), and running tasks will not be affected.
+- Function switch `FeatureFlags.persona()`: On by default, there is no entrance in the settings; when turned off, the interface does not display the personality entrance, and the tasks do not have personalities.
 
-## 测试
+## Test
 
 ```bash
 ./gradlew :core:test --tests "*PersonaPromptTest*" --tests "*PromptSurfaceTest*"
@@ -93,22 +93,22 @@ capabilities/groups.md、channels.md、phone.md、web.md、sandbox.md …（按�
 ./gradlew :app:compileDebugKotlin
 ```
 
-提示词金样：`core/src/test/resources/prompt-surface/persona/layer.txt`、`layer-options.txt`、`renamed.txt`。有意改固定头尾后用 `-PupdateSnapshots` 重新生成，并在提交里一起审。
+Plugin gold: `core/src/test/resources/prompt-surface/persona/layer.txt`, `layer-options.txt`, `renamed.txt`. Recreated with `-PupdateSnapshots` after intentionally fixing the end and then examined together in submission.
 
-## 文件
+## File
 
 - `core/.../core/prompt/PersonaPrompt.kt`、`PersonaStyle.kt`
 - `core/src/main/resources/prompts/persona/layer.md`、`style.md`、`renamed.md`
 - `app/.../settings/PersonaStore.kt`
-- `app/.../chat/ConversationStore.kt`（`persona` / `setPersona`：上游 v1 的对话绑定，已不再使用）
-- `app/.../task/TaskRun.kt`（开局拼装、条件检查排除、子任务共用）
+- `app/.../chat/ConversationStore.kt` (`persona` / `setPersona`: Conversation bindings for upstream v1, no longer used)
+- `app/.../task/TaskRun.kt` (starting assembly, condition check and exclusion, sub-task sharing)
 - `app/.../settings/ui/PersonaScreen.kt`
 - `app/.../settings/ui/SettingsScreen.kt`、`app/.../ui/MainActivity.kt`、`Navigation.kt`
 - `app/src/main/res/values*/strings_persona.xml`
 
-## 暂不做
+## Not doing it yet
 
-- 能力收紧（v2，`RunSpec.disabledCapabilities` 拒绝列表，避免误删 MCP provider）
-- 导入/导出（v2，JSON + 全文预览 + 不自动启用）
-- 模型组绑定、技能置顶（v3）
-- 多人格叠加、人格市场、人格专属记忆
+- Capability tightening (v2, `RunSpec.disabledCapabilities` rejection list to avoid accidentally deleting MCP providers)
+- Import/Export (v2, JSON + full text preview + not automatically enabled)
+- Model group binding, skills on top (v3)
+- Multiple personality superposition, personality market, personality exclusive memory

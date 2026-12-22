@@ -1,0 +1,99 @@
+package com.wangzan101.ultronpro.voice
+
+import java.net.URI
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * The protocol of the self-built Fun-ASR real-time service (`serve_realtime_ws.py` in the Fun-ASR warehouse):
+ * The text `START` starts a recognition (returns `{"event":"started"}`), and then sends a 16 kHz mono PCM16 binary frame;
+ * The server returns the full text of the current moment approximately every half second `{"sentences":[{"text",...}],"partial":"...","is_final":false}`,
+ * Each copy is a complete replacement (`sentences` is the final sentence, `partial` is the sentence that is still changing);
+ * Text `STOP` ends: first returns the final result of `is_final` being true, and then returns `{"event":"stopped"}`.
+ * First when specifying an identified language `LANGUAGE:<Chinese Language Name>`(Service Return `language_set`),Again. `START`,The response to the confirmation of language is ahead of "start".
+ * When a sentence is long (there is no pause in the middle and VAD has not yet cut the sentence), the server only uses the last 15 seconds (`--partial-window-sec`) to solve `partial`,
+ * The previous words fell out of `partial`, and you have to wait until the paragraph is finished before putting the whole paragraph into `sentences`. So when the window is moved back
+ * (`partial_start_ms` has become larger, `sentences` has not changed), here is the full text of `partial` up to this moment ([PartialStitch]):
+ * The retained words are treated as final and attached to the end of the sentence; when the server puts this paragraph into `sentences` (or gives the final result), it will be discarded. The final result is only used on the server side.
+ * Use a new connection each time you press and hold to speak, no reuse.
+ *
+ * This set of messages is not limited to the Fun-ASR model: other models (such as Qwen3-ASR) put a layer in front of the service describing this set of messages, and they can be used by filling in the same column. There is no distinction here.
+ */
+internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Auto) : LiveAsrProtocol {
+    private var final: String? = null
+    private var lockedCount = 0
+    /** The words in the current paragraph (that have not been put into `sentences`) up to this moment. */
+    private val stitch = PartialStitch()
+
+    override fun opening() = listOfNotNull(language.takeIf { it != AsrLanguage.Auto }?.let { "LANGUAGE:${it.funAsrName}" }, "START")
+    override fun closing() = listOf("STOP")
+
+    override fun read(message: String): LiveAsrUpdate {
+        val root = Json.parseToJsonElement(message).jsonObject
+        when (root["event"]?.jsonPrimitive?.contentOrNull) {
+            "started" -> return LiveAsrUpdate.Started
+            // When you don't send the audio, the service doesn't give the final results
+            "stopped" -> return LiveAsrUpdate.Ended(final ?: "")
+            null -> Unit
+            else -> return LiveAsrUpdate.None // hotwords_set, language_set, etc
+        }
+        val sentences = (root["sentences"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull?.trim() }
+        val stable = joinAsr(sentences)
+        if (root["is_final"]?.jsonPrimitive?.booleanOrNull == true) {
+            final = stable
+            return LiveAsrUpdate.Text(stable, "")
+        }
+        val partial = root["partial"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (sentences.size != lockedCount) {
+            // This is the whole text that has been put in the sentences:; the next partial is the new one, not the same one
+            lockedCount = sentences.size
+            stitch.reset()
+        }
+        stitch.feed(
+            partial,
+            root["partial_start_ms"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+            root["duration_ms"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+        )
+        return LiveAsrUpdate.Text(joinAsr(listOf(stable, stitch.carried)), if (partial.isEmpty()) "" else stitch.tail)
+    }
+
+    companion object {
+        /** How to deploy a self-built service (Fun-ASR-Nano real-time service, Qwen3-ASR+vLLM) is written in this document; the "Show statement" on the set page opens it. */
+        const val DEPLOY_GUIDE = "https://github.com/mod-drift/Ultron-Pro/blob/main/docs/dev/live-asr.md"
+
+        /** Default port of the server. */
+        const val DEFAULT_PORT = 10095
+
+        /** Only the host and port are written in the card and diagnosis, but the path and parameters are not written. */
+        fun hostOf(url: String): String = runCatching { URI(url).let { u -> u.host + if (u.port > 0) ":${u.port}" else "" } }.getOrDefault(url)
+
+        /**
+         * The service address filled in by the user is standardized as ws(s) address: no protocol is written as ws, http(s) is replaced with ws(s), and no port is written as [DEFAULT_PORT];
+         * If it is not a legal address (no host, wrong protocol, account and password), null is returned.
+         */
+        fun normalize(input: String): String? {
+            val raw = input.trim()
+            if (raw.isEmpty() || raw.any(Char::isWhitespace)) return null
+            val withScheme = if ("://" in raw) raw else "ws://$raw"
+            val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
+            val scheme = when (uri.scheme?.lowercase()) {
+                "ws", "http" -> "ws"
+                "wss", "https" -> "wss"
+                else -> return null
+            }
+            val host = uri.host ?: return null
+            if (uri.userInfo != null) return null
+            val port = if (uri.port > 0) uri.port else if (scheme == "ws" && "://" !in raw) DEFAULT_PORT else -1
+            val hostPart = if (':' in host && !host.startsWith("[")) "[$host]" else host
+            val path = uri.rawPath.orEmpty().trimEnd('/')
+            val query = uri.rawQuery?.let { "?$it" }.orEmpty()
+            return "$scheme://$hostPart${if (port > 0) ":$port" else ""}$path$query"
+        }
+    }
+}

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>手机操作 demo：内置助手的状态和启动方式合成一页</title>
+<title>Cellular operation demo: The status and startup of the embedded assistant is synthesized on a page</title>
 <!--
-  上一版:状态在页面最上面,无线调试/解除配对/其他启动方式在最下面「连接」,同一件事拆成两处;
-  解除配对这种很少用、有破坏性的操作和最常用的入口并排;root 在没有 root 的手机上直接不出现,看不出有这条路。
-  这一版:手机操作页只放「能不能用 + 能多做什么 + 操作时」,内置助手一行点进去是它自己的页:
-  顶上状态,然后无线调试(平时用),然后特殊情况的三条路(USB、Shizuku、root 都常驻,写各自状态),解除配对放最底下。
+  Previous version: Status at top of the page, wireless debugging of the / decoupling other start-up mode of / at bottom, to be split into two parts of the same thing;
+  Dismantling this little-used, destructive operation and the most common entry; root is not visible on a cell phone without root, and it does not seem to be the path.
+  This version: the mobile phone operating page only says "Can't use + do more" and the inner assistant enters his own page at a line point:
+  Top state, then wireless debugging (normally), then three paths of special circumstances (USB, Shizuku, root are permanent and write their respective states), and decorate the pairs at the bottom.
 -->
 <style>
 :root{--bg:#F2F2F6;--card:#fff;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--fill:rgba(0,0,0,.045);
@@ -83,41 +83,41 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>手机操作：内置助手的状态和启动方式合成一页</h1>
-  <p class="lead">上一版的问题：内置助手「连没连上」在页面最上面，「怎么连」却在最下面，同一件事拆成两处；「解除配对」很少用、还会断开连接，却和最常用的入口并排；root 在没 root 的手机上直接不出现，看不出有这条路。这一版：手机操作页只留状态、手机数据、操作时；「内置助手」一行点进去是它自己的页，状态、无线调试、其他启动方式、解除配对都在里面，按「平时用 → 特殊情况 → 很少用」从上往下排。蓝框是改动的地方。</p>
+  <h1>Mobile phone operation: the status and startup of the built-in assistant is synthesized on a page</h1>
+  <p class="lead">The question of the previous version: the inside assistant "not even connected" is on top of the page, "how" is at the bottom of the page, and the same thing is split into two; "dismantling" is rarely used and is disconnected, but ranks alongside the most common entry; root does not appear directly on a cell phone without root, and does not see this route. This version: the cell phone operating page is only left in its state, cell phone data, operations; the inside assistant entry point is its own page, status, wireless debugging, other start-up methods, decoupling, and "when it is used in normal times, special circumstances is rarely used" and is lined up and down.</p>
   <div class="ctl">
-    <span>内置助手 <span class="seg2" id="hs"><button class="on" data-v="ok">已就绪</button><button data-v="bad">连不上</button></span></span>
-    <span>Shizuku <span class="seg2" id="shz"><button class="on" data-v="none">没装</button><button data-v="installed">装了，没运行</button><button data-v="ready">就绪</button></span></span>
-    <span>root <span class="seg2" id="root"><button data-v="1">有</button><button class="on" data-v="0">没有</button></span></span>
+    <span>Internal Assistant <span class="seg2" id="hs"><button class="on" data-v="ok">Ready</button><button data-v="bad">I can't get it in there</button></span></span>
+    <span>Shizuku <span class="seg2" id="shz"><button class="on" data-v="none">It's not</button><button data-v="installed">It's loaded. It's not running</button><button data-v="ready">Ready</button></span></span>
+    <span>root <span class="seg2" id="root"><button data-v="1">Yes</button><button class="on" data-v="0">No, I'm not</button></span></span>
   </div>
   <div class="row">
-    <div class="col"><div class="cap">现在 · <em>手机操作</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>手机操作</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>点「内置助手」进来</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
+    <div class="col"><div class="cap">Now.. <em>Cellular Operations</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Cellular Operations</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Come in with a "inline assistant."</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
   </div>
   <div class="notes">
-    <h3>手机操作页：只回答「能不能用、能多做什么、操作时怎么做」</h3>
+    <h3>Mobile phone operating page: answer only "Can you use, do more, do more"</h3>
     <ul>
-      <li><b>状态</b>：无障碍服务、内置助手两行。内置助手右边写「已就绪 ›」或红字「连不上 ›」，下面一行写经哪条路连着（如「USB 调试」）或连不上的原因；点进去是内置助手页。</li>
-      <li><b>手机数据</b>、<b>操作时</b>照旧。「自动跳过开屏广告」去掉副标题，标题已经说清楚了。</li>
-      <li>最下面的「连接」组和那句 USB 说明都搬进内置助手页，主页面短了一截。</li>
+      <li><b>Status</b>The following line is either connected (e.g. "USB debugging") or not connected; the point is to enter the help page.</li>
+      <li><b>Cellular Data</b>、<b>On Operations</b>As usual. "Auto-Back-Back" deletes the subtitle, which is clear.</li>
+      <li>The bottom of the Connect and the USB description are moved to the built-in assistant page, which is short.</li>
     </ul>
-    <h3>内置助手页（原来的「其他启动方式」子页并进来）</h3>
+    <h3>Internal Assistant Page (formerly "other start-up" sub-page and enter)</h3>
     <ul>
-      <li><b>顶上状态</b>：已就绪 / 连不上，经哪条路；USB 调试要一直开着那句说明放在这里。连不上时就地给「重新连接」按钮。</li>
-      <li><b>无线调试 · 平时用这个</b>：一行，右边写已配对 / 没配对 / 无线调试关着，点了重新配对。</li>
-      <li><b>其他启动方式 · 特殊情况才用</b>：三行常驻，右边各写状态，一眼看出这台手机能用哪条：
+      <li><b>Top Status</b>: / is not connected, which road is it going to go through; USB debugging is always open and the description is left here. It is not always connected to the "Reconnect" button.</li>
+      <li><b>Wireless debugging</b>: One line, right hand-written pair /, no /, closed the wireless debugging, and ordered rematching.</li>
+      <li><b>Other start-up methods .. special cases</b>Three lines of permanent residence, each right writing, and one glance at which cell phone is available:
         <ul>
-          <li>用电脑启动（USB）：点开在原地出启动命令和复制按钮。</li>
-          <li>Shizuku：没装 → 「没装」，点了看怎么装；装了 → 写运行状态，点了授权或打开它，下面再出「优先用 Shizuku 启动」「不打开无线调试」两个开关。没装就不出开关，不放两个点不动的灰开关。</li>
-          <li>root：有 root → 「可用 ›」，点了去 高级 › root；没 root → 灰字「这台手机没有」，点不动。这样没 root 的手机也看得到有这条路。</li>
+          <li>Start with a computer (USB): click on the start command and copy button in place.</li>
+          <li>Shizuku: No "no" and no "no" and no "no" on the "soft" switch.</li>
+          <li>root: There is a root → "available ›" and it's called Advanced root; there's no root → Grey "not this phone" and it's not moving. This way, the cell phone without root can see the path.</li>
         </ul>
       </li>
-      <li><b>解除配对</b>放在页面最底下单独一块红字，和 iOS「忽略此设备」一样：很少用、会断开，不和常用的入口挤在一起。点了照旧先弹确认。</li>
+      <li><b>Disable the pair</b>Puts a single red word at the bottom of the page, like iOS, "Ignoring this device": little use, it breaks, and it does not squeeze with the usual entrance. Click to confirm.</li>
     </ul>
-    <h3>不变的</h3>
+    <h3>No change</h3>
     <ul>
-      <li>每个操作背后的行为不变：重新配对、解除配对、Shizuku 授权、两个开关、root 页都是原来那套。设置搜索「无线调试」「Shizuku」「解除配对」都直接到内置助手页对应的一行。</li>
+      <li>The behavior behind each operation remains unchanged: re-matching, de-matching, Shizuku authorization, two switches, and root pages are the same. Setup search "wire debugging" "Shizuku" "de-matching" goes directly to the line of the built-in assistant page.</li>
     </ul>
   </div>
 </div>
@@ -142,41 +142,41 @@ const row=(icon,t,sub,right='',cls='',icls='')=>`<div class="r ${cls}">${ic(icon
 const v=(t,c='')=>`<span class="v ${c}">${t}</span>`;
 const gl=t=>`<div class="gl">${t}</div>`;
 const shell=(title,body)=>`<div class="sb"><span>02:10</span><span>100</span></div><div class="top">${ic('back')}${title}</div><div class="body">${body}</div><div class="navh"></div>`;
-const data=gl('手机数据')+`<div class="card">${row('shield','一键全部授权','',v('已全部授权'))}<div class="note">授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。</div></div>`;
-const usbNote='「USB 调试」要一直开着；重启后需再运行一次启动命令 <a>› 详情</a>';
+const data=gl('Cellular Data')+`<div class="card">${row('shield','All authorized by one key','',v('All authorized'))}<div class="note">After authorization ULTRON-PRO Read and write these data directly; do so separately when not authorized App The interface to do it.</div></div>`;
+const usbNote='USB debugging is to be kept on; start command <a>› details </a> after restart';
 
 let hs='ok', shz='none', root=false, prefer=true, only=false, usbOpen=false;
 function render(){
   const ok=hs==='ok';
-  const helperOld = ok ? row('link','内置助手','USB 调试',v('已就绪')) : row('link','内置助手','无线调试连不上',v('重新连接','').replace('class="v "','class="v" style="color:var(--link)"'));
-  // 现在
-  document.getElementById('a').innerHTML=shell('手机操作',
-    gl('状态')+`<div class="card">${row('hand','无障碍服务','',v('已开启'))}${helperOld}</div>`+data+
-    gl('操作时')+`<div class="card">${row('phone','自动跳过开屏广告','你打开 App 时出现开屏广告，自动点「跳过」','<span class="sw on"></span>')}</div>`+
-    gl('连接')+`<div class="card">${row('wifi','无线调试','',v('没配对')+chev)}${row('close','解除配对','','','red','ico-bad')}${row('more','其他启动方式','用电脑、Shizuku'+(root?'、root':''),chev)}</div>`+
+  const helperOld = ok ? row('link','Internal Assistant','USB debug',v('Ready')) : row('link','Internal Assistant','Wireless debugging is not connected',v('Reconnect','').replace('class="v "','class="v" style="color:var(--link)"'));
+  // Now
+  document.getElementById('a').innerHTML=shell('Cellular Operations',
+    gl('Status')+`<div class="card">${row('hand','Accessibility','',v('Open'))}${helperOld}</div>`+data+
+    gl('On Operations')+`<div class="card">${row('phone','Automatically skips the open screen ad','You open it. App There's an ad on the screen, and it's a "jumping" thing.','<span class="sw on"></span>')}</div>`+
+    gl('Connection')+`<div class="card">${row('wifi','Wireless debugging','',v('It's not a match.')+chev)}${row('close','Disable the pair.','','','red','ico-bad')}${row('more','Other start-up mode','With computers,Shizuku'+(root?'、root':''),chev)}</div>`+
     `<div class="outnote">${usbNote}</div>`);
-  // 改后主页
-  const helperNew = ok ? row('link','内置助手','USB 调试',v('已就绪')+chev,'mark') : row('link','内置助手','无线调试关着',v('连不上','bad')+chev,'mark','ico-bad');
-  document.getElementById('b').innerHTML=shell('手机操作',
-    gl('状态')+`<div class="card">${row('hand','无障碍服务','',v('已开启'))}${helperNew}</div>`+data+
-    gl('操作时')+`<div class="card">${row('phone','自动跳过开屏广告','','<span class="sw on"></span>','mark')}</div>`);
-  // 内置助手页
+  // Renumber home page as follows:
+  const helperNew = ok ? row('link','Internal Assistant','USB debug',v('Ready')+chev,'mark') : row('link','Internal Assistant','Wireless debugging off',v('I can\'t get it in there','bad')+chev,'mark','ico-bad');
+  document.getElementById('b').innerHTML=shell('Cellular Operations',
+    gl('Status')+`<div class="card">${row('hand','Accessibility','',v('Open'))}${helperNew}</div>`+data+
+    gl('On Operations')+`<div class="card">${row('phone','Automatically skips the open screen ad','','<span class="sw on"></span>','mark')}</div>`);
+  // Internal Assistant Page
   const hero = ok
-    ? `<div class="hero mark"><div class="h"><span class="dot">${ic('check')}</span><div><b>已就绪</b><i>经 USB 调试连着</i></div></div><div class="n">${usbNote}</div></div>`
-    : `<div class="hero mark"><div class="h"><span class="dot bad">${ic('alert')}</span><div><b>连不上</b><i>无线调试关着</i></div></div><a class="btn">重新连接</a></div>`;
-  const shzVal={none:v('没装'),installed:v('已安装 · 未运行'),ready:v('运行中 · 已授权','ok')}[shz];
+    ? `<div class="hero mark"><div class="h"><span class="dot">${ic('check')}</span><div><b>Ready</b><i>The long run. USB Debugging.</i></div></div><div class="n">${usbNote}</div></div>`
+    : `<div class="hero mark"><div class="h"><span class="dot bad">${ic('alert')}</span><div><b>I can't get it in there.</b><i>Wireless debugging off.</i></div></div><a class="btn">Reconnect</a></div>`;
+  const shzVal={none:v('It\'s not'),installed:v('Installed. Not running'),ready:v('Running . Mandated','ok')}[shz];
   const can=shz!=='none';
-  const shzRows = row('shield','Shizuku','已经装着 Shizuku 的手机用',shzVal+chev,'',shz==='ready'?'ico-ok':'') + (can?
-    `<div class="sub"><div class="t">优先用 Shizuku 启动<i>Shizuku 就绪时用它，没就绪时照旧用无线调试</i></div><span class="sw ${prefer?'on':''}" id="swPrefer"></span></div>`+
-    (prefer?`<div class="sub"><div class="t">不打开无线调试<i>只用 Shizuku；它没运行时 Mika 就停着</i></div><span class="sw ${only?'on':''}" id="swOnly"></span></div>`:''):'');
-  const usbRow = `<div id="usb">${row('desktop','用电脑启动（USB）','没有无线调试的手机用',chev)}</div>`+(usbOpen?`<div class="cmd">adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/…/usb-start.sh</div>`:'');
-  const rootRow = root ? row('key','root','手机有 root 时用',v('可用')+chev) : row('key','root','手机有 root 时用',v('这台手机没有','dimv'));
-  document.getElementById('c').innerHTML=shell('内置助手',
+  const shzRows = row('shield','Shizuku','The cell phone with the Shizuku is already in use',shzVal+chev,'',shz==='ready'?'ico-ok':'') + (can?
+    `<div class="sub"><div class="t">Priority Shizuku Start<i>Shizuku Use it when it's ready. Use the wireless debugging when it's not ready.</i></div><span class="sw ${prefer?'on':''}" id="swPrefer"></span></div>`+
+    (prefer?`<div class="sub"><div class="t">Do not open wireless debugging<i>Only Shizuku;it does not run ULTRON-PRO Just stop.</i></div><span class="sw ${only?'on':''}" id="swOnly"></span></div>`:''):'');
+  const usbRow = `<div id="usb">${row('desktop','Start with computer (%2)USB）','No wireless debugging cell phones.',chev)}</div>`+(usbOpen?`<div class="cmd">adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/…/usb-start.sh</div>`:'');
+  const rootRow = root ? row('key','root','It\'s for the root',v('Available')+chev) : row('key','root','It\'s for the root',v('This phone doesn\'t have one','dimv'));
+  document.getElementById('c').innerHTML=shell('Internal Assistant',
     hero+
-    gl('无线调试 · 平时用这个')+`<div class="card mark">${row('wifi','无线调试','',v(ok?'已配对':'无线调试关着',ok?'':'bad')+chev)}</div>`+
-    gl('其他启动方式 · 特殊情况才用')+`<div class="card mark">${usbRow}${shzRows}${rootRow}</div>`+
-    (can?`<div class="outnote">Mika 不会自行启动 Shizuku。如果你的设备启动 Shizuku 只能用无线调试，请仅在启动 Shizuku 期间开启无线调试。</div>`:'')+
-    `<div class="danger mark">解除无线调试配对</div>`);
+    gl('Wireless debugging · You know, you use this.')+`<div class="card mark">${row('wifi','Wireless debugging','',v(ok?'Matched':'Wireless debugging off.',ok?'':'bad')+chev)}</div>`+
+    gl('Other start-up methods .. special cases')+`<div class="card mark">${usbRow}${shzRows}${rootRow}</div>`+
+    (can?`<div class="outnote">ULTRON-PRO It won't start on its own. Shizuku. If your device starts Shizuku Only debugging with wireless. Please start only. Shizuku .</div>`:'')+
+    `<div class="danger mark"> debugging wireless pairs </div>`);
   const p=document.getElementById('swPrefer'); if(p) p.onclick=()=>{prefer=!prefer; if(!prefer) only=false; render();};
   const o=document.getElementById('swOnly'); if(o) o.onclick=()=>{only=!only; render();};
   document.getElementById('usb').onclick=()=>{usbOpen=!usbOpen; render();};

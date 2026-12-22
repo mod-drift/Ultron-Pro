@@ -1,80 +1,80 @@
-# 沙箱原生程序:来源、许可证与源码发布
+# Raw sandbox programme: source, licence and source issuance
 
-Mika 的沙箱带三个可执行文件,都在 `app/src/main/jniLibs/arm64-v8a/`,随 APK 安装到 `nativeLibraryDir`。
-Mika 只以子进程方式运行它们,不链接它们。
+The ULTRON-PRO sandbox is accompanied by three executable files, which are installed at `app/src/main/jniLibs/arm64-v8a/` with APK.
+ULTRON-PRO only runs them in a sub-process, without linking them.
 
-| 文件 | 是什么 | 来源 | 版本 | 许可证 |
+| Documentation | What is it? | Source | Version | Licence |
 |---|---|---|---|---|
-| `libproot.so` | PRoot 本体,静态链接 talloc | PRoot:`sources.lock` 里的 `proot` 源码包,加 `patches/proot-*.patch`;talloc:`sources.lock` 里的 `talloc` 源码包,只编 `talloc.c`,未修改 | PRoot 5.4.0、talloc 2.4.3 | GPL-2.0-or-later(PRoot)、LGPL-3.0-or-later(talloc) |
-| `libproot_loader.so` | PRoot 的载入器(静态、`-nostdlib`) | 同一个 PRoot 源码包 | 5.4.0 | GPL-2.0-or-later |
-| `libmikarun.so` | Mika 的沙箱启动器(超时、断网、清场、伪终端) | `app/src/main/cpp/mikarun/mikarun.c` | 随 Mika | MIT |
+| `libproot.so` | PRoot Body, Static Link | `proot` source package in PRoot:`sources.lock`, plus `patches/proot-*.patch`; `talloc` source package in talloc:`sources.lock`, compiled only `talloc.c`, unmodified | PRoot 5.4.0、talloc 2.4.3 | GPL-2.0-or-later(PRoot)、LGPL-3.0-or-later(talloc) |
+| `libproot_loader.so` | PRoot loader (static, `-nostdlib`) | Same PRoot source package | 5.4.0 | GPL-2.0-or-later |
+| `libultronrun.so` | Sandbox starter for ULTRON-PRO (timeout, grid break, clearing, false terminal) | `app/src/main/cpp/ultronrun/ultronrun.c` | With ULTRON-PRO | MIT |
 
-许可证全文和版权声明(`licenses/THIRD_PARTY_NOTICES.md`)都在仓库根目录的 `licenses/`。
+The full licence and copyright statement (`licenses/THIRD_PARTY_NOTICES.md`) are in the warehouse root directory of `licenses/`.
 
-## 自带的运行环境
+## Home-borne operating environment
 
-运行环境(Alpine 3.22 最小根文件系统 + Python、Node 等软件包)随 APK 发布,在
-`app/src/main/assets/runtime/rootfs.tar.xz`。手机首次启动 Mika 时在后台解到 `files/sandbox/rootfs`,不联网。
+Run environment (Alpine 3.22 filesystem + Python, Node etc.) with APK release
+`app/src/main/assets/runtime/rootfs.tar.xz`. The cell phone was unconnected to `files/sandbox/rootfs` at the backstage when it first started.
 
-- `runtime/sources.lock`:最小根文件系统的地址与 SHA-256,以及每个软件包的仓库、版本、APKINDEX 校验值、`.apk` 的 SHA-256。
-- `runtime/pip-requires.lock`:要烤进 `site-packages` 的 wheel(名称、版本、文件名、下载地址、SHA-256、许可)。构建时逐个核对 SHA-256
-  后直接解开,不运行 pip,所以离线和重编都不依赖 PyPI;换 Python 小版本后按 wheel 自己的 tag 重新求。这个文件和 `sources.lock`
-  一样是构建的必需输入,缺了构建失败。锁里要列全这些 wheel 运行时的依赖:构建按运行环境的 Python 与平台求每个 wheel
-  `METADATA` 里的 `Requires-Dist`(只算不带 extra 的),缺一个、版本不合,或同一名字出现两份 dist-info 就失败,
-  因为解 wheel 不会像 pip 那样再装依赖。wheel 也是随 APK 发出去的代码,所以 `license` 是构建的必需字段(记的是 wheel
-  自己的 `METADATA` 声明的许可):许可为 GPL/LGPL/MPL 的 wheel,`runtime-sources.py` 会取同一版本的 sdist 放进源码包。
-- `build-runtime.py`:按 `sources.lock` 下载、校验后拼成 `rootfs.tar.xz`。全程不运行 apk:按 apk 的布局解开软件包,
-  并用软件包签过名的元数据写出 `/lib/apk/db/installed`,所以运行环境里的 apk 看到的数据库是一致的。
-  每个 `.apk` 都要核对:锁文件里的 SHA-256、它自己的 RSA 签名(公钥取自钉住的最小根文件系统)、控制段校验值与 APKINDEX 一致、
-  数据段与签过名的 `.PKGINFO` 里的 `datahash` 一致。会在手机上执行的安装脚本与触发器必须逐个列进 `SCRIPTS_NOT_RUN`
-  (按内容的 SHA-256 钉住,并写明为什么不跑也正确),否则构建失败。
-  同时生成 `app/src/main/java/com/wangzan101/mika/cap/sandbox/BundledRuntime.kt`(版本、SHA-256、大小)与
-  `app/src/main/assets/runtime/packages.json`(所有软件包、版本、许可证;「开源许可」页从它生成)。
-- 产物逐字节可重现:
+- `runtime/sources.lock`: The address of the smallest root file system is with SHA-256, as well as the warehouse, version, APKINDEX verification value for each package, SHA-256 for `.apk`.
+- `runtime/pip-requires.lock`: wheel (name, version, file name, download address, SHA-256, permission) to bake in `site-packages`. Check SHA-256 when constructing
+  , and do not run pip, so neither offline nor re-coding depends on PyPI; re-requesting wheel's own tag after switching to a small Python version. This file and `sources.lock`
+  Same is a necessary input for construction, which fails. Lock to list all of these wheel running dependencies: build Python for running environment and platform for each wheel
+  `Requires-Dist` from `METADATA` (only without extra), without one, with a different version, or with two dist-infos in the same name, failed
+  Because it's a relief. wheel Not like that. pip That's how you pretend to depend.wheel I'll do it. APK Sending the code.,So... `license` is a necessary building field(Remember, wheel
+  Your own `METADATA` declaration license: wheel, `runtime-sources.py`, licensed for GPL/LGPL/MPL, will take the same version of sdist into the source package.
+- `build-runtime.py`: Download, verify and spell `rootfs.tar.xz` by `sources.lock`. apk: unplugged the package by the layout of apk
+  `/lib/apk/db/installed` is also written with a packaged metadata, so apk sees the same database in the operating environment.
+  Each `.apk` check: the SHA-256 in the locked file, its own RSA signature (the public key is taken from the nailed minimum root file system), the control sector verification values are the same as APKINDEX;
+  Data band and signed `.PKGINFO` - Yes. `datahash` Same. Installed scripts and triggers that are executed on the cell phone must be listed individually. `SCRIPTS_NOT_RUN`
+  Otherwise the construction failed.
+  Generate both `app/src/main/java/com/wangzan101/ultronpro/cap/sandbox/BundledRuntime.kt` (version, SHA-256, size) and
+  `app/src/main/assets/runtime/packages.json` (all packages, versions, licences; open source license page generated from it).
+- The product is reproduced by bytes:
 
 ```bash
-python3 tools/sandbox/build-runtime.py --resolve   # 换 Alpine 小版本或软件包后重新求依赖,改写 runtime/sources.lock
-python3 tools/sandbox/build-runtime.py             # 生成 rootfs.tar.xz、BundledRuntime.kt、packages.json
-python3 tools/sandbox/build-runtime.py --check     # 重新生成并与仓库里的产物比较,不一致或产物缺失退出 1
+python3 tools/sandbox/build-runtime.py --resolve   # Switch Alpine Redependent after small versions or packages,Rewrite runtime/sources.lock
+python3 1KT 5KT Generation rootfs.tar.xz, BundledRuntime.kt, packages.json
+python3 1KT --checkK# was regenerated and compared to , or missing products in the warehouse exited 1
 ```
 
-`build-runtime.py` 里的 `WANT` 必须与 core 的 `SANDBOX_PACKAGES` 一致(`BundledRuntimeTest` 核对)。
+`build-runtime.py` - Yes. `WANT` I must. core It's... `SANDBOX_PACKAGES` Unanimously(`BundledRuntimeTest` Check)。
 
-`--resolve` 按分支索引求依赖闭包。最小根文件系统比索引旧时,那个包在运行环境里仍是根文件系统的版本
-(锁文件里的一条 `apk` 不能替换根文件系统自带的包),所以有包要求它的精确版本时 `--resolve` 直接失败,
-并指出该换到哪个 minirootfs 版本。
+`--resolve` uses branch index to rely on closed packages. When the smallest root file system is older than the index, the package is still a version of the root file system in the operating environment
+(A `apk` lock in file cannot replace a package with a root file system) So a package that requires an exact version of it failed when `--resolve` directly fails
+Also indicate which minirootfs version to switch to.
 
-运行环境包含 `tzdata`。每次启动命令时,`ProcRunner.env` 都把手机当前的 IANA 时区写入 `TZ`,
-让命令行、Python 和 Node 的本地时间与手机一致,并保留夏令时和历史偏移规则;手机切换时区后,下一条命令随之更新。
+The operating environment contains `tzdata`. `ProcRunner.env` writes the current IANA time zone of the mobile phone into `TZ` every time it starts
+Allows the command line, Python and Node to match the local time with the cell phone and to maintain the summertime and historical deviation rules; the next command is updated when the cell phone switches the time zone.
 
-## 文件
+## Documentation
 
-- `sources.lock`:每行 `名称 版本 下载地址 SHA-256`。编译和打源码包都只用这里列出的源码包,下载后先核对 SHA-256。
-- `patches/`:对上游源码的修改,文件名 `<名称>-<序号>-<说明>.patch`,按文件名顺序以 `patch -p1` 打上。补丁跟随被修改组件的许可证。
-  - `proot-0001-exitkill.patch`:给 PRoot 的跟踪选项加上 `PTRACE_O_EXITKILL`。这样 PRoot 退出时(即使被 SIGKILL 杀掉),内核会杀掉所有被跟踪的进程,沙箱里的命令不会在后台继续运行。
-  - `proot-0002-seccomp-trap-enosys.patch`:安卓给 App 装的 seccomp 策略对新系统调用(io_uring、clone3、faccessat2、epoll_pwait2、rseq 等)发 SIGSYS,且比后装的任何过滤器优先,沙箱里的程序一试探就被杀。PRoot 在这种 SIGSYS(`si_code == SYS_SECCOMP`)的信号停止处把返回值改成 `-ENOSYS` 并取消信号,程序走自己的退路;arm64 上只带 `AT_EACCESS` 的 faccessat2 改发成 faccessat(App 进程实际与有效身份总相同,两者等价),权限判断仍由内核给出。
-  - `proot-0003-arm64-new-path-syscalls.patch`:PRoot 5.4.0 的 arm64 调用号表只到 statx(291),之后新增的调用 PRoot 认不出,平台放行时它们带着没转换的路径直达内核,按宿主路径执行(例如 musl 的 `faccessat(…, AT_EACCESS)` 先试 faccessat2,判断的是错误的文件)。补上这些编号并加进 PRoot 的 seccomp 跟踪列表:faccessat2、fchmodat2 与 faccessat、fchmodat 一样转换路径;execveat(会绕过 execve 的处理)、openat2(`RESOLVE_*` 规则针对沙箱内的目录树)、io_uring_setup(路径操作不经系统调用)、新挂载接口(open_tree、move_mount、fspick、mount_setattr、open_tree_attr)与 setxattrat 等 *xattrat、file_getattr/file_setattr 一律返回 `-ENOSYS`,调用方退回老的调用,由 PRoot 正常转换。同时修正查表时的越界判断(`index > length` 改为 `>=`)。
-  - `proot-0004-link2symlink-fstat-nonfile.patch`:link2symlink 扩展在 fstat 返回时把描述符的 `/proc` 链接当路径 lstat;管道、套接字等(`pipe:[…]`)lstat 失败后,原代码接着读未初始化的 stat 结构,随栈上残留值不同,时而把成功的 fstat 改成 -1(EPERM)。启动时检查标准描述符的程序(node 会直接 abort)因此随机失败。改为 lstat 失败即不处理;`" (deleted)"` 后缀只在读到链接后检查;链接目标消失时返回 -errno 而不是 -1。
-- `build-native.sh`:从 `sources.lock` 下载源码、核对 SHA-256、打补丁,用 NDK 28.2.13676358(API 30)交叉编译三个程序。
+- `sources.lock`:Lines `Name Version Download Address SHA-256`. Compile and type the source package only with the source package listed here,Check first after download SHA-256。
+- `patches/`:Changes to upstream source code,Filename `<Name>-<Serial number>-<Annotations>.patch`,By File Name `patch -p1` Click. Patches follow the modified component licence.
+  - `proot-0001-exitkill.patch`: Add `PTRACE_O_EXITKILL` to the tracking options for PRoot. So when PRoot exits (even if killed by SIGKILL), the kernel will kill all the trailed processes and the sandbox command will not continue in the backstage.
+  - `proot-0002-seccomp-trap-enosys.patch`: Anzor's seccomp policy for App calls the new system (io_uring, clone3, faccessat2, epoll_pwait2, rseq etc.) and distributes SIGSYS with priority over any filter later on, and the program in the sandbox is killed as soon as it is tested. PRoot changed the return value to `-ENOSYS` at the stop point of this SIGSYS (`si_code == SYS_SECCOMP`) and cancelled the signal and the program went its own way back; arm64 changed the faccessat2 to faccessat (App process is practically the same as valid identity, both equal prices) and the power judgement was still given by the kernel.
+  - `proot-0003-arm64-new-path-syscalls.patch`:PRoot 5.4.0 It's... arm64 Call number table only to statx(291),New Call After PRoot I don't recognize him.,When the platform is released, they go straight to the core with unconverted paths.,Do it by host path(For example, musl It's... `faccessat(…, AT_EACCESS)` Try first. faccessat2,Wrong file to judge.). Add these numbers and add them to the PRoot It's... seccomp Track List:faccessat2、fchmodat2 and faccessat、fchmodat Same path to convert;execveat(It'll go around. execve Processing)、openat2(`RESOLVE_*` Rules for the catalogue tree in the sandbox)、io_uring_setup(Path operation is not systematically called)New Mount Interface(open_tree、move_mount、fspick、mount_setattr、open_tree_attr)and setxattrat Wait. *xattrat、file_getattr/file_setattr Return all `-ENOSYS`,Caller back to old caller,By PRoot Normal conversion. Also corrects the cross-border judgment when checking(`index > length` For `>=`)。
+  - `proot-0004-link2symlink-fstat-nonfile.patch`: link2symlink expands to `/proc` links of the description when fstat returns as a path to lstat; the original code continues to read the uninitialized stat structure after the failure of the conduits, patches, etc. (`pipe:[…]`) lstat, changing the successful fstat to -1 (EPERM) with the residual value on the stack. Checking the standard describer on startup (node will be directly abort) thus randomly fails. Change to lstat is not processed; `" (deleted)"` suffix is only checked after the link has been read; the link destination returns -errno when it disappears instead of -1.
+- `build-native.sh`: Download source code from `sources.lock`, check SHA-256, patch and cross-compile three programs with NDK4KT (API 30).
 
-## 重现编译
+## Reproduction
 
 ```bash
 export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358
-tools/sandbox/build-native.sh           # 编译并覆盖 app/src/main/jniLibs/arm64-v8a/ 里的产物
-tools/sandbox/build-native.sh --check   # 只重编并与仓库里的产物比较 SHA-256,不一致退出 1
+tools/sandbox/build-native.sh # compile and overwhelm app/src/main/jniLibs/arm64-v8a/
+tools/sandbox/build-native.sh --check   # Only re-formulate and compare the products in the warehouse. SHA-256,Unconsistent exit 1
 ```
 
-编译时会做路径前缀映射,并且不写 build-id,所以同一个 NDK 编出的产物逐字节相同。用 `--check` 可以确认仓库里的二进制确实来自这些源码。
+Compiles with a path prefix map and does not write build-id, so the same NDK bytes. Using `--check` to confirm that the binary system in the warehouse is actually from these source codes.
 
-## 发布 APK 时一起发布源码包
+## Send source packages together when APK is published
 
-每次发布 APK,都要把 `sources.lock` 列出的源码包、`patches/`、编译脚本和许可证打包成 `mika-<版本>-gpl-sources.tar.gz`,和 APK 放在同一个发布页。在仓库根目录运行:
+Every time you publish APK,I'll take it all. `sources.lock` Source packages,`patches/`and compile scripts and licences to be made available `ultronpro-<Version>-gpl-sources.tar.gz`,and APK On the same posting page. Runs in the repository root directory:
 
 ```bash
-set -euo pipefail   # 任何一步失败就停,不产出缺源码的包
+set -euo pipefail   # Any step that fails will stop.,No output of source missing package
 VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-NAME=mika-$VERSION-gpl-sources
+NAME=ultronpro-$VERSION-gpl-sources
 OUT=build/gpl-sources/$NAME
 rm -rf "$OUT" && mkdir -p "$OUT"
 while read -r name version url sum; do
@@ -84,13 +84,13 @@ while read -r name version url sum; do
 done < tools/sandbox/sources.lock
 cp -R tools/sandbox/patches tools/sandbox/sources.lock tools/sandbox/build-native.sh tools/sandbox/README.md "$OUT/"
 cp licenses/GPL-2.0.txt licenses/GPL-3.0.txt licenses/LGPL-3.0.txt "$OUT/"
-# 运行环境里每个 GPL/LGPL/MPL 软件包:Alpine 的构建配方(钉在软件包记录的 aports 提交)与上游源码,逐个按 SHA-512 核对;
-# 烤进 site-packages 的 copyleft wheel(许可写在 runtime/pip-requires.lock)取同一版本的 sdist,按 PyPI 的 SHA-256 核对
+The # construction formula for each GPL/LGPL/MPL package :Alpine nailed to aports recorded in the package submitted ) to ) and to SHA-512 to check ; by SHA-512 one by one
+# Burn it in. site-packages It's... copyleft wheel(Permission to write in runtime/pip-requires.lock)Take the same version sdist,Press PyPI It's... SHA-256 Check
 python3 tools/sandbox/runtime-sources.py "$OUT/runtime"
 cp tools/sandbox/build-runtime.py tools/sandbox/runtime-sources.py app/src/main/assets/runtime/packages.json "$OUT/runtime/"
 cp -R tools/sandbox/runtime "$OUT/runtime/lock"
 COPYFILE_DISABLE=1 tar -czf "build/gpl-sources/$NAME.tar.gz" -C build/gpl-sources "$NAME"
 ```
 
-运行后得到 `build/gpl-sources/mika-<版本>-gpl-sources.tar.gz`。上传前用 `tar -tzf` 看一眼,确认里面有两个源码包、`patches/`,
-以及 `runtime/` 下每个 GPL/LGPL/MPL 软件包的目录、每个 copyleft wheel 的目录和 `runtime/SOURCES.txt`(gcc 等源码较大,整包约数百 MB)。
+Run and get `build/gpl-sources/ultronpro-<Version>-gpl-sources.tar.gz`. Use this before uploading `tar -tzf` Take a look.,Confirm that there are two source packs inside.`patches/`,
+And a directory of each GPL/LGPL/MPL package under `runtime/`, a directory of each copyleft wheel and a source code such as `runtime/SOURCES.txt` (gcc), with a complete package of about hundreds of MB.

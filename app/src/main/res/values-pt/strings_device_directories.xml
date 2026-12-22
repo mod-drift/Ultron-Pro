@@ -1,30 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="device_dirs_title">Acesso a pastas</string>
-    <string name="device_dirs_group">Pastas que o ULTRON-PRO pode ler</string>
-    <string name="device_dirs_entry">Acesso a pastas</string>
-    <string name="device_dirs_folder">Pastas do dispositivo</string>
-    <string name="device_dirs_add">Adicionar pasta</string>
-    <string name="device_dirs_available">Somente leitura</string>
-    <string name="device_dirs_description">Descrição da pasta</string>
-    <string name="device_dirs_download">Ler arquivos da pasta de downloads</string>
-    <string name="device_dirs_download_note">O ULTRON-PRO pode ler arquivos salvos diretamente em Download, sem incluir subpastas. Requer o assistente integrado.</string>
-    <string name="device_dirs_disconnected">Indisponível até que o assistente integrado se conecte</string>
-    <string name="device_dirs_unreadable">Não é possível ler</string>
-    <string name="device_dirs_repick">Escolher de novo</string>
-    <string name="device_dirs_remove">Remover</string>
-    <string name="device_dirs_save">Salvar</string>
-    <string name="device_dirs_cancel">Cancelar</string>
-    <string name="device_dirs_footer">O ULTRON-PRO pode navegar e pesquisar nas pastas escolhidas. Com permissão de escrita, também pode salvar arquivos de texto.</string>
-    <string name="device_dirs_write_failed">Não foi possível salvar as configurações de pasta. Reinicie o aplicativo e tente novamente.</string>
-    <string name="device_dirs_internal">Armazenamento interno</string>
-    <string name="device_dirs_remove_hint">Remover o acesso do ULTRON-PRO a esta pasta? Os arquivos importados continuarão disponíveis.</string>
-    <string name="device_dirs_allow_write">Permitir gravação</string>
-    <string name="device_dirs_provider_read_only">O sistema só permite a leitura desta pasta.</string>
+    <string name="device_dirs_title">Folder Access</string>
+    <string name="device_dirs_group">ULTRON-PRO Readable Folders</string>
+    <string name="device_dirs_entry">Folder Access</string>
+    <string name="device_dirs_folder">Folder</string>
+    <string name="device_dirs_add">Add Folder</string>
+    <string name="device_dirs_available">Read-only</string>
+    <string name="device_dirs_description">Folder Profile</string>
+    <string name="device_dirs_download">Read files in download directory</string>
+    <string name="device_dirs_download_note">Read only files in Download. When you need to access a subfolder, add them separately above.</string>
+    <string name="device_dirs_disconnected">Not available for the time being, connect to the built-in assistant</string>
+    <string name="device_dirs_unreadable">Could not read</string>
+    <string name="device_dirs_repick">Reselect</string>
+    <string name="device_dirs_remove">Remove</string>
+    <string name="device_dirs_save">Save</string>
+    <string name="device_dirs_cancel">Cancel</string>
+    <string name="device_dirs_footer">ULTRON-PRO can browse and search the folders you choose. You can also save text files in the folders when you have write permissions.</string>
+    <string name="device_dirs_write_failed">Cannot save directory settings. Please restart application and try again.</string>
+    <string name="device_dirs_internal">Internal storage</string>
+    <string name="device_dirs_remove_hint">After removal, ULTRON-PRO will lose access to this folder. Imported files are still available.</string>
+    <string name="device_dirs_allow_write">Allow writing</string>
+    <string name="device_dirs_provider_read_only">System allows only this folder to be read.</string>
     <plurals name="device_dirs_count">
-        <item quantity="one">%1$d pasta</item>
-        <item quantity="many">%1$d pastas</item>
-        <item quantity="other">%1$d pastas</item>
+        <item quantity="other">%1$d</item>
     </plurals>
 </resources>

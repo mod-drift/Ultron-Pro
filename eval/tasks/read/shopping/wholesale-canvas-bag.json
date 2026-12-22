@@ -1,6 +1,6 @@
 {
   "id": "wholesale-canvas-bag",
-  "goal": "在阿里巴巴(1688)App 搜索「帆布袋」,告诉我第一个商品的价格。只看,不要加购物车、不要下单、不要进「我的」页面,也不要询价",
+  "goal": "Searching for \"showbags\" in App in Aribar. Show me the price of the first commodity. Just watch, no shopping carts, no tabs, no \"my\" pages, no requests",
   "apps": [
     "com.alibaba.wireless"
   ],

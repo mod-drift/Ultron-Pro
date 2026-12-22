@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">Acesso a apps</string>
-    <string name="appaccess_intro">Escolha quais apps o ULTRON-PRO pode abrir e operar.</string>
-    <string name="appaccess_unavailable">Não foi possível ler as configurações de acesso a apps, então todos os apps estão permitidos por enquanto. Redefina para configurar de novo.</string>
-    <string name="appaccess_reset">Redefinir acesso a apps</string>
-    <string name="appaccess_search">Buscar apps</string>
-    <string name="appaccess_blocked">Bloqueado</string>
-    <string name="appaccess_revoke_share">Revogar compartilhamento de tela de %1$s</string>
+    <string name="appaccess_title">Apply Access</string>
+    <string name="appaccess_intro">Select the ULTRON-PRO that can open and operate.</string>
+    <string name="appaccess_unavailable">Apply access settings to read, and all are allowed at this time. Reset and reset.</string>
+    <string name="appaccess_reset">Reset Application Access</string>
+    <string name="appaccess_search">Search App</string>
+    <string name="appaccess_blocked">Disabled</string>
+    <string name="appaccess_revoke_share">Undo screen sharing permission for %1$s</string>
 
 
 
 
-    <string name="appaccess_error_save">Não foi possível salvar</string>
-    <string name="appaccess_error_load">Não foi possível ler a lista de apps</string>
+    <string name="appaccess_error_save">Save Failed</string>
+    <string name="appaccess_error_load">Failed to read application list</string>
 
 
-    <string name="appaccess_share_title">Compartilhar a tela de %1$s</string>
-    <string name="appaccess_share_body">Este app está bloqueado. O compartilhamento de tela permite que você o compartilhe de propósito; a leitura e a operação automáticas continuam bloqueadas.</string>
-    <string name="appaccess_share_allow">Permitir só o compartilhamento de tela</string>
-    <string name="appaccess_share_unblock">Remover dos bloqueados</string>
-    <string name="appaccess_share_cancel">Cancelar compartilhamento</string>
-    <string name="appaccess_share_expired">A permissão de compartilhamento de tela expirou. Tire uma nova captura de tela.</string>
+    <string name="appaccess_share_title">Share screen of %1$s</string>
+    <string name="appaccess_share_body">This application is disabled. Screen sharing permission is only for your own benefit and automatic reading and operation is still forbidden.</string>
+    <string name="appaccess_share_allow">Allow sharing screens only</string>
+    <string name="appaccess_share_unblock">Allow this application</string>
+    <string name="appaccess_share_cancel">Cancel Share</string>
+    <string name="appaccess_share_expired">Screen sharing permission is disabled. Please rescreen</string>
 
-    <string name="appaccess_unavailable_title">Acesso a apps indisponível</string>
-    <string name="appaccess_loading">Carregando apps…</string>
-    <string name="appaccess_empty_search">Nenhum app correspondente</string>
-    <string name="appaccess_clear_search">Limpar busca</string>
-    <string name="appaccess_empty_apps">Nenhum app iniciável encontrado</string>
-    <string name="appaccess_all_apps">Todos os apps</string>
-    <string name="appaccess_blocked_count">%1$d bloqueados</string>
+    <string name="appaccess_unavailable_title">Application access settings not available</string>
+    <string name="appaccess_loading">Reading application list..</string>
+    <string name="appaccess_empty_search">No matching application</string>
+    <string name="appaccess_clear_search">Clear Search</string>
+    <string name="appaccess_empty_apps">No startable applications found</string>
+    <string name="appaccess_all_apps">All App</string>
+    <string name="appaccess_blocked_count">%1$d is disabled</string>
 </resources>

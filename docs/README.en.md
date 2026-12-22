@@ -1,6 +1,6 @@
 # ULTRON-PRO documentation
 
-[简体中文](README.md) | English
+[CREDIT Chinese](README.md) | English
 
 All ULTRON-PRO documentation lives here. If you're new, reading the "Getting started" docs in order is enough; look up the rest when you need it.
 
@@ -30,7 +30,7 @@ Start with [Use ULTRON-PRO from a computer](computer.en.md): pick CLI + Skill or
 | Doc | What it covers |
 | --- | --- |
 | [Agent quick path](agent-quickstart.en.md) | For AI agents on your computer: fixed steps to install ULTRON-PRO and connect the phone |
-| [CLI / Skill: install, update and remove](computer-install.en.md) | Installing the `mika` command or the Skill for your agent |
+| [CLI / Skill: install, update and remove](computer-install.en.md) | Installing the `ultronpro` command or the Skill for your agent |
 | [CLI and Skill: connection and task commands](cli.en.md) | Commands to connect to the phone, submit tasks, check progress, answer questions and add instructions |
 | [Messaging channels](channels.en.md) | Message ULTRON-PRO from WeChat, Telegram, Discord or Slack: setup, pairing and remote unlock for each channel |
 | [Feishu bot](feishu.en.md) | QR creation, linking an existing app, private-message tasks and results |

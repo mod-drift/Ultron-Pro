@@ -1,81 +1,81 @@
-# 无虚拟屏时降级到主屏直接操控 设计规格
+# When there is no virtual screen, downgrade to the main screen for direct control. Design specifications
 
-日期:2026-12-17
-状态:待处理(已定方向 B,暂不实现)
+Date: 2026-12-17
+Status: pending (directed B, not implemented yet)
 
-## 意图与为什么
+## Intention and Why
 
-手机操作目前强依赖「ULTRON-PRO 自己的隐藏虚拟屏」:App 开在虚拟屏上、无障碍读虚拟屏窗口、输入注入到虚拟屏。这套虚拟屏只在 Android 12(API 31)及以上、且 shell 能以非 root 身份建屏时可用(需要 `ADD_TRUSTED_DISPLAY`、`OWN_DISPLAY_GROUP` 等可信屏能力)。结果是:
+Mobile phone operations are now heavily dependent on "ULTRON-PRO's own hidden virtual screen": App opens on the virtual screen, reads the virtual screen window accessible, and enters into the virtual screen. The virtual screen is only available on Android 12 (API 31) and above, and when shell is able to build the screen as a non-root (needs a credible screen capability such as `ADD_TRUSTED_DISPLAY`, `OWN_DISPLAY_GROUP`, etc.)
 
-- App 本身最低支持 Android 10(`minSdk 29`),但 **Android 10 / 11 完全做不了手机任务**——`connectPhone` 直接抛 `TOO_OLD`。
-- 即便在 Android 12+,**Shizuku root 模式**下 UserService 是 uid 0,也建不了虚拟屏。
+- The App itself supports at least Android 10 (`minSdk 29`), but **Android 10 / 11 cannot do mobile phone tasks at all** - `connectPhone` directly throws `TOO_OLD`.
+- Even if the UserService is uid 0 in Android 12+, **Shizuku root mode**, the virtual screen cannot be built.
 
-本特性把「手机操作必须有虚拟屏」这个前提拆掉:虚拟屏降级为「有就用、没有就上主屏硬干」,让这些设备也能跑手机任务。
+This feature removes the premise that mobile phones must be operated with a virtual screen: the virtual screen is downgraded to "work on, dry off without the main screen" so that the devices can also run mobile phones.
 
-## 目标
+## Target
 
-- F1(方案 B):**任何「建虚拟屏失败」都自动降级到主屏操控**,而非报错退出。触发场景包括但不限于:① SDK < 31;② `ShellService.createDisplay` 两次(trusted / 非 trusted)都返回 -1;③ root-Shizuku 建不了屏。
-- 主屏模式下,把目标 App 开在**主屏(默认屏 `Display.DEFAULT_DISPLAY`)**,无障碍读主屏窗口、输入注入到主屏,像传统「自动点屏幕」那样把任务跑完。
-- 有虚拟屏的设备行为不变(继续走隐藏虚拟屏),不回归。
+- F1 (programme B): Any "fault of building a virtual screen" of ** automatically downs to the main screen to manipulate **, rather than to typify. The trigger scenario includes but is not limited to: 1 SDK < 31; 2 `ShellService.createDisplay` twice (trusted / not trusted) returns -1; 3 root-Shizuku does not have a screen.
+- Under main screen mode, the target App is opened on the ** main screen (default screen `Display.DEFAULT_DISPLAY`) **, which reads the main screen without barrier, enters it into the main screen and runs the task like the traditional "automated dot screen " .
+- The behavior of devices with virtual screens remains unchanged (continue to hide the virtual screens) and will not return.
 
-## 非目标
+## non-target
 
-- 不在这一版移除「锁屏时在虚拟屏上办 / 亮屏和解锁」两个开关(那是另一件事,见会话内分析)。
-- 不改变虚拟屏模式的「隐藏、不打扰、息屏干活」体验——那是主推路径。
-- 不追求主屏模式也能「息屏干活」:主屏熄屏/锁屏时注入会被系统丢弃,这条路的边界就是亮屏 + 解锁。
-- 不做「同一台设备虚拟屏时好时坏」的运行时动态切换;降级判定在接手机/建屏那一刻定一次。
+- The two switches are not "kkökt flashscreen unlocked" when removing the screen from this version (that is another thing, see the session analysis).
+- The "hidden, uninterrupted, unbridled" experience of not changing the virtual screen model -- that's the main push path.
+- The main screen mode is also "single-screen": the main screen is being put out and the system is being thrown out of the system when it closes the / lock. The boundary of this road is the bright screen + unlock.
+- The "same device is a good and bad time screen" dynamical transition is not performed; the downgrade is determined at the moment of the / screen.
 
-## 反目标
+## Anti-target
 
-- 不在主屏模式静默接管用户正在用的界面:降级路径要么明确告知用户,要么沿用现有「挪回/接管」语义。
-- 不把虚拟屏相关特性(PIP 预览、帧回显、隐藏虚拟屏的静音/回锁守卫)原样套到主屏上——这些语义在主屏上不成立,要单独定义。
-- 不让主屏模式对用户可见性造成惊吓:开跑前要清楚这是「会占用你的屏幕」的模式。
+- The interface that users are using is not taken over silently in the main screen mode: the downgrade path either clearly informs the user or follows the existing syntax "Remove / to take over"
+- Do not apply the virtual screen related features (PIP preview, frame echo, mute/lockback guard that hides the virtual screen) to the main screen as they are - these semantics do not hold on the main screen and must be defined separately.
+- Don’t let the home screen mode scare users’ visibility: Before you start running, be aware that this is a mode that “takes up your screen”.
 
-## 约束
+## Constraints
 
-- 通用 AOSP,无品牌特例;保持隐藏 API 按能力探测、失败退化的既有风格。
-- 无障碍读屏与输入注入都已经是「按 displayId 参数化」的(见下),尽量复用而不是另起一套。
-- 新增字符串需覆盖现有 11 种语言(或至少 zh + en,其余交给翻译流水线)。
+- General AOSP, no brand exceptions; maintain the existing style of hidden API detection based on capabilities and failure degradation.
+- The barrier-free reading screen and input injection are already "Pressed" displayId Parameters.(See?),Try to reuse it instead of creating another set.
+- The new strings need to cover the existing 11 languages (or at least zh + en, and the rest will be handed over to the translation pipeline).
 
-## 设计
+## Design
 
-### 现状关键触点
+### Key Touchpoints of Current Situation
 
-- `Prerequisites.kt:73` `MIN_SDK = 31`;`Prerequisites.kt:95` 低于此报 `SystemTooOld`。
-- `RunPhoneStage.kt:131` `if (SDK_INT < MIN_SDK) throw PhoneUnavailable(TOO_OLD)`——这是版本闸门。
-- `RunPhoneStage.kt:158-169` `LazyAgentDisplay` 懒建虚拟屏;建失败重试或等 `otherRunHasDisplay` 放屏。
-- `ShellService.kt:97-114` `createDisplay`:先 `trusted = true`,失败去可信标志再试 `trusted = false`,都失败返回 -1。
-- `ShellDisplayOps.kt:16` `createVirtualDisplay`;`ShellDisplayOps.kt:47` 注释「只往自己建的虚拟屏上启动,传错屏号(比如主屏)也不会打扰用户」——主屏启动目前是被**刻意挡掉**的。
-- `BuiltinShellManager.kt:234` root-Shizuku(uid 0)建不了虚拟屏;`:416` `MIN_SDK = S`。
-- `AndroidScreen.kt:64-72` 读「Agent 虚拟屏」的无障碍窗口、在这块屏上操作。
-- `ShellInputOps.kt` `injectTo(event, displayId, targetUid)`——输入已按屏号参数化。
-- `ScreenInspect.kt:126` 「Android 11 起有 `getWindowsOnAllDisplays`,更早只有默认屏」——读主屏窗口用普通 `getWindows()` 全版本可用。
+- `Prerequisites.kt:73` `MIN_SDK = 31`; `Prerequisites.kt:95` below this reports `SystemTooOld`.
+- `RunPhoneStage.kt:131` `if (SDK_INT < MIN_SDK) throw PhoneUnavailable(TOO_OLD)` - This is the version gate.
+- `RunPhoneStage.kt:158-169` `LazyAgentDisplay` lazily builds the virtual screen; if the creation fails, try again or wait for `otherRunHasDisplay` to display the screen.
+- `ShellService.kt:97-114` `createDisplay`: First set `trusted = true`, if failed, remove the trusted flag and try again `trusted = false`, return -1 if failed.
+- `ShellDisplayOps.kt:16` `createVirtualDisplay`; `ShellDisplayOps.kt:47` Note "Only to a virtual screen built by itself, and without disturbing the user by mislabelling the screen (e.g. the main screen)" - The main screen launch is currently deliberately blocked by **.
+- `BuiltinShellManager.kt:234` root-Shizuku (uid 0) cannot build a virtual screen; `:416` `MIN_SDK = S`.
+- `AndroidScreen.kt:64-72` reads the "Agent virtual screen" accessibility window, and operates on this screen.
+- `ShellInputOps.kt` `injectTo(event, displayId, targetUid)` - The input is parameterized by screen number.
+- `ScreenInspect.kt:126` "Android 11 has a `getWindowsOnAllDisplays`, and earlier only the default screen" -- Read the main screen window in plain `getWindows()` version available.
 
-### 两条路
+### Two roads
 
-1. **虚拟屏路径(现状)**:`AgentDisplay` / `LazyAgentDisplay` 建屏 → `AndroidScreen` 目标 = 虚拟屏 `displayId` → 启动 App 带 `ActivityOptions.setLaunchDisplayId(虚拟屏)` → 读屏/注入都指向虚拟屏。
-2. **主屏路径(新增)**:不建虚拟屏 → `AndroidScreen` 目标 = `Display.DEFAULT_DISPLAY` → 启动 App 不带 `setLaunchDisplayId`(落到主屏)→ 读屏用 `getWindows()`、注入指向默认屏。
+1. **Virtual Screen Path(Status)**:`AgentDisplay` / `LazyAgentDisplay` Screen → `AndroidScreen` Objective = Virtual Screen `displayId` → Start App - Yeah. `ActivityOptions.setLaunchDisplayId(Virtual Screen)` → Read Screen/The injections point to the virtual screen.
+2. ** main screen path (new) **: No virtual screen → `AndroidScreen` target = `Display.DEFAULT_DISPLAY` → Start App without `setLaunchDisplayId` (down to the main screen) Read screen with `getWindows()`, injecting a finger to the default screen.
 
-### 改造草图(待实施时细化)
+### Renovation sketch (to be refined during implementation)
 
-- **判定点**:把 `connectPhone` 里的 `SDK < MIN_SDK` 闸门、以及 `LazyAgentDisplay` 建屏失败(返回 -1)统一成一个「屏幕目标」决策:走虚拟屏,还是走主屏。root-Shizuku 走同一判定(建屏必失败)。
-- **屏幕目标抽象**:给 `AndroidScreen` / 启动 / 注入引入一个 `screenTarget: Int`(虚拟屏 id 或 `Display.DEFAULT_DISPLAY`),替换现在硬绑虚拟屏 id 的地方。`LazyAgentDisplay` 只在虚拟屏模式下建。
-- **启动侧**:`ShellDisplayOps` 现在拒绝主屏启动,主屏模式要放开(允许 `startActivityAsUser` 不带 `setLaunchDisplayId`、或显式 `setLaunchDisplayId(0)`),同时保留「用户正在主屏用这个 App 时不打断」的检查。
-- **读屏侧**:主屏模式改用默认屏窗口;`getWindowsOnAllDisplays` 不可用时退回 `getWindows()`。
-- **主屏特有语义**:现有「被用户挪到主屏 / 接管 / PIP / 帧预览 / 静音与回锁守卫」都假设任务在虚拟屏上。主屏模式下这些要么关闭,要么按「任务本来就在主屏」重新定义——例如「挪走」判定不再成立(目标就在主屏),「静音」要避免把用户正在听的声音也静掉。
-- **亮屏/解锁前提**:主屏模式进每个会动屏幕的步骤前,要保证主屏亮着且已解锁(否则注入被丢)。这可以复用 `TaskGate` 的锁屏闸门 + 物理解锁链路,即主屏模式天然退回「亮屏和解锁」的老路。
+- ** decision point **: The `SDK < MIN_SDK` gate in `connectPhone` and the `LazyAgentDisplay` screen failure (return -1) are integrated into a "screen target" decision: take a virtual screen or the main screen. root-Shizuku goes the same decision (the screen is a failure).
+- **Screen target abstraction**: Introduce a `screenTarget: Int` (virtual screen id or `Display.DEFAULT_DISPLAY`) to `AndroidScreen` / startup / injection, replacing the place where the virtual screen id is now hard-bound. `LazyAgentDisplay` is only built in virtual screen mode.
+- ** side of the start-up **: `ShellDisplayOps` now rejects the start of the main screen, which is to be released (allowing `startActivityAsUser` to leave `setLaunchDisplayId`, or to use a visible `setLaunchDisplayId(0)`) while keeping the check "User is using this App on the main screen without interruption".
+- **Screen reading side**: The main screen mode uses the default screen window; when `getWindowsOnAllDisplays` is unavailable, return to `getWindows()`.
+- **-specific hyphenation **: The existing / "to be moved to the main screen to take over / PIP / frame preview / silent and lock guard" assumes that the tasks are on the virtual screen. These are either closed under the main screen mode or redefined on the "tasks are originally on the main screen" — for example, "show" is decided not to be set (the target is on the main screen), and "silence" is intended to avoid silence of the voices that the users are hearing.
+- ** light screen / unlocked the premise of **: Before the main screen mode goes into every moveable screen, make sure that the main screen is lit and unlocked (or otherwise injected into the lock). This allows the `TaskGate` lock door to be re-used + the object understands the chain path, i.e. the main screen mode naturally returns to the old path of "light screen and unlock".
 
-## 验证
+## Verify
 
-- JVM:`:core:test :app:testDebugUnitTest` 全绿;新增判定/屏幕目标相关单测(SDK 判定、建屏失败降级、root 降级、启动/读屏目标选择)。
-- 真机(需用户在场):① Android 11 或 10 设备端到端跑一个手机任务(开 App → 操作 → 收尾),全程亮屏;② Android 12+ root-Shizuku 设备降级到主屏;③ 有虚拟屏设备回归验证走虚拟屏、行为不变。真机结果回填本文档。
+- JVM:`:core:test :app:testDebugUnitTest` is all green; new judgment/screen target related unit tests (SDK judgment, screen creation failure downgrade, root downgrade, startup/screen reading target selection).
+- Real machine (requires user presence): ① Android 11 or 10 device runs a mobile task end-to-end (open App → Operation → Finish), with the screen turned on throughout the process; ② Android 12+ root-Shizuku device is downgraded to the home screen; ③ A device with a virtual screen is returned to verify that the virtual screen is used, and the behavior remains unchanged. The real machine results backfill this document.
 
-## 风险与缓解
+## Risks and Mitigations
 
-| 风险 | 缓解 |
+| Risk | Mitigation |
 |---|---|
-| 主屏模式占用用户屏幕、造成惊吓 | 降级模式开跑前明确提示「会占用你的屏幕」;不静默接管 |
-| 主屏模式与「息屏干活」语义冲突 | 明确边界:主屏模式必须亮屏+解锁,不强求息屏;虚拟屏路径才支持息屏 |
-| 改造面大、易回归虚拟屏路径 | 用「屏幕目标」抽象收口,虚拟屏 id 与 `Display.DEFAULT_DISPLAY` 二选一;有虚拟屏时走原逻辑,不碰主屏启动 |
-| 「被挪到主屏 / 接管 / PIP / 帧」等语义在主屏不成立 | 单独定义或关闭;不在主屏模式复刻虚拟屏特有的隐藏/回显 |
-| 老 Android(10/11)读屏/注入能力差异 | 读屏退回 `getWindows()`,注入沿用 Shizuku shell(Android 5+ 即可);逐项按能力探测 |
+| Main screen mode takes over the user screen and causes shock | Before the downgrade mode starts running, you will be prompted to "take over your screen" and take over without saying anything |
+| Mainscreen mode conflicts with the semantic word "singlescreen work" | Clear borders: main screen mode must be bright + unlocked without pressing for a servo screen; virtual screen path supports a sift screen |
+| Large, retrofitable virtual screen path | Use the "screen target" abstract closing, virtual screen id and `Display.DEFAULT_DISPLAY`, and choose one; take the logic when virtual screen is available and start without touching the main screen |
+| The semantics like "to be moved to the main screen, / takes over the /2KT / frame" are not set on the main screen | Define or close separately; not hidden / echoes that are specific to the main screen mode to recoup virtual screens |
+| Old Android (10/11) read screen / injection capacity difference | Read screen back to `getWindows()`, injected into the following ShizukuK2KT (Android 5+ simply); detectable by capacity on a case-by-case basis |

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>高级（第一步）：东西放回该在的地方，高级只留真正高级的</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Advanced (first step): Put something back where it belongs, and only the seniors have a real high</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -64,43 +64,43 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes table{border-collapse:collapse;margin-top:6px}
 .notes td,.notes th{border:1px solid #CFCFD6;padding:4px 10px;font-size:13.5px;text-align:left;vertical-align:top}
 </style></head><body>
-<h1>高级（第一步）：东西放回该在的地方，高级只留真正高级的</h1>
-<p class="lead">现在的「高级」按技术类型分了 5 组、7 张卡，装着 9 行，其中好几样是用户平时就会找的：网页搜索、让 Mika 别掉线的几个开关、Mika 能读哪些文件夹、完全退出。这一步只挪位置、不改功能：每样东西搬到用户会去找它的那一页，网页搜索的大弹窗改成子页；「高级」剩两组。子页内部的整理（开发者选项、文件与计算环境、插件页）放第二步。黄底是新挪进来或改了的地方。</p>
+<h1>Advanced (first step): Put something back where it belongs, and only the seniors have a real high</h1>
+<p class="lead">The "Advanced" now divides the 5 group by technical type, the 7 card with the 9 line, several of which are normally found by the user: Web search, several switches that keep ULTRON-PRO free of the wire, which folders ULTRON-PRO can read, and which complete exit. This step moves only, without changing the function: everything moves to the page where the user will look for it, the big window of the page will be replaced by a subpage; the "Advanced" group is left with two groups. The internal part of the subpage (developmenter options, file and computational environment, plugin pages) is a second step. The Yellow Bottom is a new place to move in or change.</p>
 
-<h2>1. 高级</h2>
+<h2>1. Advanced</h2>
 <div class="row" id="adv"></div>
 
-<h2>2. 设置首页「模型」组：接收网页搜索</h2>
-<p class="sub2">网页搜索是 Mika 的一项能力，和模型一样是选服务商、填密钥；放在模型下面，一眼能看到它开没开。</p>
+<h2>2. Sets the first page of the Models group: Receives web searches</h2>
+<p class="sub2">Web search is a capability of ULTRON-PRO, which, like a model, is the provider selection, the key filling; it is placed under the model and can be seen whether it is open or not.</p>
 <div class="row" id="home"></div>
 
-<h2>3. 网页搜索：弹窗改成子页</h2>
-<p class="sub2">弹窗里塞了总开关、Google 接地、7 个服务商、密钥、链接和说明，挤成一团。改成子页：开关在顶上，服务商一行一个、各带一句说明，密钥跟着选中的服务商。</p>
+<h2>3. Web search: window to subpage</h2>
+<p class="sub2">The main switch, the Google interface, the 7 service provider, the key, the link and the description are packed in a row. The page is replaced by a sub-page: the switch is on top, the service provider is one line and one line and one line. The key follows the selected service provider.</p>
 <div class="row" id="search"></div>
 
-<h2>4. 手机操作：接收「恢复与修复」和「手机目录」</h2>
-<p class="sub2">恢复与修复里那几个开关都是「让 Mika 一直能操作这台手机」，和这页说的是同一件事；手机目录是「Mika 能读哪些文件夹」，和「手机数据」同一类。</p>
+<h2>4. Cellular Operations: Receive Recovery and Repair and Cellular Directory</h2>
+<p class="sub2">The restoration and repair of the switches is "to keep ULTRON-PRO able to operate this phone" and the same thing that this page says; the directory of mobile phones is "what folders ULTRON-PRO can read" and is the same as the "cell phone data".</p>
 <div class="row" id="phone"></div>
 
-<h2>5. 插件：接收环境变量；暂停 Mika：接收完全退出</h2>
+<h2>5. Plugin: Receive environment variables; suspend ULTRON-PRO: Receive complete exit</h2>
 <div class="row" id="misc"></div>
 
 <div class="notes">
-<h4>挪到哪</h4>
+<h4>Where to?</h4>
 <table>
-<tr><th>现在在「高级」里</th><th>挪到</th><th>理由</th></tr>
-<tr><td>网页搜索（弹窗）</td><td>设置首页「模型」组，接在「模型」后面；改成子页</td><td>是能力，和模型一样选服务商、填密钥</td></tr>
-<tr><td>恢复与修复：从最近任务中隐藏、替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试、了解这几项在做什么</td><td>手机操作页，新组「保持在线」</td><td>都是让 Mika 别掉线；从最近任务中隐藏也是为了不被顺手划掉</td></tr>
-<tr><td>恢复与修复：兼容性自检</td><td>留在「高级」</td><td>出问题时排查用</td></tr>
-<tr><td>手机目录</td><td>手机操作页，接在「手机数据」下面，叫「文件夹」</td><td>都是 Mika 能直接读什么</td></tr>
-<tr><td>环境变量</td><td>插件页里一行</td><td>只给插件脚本和提示词钩子用</td></tr>
-<tr><td>完全退出 Mika</td><td>暂停 Mika 页，暂停卡片下面</td><td>两种「停下 Mika」放一起，区别一眼看清</td></tr>
+<tr><th>Now in the "high class."</th><th>Move To</th><th>Rationale</th></tr>
+<tr><td>Web search (blast windows)</td><td>Sets the first page of the Model group to be followed by the Model; renumbers the subpage</td><td>It's the ability to select the service provider and fill the key like a model</td></tr>
+<tr><td>Recovery and rehabilitation: concealing from recent missions, opening up accessibility for me, freeing electricity, automatic recovery after restart, automatic debugging, knowing what these are doing</td><td>Cellular operating pages, new group "Keep on-line"</td><td>All of them are to keep ULTRON-PRO from being cut off; it's also to keep it hidden from the recent mission</td></tr>
+<tr><td>Recovery and rehabilitation: compatibility self-examination</td><td>Stay in "Advanced"</td><td>It's a problem check</td></tr>
+<tr><td>Directory of mobile phones</td><td>Cellular operating pages, attached to cell phone data, called "Papercases"</td><td>It's all ULTRON-PRO. What can you read directly?</td></tr>
+<tr><td>Environmental variables</td><td>Line in Plugin Page</td><td>Only for plugin scripts and hint hooks</td></tr>
+<tr><td>Quit ULTRON-PRO completely</td><td>Pause ULTRON-PRO page, pause under card</td><td>The two "Stop"s put together, and they look at each other</td></tr>
 </table>
-<h4>不变的</h4>
+<h4>No change</h4>
 <ul>
-<li>每个开关、每个子页做的事都不变；只是入口换了地方。</li>
-<li>设置搜索照旧能搜到每一项，路径跟着换成新位置（比如「设置 › 手机操作」）。</li>
-<li>恢复与修复页不再单独存在；它的状态提示（上次自动重启过无障碍、各品牌的提示）跟着开关一起挪到手机操作页。</li>
+<li>Every switch, every subpage is the same; only the entrance is changed.</li>
+<li>Sets the search to track every one of them, and then replaces the path with a new location (e.g. "Setting the phone operation").</li>
+<li>The restoration and repair pages are no longer separate; their state tips (the last automatically restarted barrier-free, brand-based tips) are moved to the mobile phone operating pages with the switch.</li>
 </ul>
 </div>
 
@@ -138,87 +138,87 @@ const gap='<div class="gap"></div>';
 const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
-/* 1. 高级 */
-const advBefore=lab('扩展')+card([r('spark','插件',{value:'0 个插件',chev:true})])+gap+card([r('code','环境变量',{chev:true})])
- +lab('网络')+card([r('link','网络代理',{sub:'调模型、下更新、内置浏览器和命令都走它',value:'未设置',chev:true}),r('globe','网页搜索',{value:'已关闭',chev:true})])
- +lab('运行环境')+card([r('term','文件与计算环境',{value:'已就绪',chev:true}),r('folder','手机目录',{chev:true})])
- +lab('维护')+card([r('wrench','恢复与修复',{chev:true})])
- +lab('开发者')+card([r('code','开发者选项',{chev:true})])+gap
- +card([r('power','完全退出 Mika',{bad:true,chev:true})],'停止后台任务，收起悬浮胶囊');
-const advAfter=lab('扩展')+card([r('spark','插件',{value:'0 个插件',chev:true}),r('term','文件与计算环境',{value:'已就绪',chev:true}),r('key','Root',{sub:'有 root 的手机才出现',chev:true})])
- +lab('其他')+card([r('link','网络代理',{value:'未设置',chev:true}),r('bug','兼容性自检',{chev:true,hl:true}),r('code','开发者选项',{chev:true})]);
+/* 1. Advanced */
+const advBefore=lab('Extension')+card([r('spark','Plugin',{value:'0 plugins',chev:true})])+gap+card([r('code','Environmental variables',{chev:true})])
+ +lab('Network')+card([r('link','Network proxy',{sub:'Adjust the model, download the update, built-in browser and commands will all go through it',value:'Not set',chev:true}),r('globe','Web page search',{value:'Close',chev:true})])
+ +lab('Runtime environment')+card([r('term','File and computing environment',{value:'Ready',chev:true}),r('folder','Mobile phone directory',{chev:true})])
+ +lab('maintenance')+card([r('wrench','restoration and repair',{chev:true})])
+ +lab('Developer')+card([r('code','Developer Options',{chev:true})])+gap
+ +card([r('power','Completely exit ULTRON-PRO',{bad:true,chev:true})],'Stop background tasks and put away the floating capsule');
+const advAfter=lab('Extension')+card([r('spark','Plugin',{value:'0 plugins',chev:true}),r('term','File and computational environment',{value:'Ready',chev:true}),r('key','Root',{sub:'Only when there\'s a root phone',chev:true})])
+ +lab('other')+card([r('link','network proxy',{value:'not set',chev:true}),r('bug','compatibility self-test',{chev:true,hl:true}),r('code','developer options',{chev:true})]);
 document.getElementById('adv').innerHTML=
- col('现在','5 组、7 张卡、9 行；点下去有的是页、有的是弹窗',phone('高级',advBefore))
- +col('改后','两组；每行都进子页',phone('高级',advAfter));
+ col('Now','5 Group, 7 card, 9 line; lighted pages, bullet windows',phone('Advanced',advBefore))
+ +col('After modification','Two groups; each line enters a sub-page',phone('Advanced',advAfter));
 
-/* 2. 首页模型组 */
+/* 2. Home page model group */
 document.getElementById('home').innerHTML=
- col('现在','',phone('设置',lab('模型')+card([r('spark','模型',{value:'DeepSeek',chev:true})])+lab('连接与授权')+card([r('phone','手机操作',{value:'可用',chev:true})])))
- +col('改后','',phone('设置',lab('模型')+card([r('spark','模型',{value:'DeepSeek',chev:true}),r('globe','网页搜索',{value:'已关闭',chev:true,hl:true})])+lab('连接与授权')+card([r('phone','手机操作',{value:'可用',chev:true})])));
+ col('Now','',phone('Settings',lab('Model')+card([r('spark','Model',{value:'DeepSeek',chev:true})])+lab('Connect to Authorization')+card([r('phone','Cellular Operations',{value:'Available',chev:true})])))
+ +col('changed','',phone('setting',lab('model')+card([r('spark','model',{value:'DeepSeek',chev:true}),r('globe','Web search ',{value:'Close',chev:true,hl:true})])+lab('Connection and Authorization')+card([r('phone','Mobile phone operation',{value:'Available',chev:true})])));
 
-/* 3. 网页搜索 */
+/* 3. Web search */
 const dlg=`<div class="dim"></div><div class="dialog" style="position:relative">
-<h4>网页搜索</h4>
-<div class="dr">启用网页搜索 ${sw(false)}</div>
-<div class="dr"><div>Google 搜索接地（Gemini）<small>Google 搜索接地在 DeepSeek 上不可用，它需要 Gemini 主模型。</small></div>${sw(false)}</div>
-<small>搜索服务</small>
+<h4> page search for </h4>
+<div class="dr"> enabled web search
+<div class="dr"><div>Google Search for site (in %2)Gemini）<small>Google Search the location. DeepSeek It's not available. It needs it. Gemini Main model.</small></div>${sw(false)}</div>
+<small> Search Service </small>
 <div class="chips"><span>Google Search</span><span class="on">You.com</span><span>Jina</span><span>Exa</span><span>DeepSeek</span><span>SearXNG</span><span>Ollama</span></div>
-<small>不填密钥用免费接口（每天 100 次），填了走付费接口。</small>
-<small style="margin-top:6px">API 密钥（可选）</small><div class="in"></div>
-<div style="color:#3B7CF5;font-size:13.5px">获取 API 密钥</div>
-<small style="margin-top:8px">密钥会加密保存在本机。搜索结果按不可信内容处理。</small>
-<div class="btns"><span>取消</span><span>保存</span></div></div>`;
-const searchPage=card([r(null,'网页搜索',{sub:'让 Mika 能上网查资料',right:sw(true)})])
- +lab('搜索服务')+card([
-   rr('You.com',true,'不填密钥每天免费 100 次'),
-   rr('Google 搜索接地',false,'要 Gemini 主模型'),
-   rr('DeepSeek',false,'可以和对话共用密钥'),
-   rr('Jina',false,'要密钥'),
-   rr('Exa',false,'要密钥'),
-   rr('Ollama',false,'要密钥（免费账号即可）'),
-   rr('SearXNG',false,'填你自建的实例地址'),
+<small> fills out the free interface (100 times a day) without filling in the key. </small>
+<small style="margin-top:6px">API Key (optional) </small><div class="in"></div>KTK
+<div style="color:#3B7CF5;font-size:13.5px"> for API Key </div>
+<small style="margin-top:8px"> key is encrypted in this machine. Search results are handled by untrustworthy content. </small>
+<div class="btns"><span> Cancel </span><span> Save </span></div></div>`;
+const searchPage=card([r(null,'Web Search',{sub:'Let ULTRON-PRO get online',right:sw(true)})])
+ +lab('Search service')+card([
+   rr('You.com',true,'Free 100 times a day without filling in keys'),
+   rr('Google Search Location',false,'To the main model of Gemini'),
+   rr('DeepSeek',false,'You can share the key with the conversation'),
+   rr('Jina',false,'Keys'),
+   rr('Exa',false,'Keys'),
+   rr('Ollama',false,'Keys (free account only)'),
+   rr('SearXNG',false,'Fill out your own example address'),
  ])
- +lab('You.com')+card([`<div class="field"><label>API 密钥（可选）</label><div class="in">粘贴密钥</div><div class="link">去 You.com 获取</div></div>`],'密钥加密存在本机。');
+ +lab('You.com')+card([`<div class="field"><label>API key (optional) </label><div class="in"> key paste </div><div class="link"> to You.com to get </div></div>`],'Key encryption exists on the machine.');
 document.getElementById('search').innerHTML=
- col('现在：弹窗','',`<div class="phone" style="height:700px"><div class="top">高级</div>${dlg}</div>`)
- +col('改后：子页','服务商一行一个；密钥那组跟着选中的服务商变',phone('网页搜索',searchPage));
+ col('Now: Blast the window','',`<div class="phone" style="height:700px"><div class="top"> Advanced </div>${dlg}</div>KT`)
+ +col('After modification: subpage','One service provider per line; the key group changes with the selected service provider',phone('Web search',searchPage));
 
-/* 4. 手机操作 */
-const recBefore=card([r('eyeoff','从最近任务中隐藏',{right:sw(false)})])+gap+card([
-  r('hand','替我打开无障碍',{sub:'上次在 16:07 自动重启过无障碍服务。',right:sw(true)}),
-  r('sun','不受省电限制',{right:sw(true)}),
-  r('wrench','重启后自动恢复',{right:sw(true)}),
-  r('refresh','自动打开无线调试',{right:sw(true)}),
-  r('info','了解这几项在做什么',{chev:true}),
- ])+gap+card([r('bug','兼容性自检',{chev:true})]);
-const phoneAfter=lab('Mika 怎么操作手机')+card([
-  r('hand','无障碍服务',{value:'已开启'}),
-  r('link','内置助手',{sub:'无线调试',value:'已就绪',chev:true}),
-  r('data','手机数据',{sub:'短信、通话记录等 11 项',value:'可以直接读'}),
-  r('folder','文件夹',{sub:'Alarms',value:'1 个',chev:true,hl:true}),
+/* 4. Mobile phone operation */
+const recBefore=card([r('eyeoff','Hide from Recent Tasks',{right:sw(false)})])+gap+card([
+  r('hand','Open the barrier for me',{sub:'The last time you started to access the service on 16:07.',right:sw(true)}),
+  r('sun','No electricity cuts',{right:sw(true)}),
+  r('wrench','Autorecover after restart',{right:sw(true)}),
+  r('refresh','Auto-open wireless debugging',{right:sw(true)}),
+  r('info','I\'m gonna get ahold of this',{chev:true}),
+ ])+gap+card([r('bug','Compatibility self-inspection',{chev:true})]);
+const phoneAfter=lab('How does ULTRON-PRO operate the phone?')+card([
+  r('hand','Accessibility',{value:'Open'}),
+  r('link','Internal Assistant',{sub:'Wireless debugging',value:'Ready',chev:true}),
+  r('data','Cellular Data',{sub:'Text messages, call records, etc. 11 items',value:'You can read it directly'}),
+  r('folder','Folder',{sub:'Alarms',value:'1',chev:true,hl:true}),
  ])
- +lab('保持在线')+card([
-  r('hand','替我打开无障碍',{sub:'上次在 16:07 自动重启过无障碍服务',right:sw(true),hl:true}),
-  r('sun','不受省电限制',{right:sw(true),hl:true}),
-  r('wrench','重启后自动恢复',{right:sw(true),hl:true}),
-  r('refresh','自动打开无线调试',{right:sw(true),hl:true}),
-  r('eyeoff','从最近任务中隐藏',{right:sw(false),hl:true}),
-  r('info','了解这几项在做什么',{chev:true,hl:true}),
+ +lab('Stay online')+card([
+  r('hand','Open the barrier for me',{sub:'Last time, you automatically restarted the accessibility service at 16:07',right:sw(true),hl:true}),
+  r('sun','No electricity cuts',{right:sw(true),hl:true}),
+  r('wrench','Autorecover after restart',{right:sw(true),hl:true}),
+  r('refresh','Auto-open wireless debugging',{right:sw(true),hl:true}),
+  r('eyeoff','Hide from Recent Tasks',{right:sw(false),hl:true}),
+  r('info','I\'m gonna get ahold of this',{chev:true,hl:true}),
  ])
- +lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})]);
+ +lab('during operation')+card([r('phone','Automatically skip opening screen ads',{right:sw(true)})]);
 document.getElementById('phone').innerHTML=
- col('现在：恢复与修复（在高级里）','',phone('恢复与修复',recBefore))
- +col('现在：手机操作','',phone('手机操作',lab('Mika 怎么操作手机')+card([r('hand','无障碍服务',{value:'已开启'}),r('link','内置助手',{sub:'无线调试',value:'已就绪',chev:true}),r('data','手机数据',{sub:'短信、通话记录等 11 项',value:'可以直接读'})])+lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})])))
- +col('改后：手机操作','加「文件夹」一行和「保持在线」一组',phone('手机操作',phoneAfter));
+ col('Now: Recovery and rehabilitation (at the senior level)','',phone('Recovery and rehabilitation',recBefore))
+ +col('Now: Mobile phone operation','',phone('Mobile phone operation',lab('How to operate the ULTRON-PRO mobile phone')+card([r('hand','Accessibility service',{value:'Enabled'}),r('link','Built-in assistant',{sub:'Wireless debugging',value:'Ready',chev:true}),r('data','Mobile phone data',{sub:'SMS, call records, etc. 11 Item', value:'can be read directly'})])+lab('during operation')+card([r('phone','Automatically skip opening screen advertisement',{right:sw(true)})])))
+ +col('Changed: Cellular operation','Add folder line and line "Keep on-line"',phone('Cellular Operations',phoneAfter));
 
-/* 5. 插件 + 暂停 */
-const pluginsAfter=card([r('plus','安装插件',{chev:true}),r('code','环境变量',{sub:'给插件脚本用',value:'0 个',chev:true,hl:true})])
- +`<div class="lab">还没有插件</div>`;
-const pauseAfter=card([`<div class="hero"><div class="ic">${ic('pause')}</div><b>Mika 运行中</b><p>暂停后不接新任务、不跑计划，直到你恢复。</p><div class="btn">暂停</div><div class="hint">不卸载、不删除任何东西，配对也留着。</div></div>`])
- +lab('只是现在退出')+card([r('power','完全退出 Mika',{sub:'停下任务、收起悬浮胶囊；下次打开就回来',bad:true,hl:true})])
- +lab('Mika 用到的')+card([r('hand','无障碍',{value:'已开启'}),r('wrench','无线调试',{value:'已开启'}),r('phone','手机助手',{value:'运行中'})]);
+/* 5. Plug-in + pause */
+const pluginsAfter=card([r('plus','Install Plugins',{chev:true}),r('code','Environmental variables',{sub:'For Plugin Script',value:'0',chev:true,hl:true})])
+ +`<div class="lab"> has no plug-in </div>`;
+const pauseAfter=card([`<div class="hero"><div class="ic">${ic('pause')}</div><b>ULTRON-PRO Running</b><p>No new assignments, no plans to run after the suspension until you resume.</p><div class="btn">Pause</div><div class="hint">Do not unload, do not delete anything, and keep the pairs.</div></div>`])
+ +lab('Just exit now')+card([r('power','Completely exit ULTRON-PRO',{sub:'Stop the task, put away the suspension capsule; come back next time you open it',bad:true,hl:true})])
+ +lab('Used by ULTRON-PRO')+card([r('hand','Accessibility',{value:'On'}),r('wrench','Wireless debugging',{value:'On'}),r('phone','Mobile Assistant',{value:'Running'})]);
 document.getElementById('misc').innerHTML=
- col('改后：插件','环境变量从高级挪进来',phone('插件',pluginsAfter))
- +col('改后：暂停 Mika','完全退出接在暂停卡片下面',phone('暂停 Mika',pauseAfter));
+ col('Reformulated: Plugin','Environmental variables moved from advanced to higher',phone('Plugin',pluginsAfter))
+ +col('After modification: Pause ULTRON-PRO', 'Complete exit is connected below the pause card', phone('Pause ULTRON-PRO', pauseAfter));
 </script>
 </body></html>

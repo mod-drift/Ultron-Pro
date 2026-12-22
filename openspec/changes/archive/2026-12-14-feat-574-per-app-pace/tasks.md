@@ -1,28 +1,28 @@
-# 任务：操作节奏按应用覆盖（#574）
+# Task: Operation rhythm is covered by application (#574)
 
-## 1. core：节奏引擎支持按应用三态与限屏分离
+## 1. core: The rhythm engine supports three-state and screen-limited separation by application.
 
-- [x] 1.1 新增 `AppTempo`（FAST/NORMAL/CAREFUL，`of("careful")` 解析），放 `core/cap/phone`；`AppPacing.noteAction`/`capReached` 的 pace 入参换成 tempo + capped 判定（FAST 不记录停留；只有 capped 计屏/限屏），保持 Off 快路径
-- [x] 1.2 `AppDwell` 的 `pace: (String) -> PlacePace` 换成 `tempo: (String?) -> AppTempo` + `capped: (String) -> Boolean`；`before` 对 FAST 直接不等不闸
-- [x] 1.3 `PhoneCapability`/`TaskTools` 透传新参数，默认值仍从 App 知识解析（`AppTempo.of(skills?.appPace(pkg))`、capped 同源）
-- [x] 1.4 `OperatingPace` 增加按 tempo 的打字节奏辅助（FAST→Instant，CAREFUL→CAREFUL 打字）；`GuideCatalog` 增加 `carefulApps()`（内置 pace=careful 的 App 包名清单）
-- [x] 1.5 core 单测：AppPacing/AppDwell 的 FAST 不等、CAREFUL+capped 计屏限屏、NORMAL 不计屏；GuideCatalog.carefulApps 返回 8 个内置包名；改写受签名影响的既有用例
+- [x] 1.1 Added `AppTempo` (FAST/NORMAL/CAREFUL, `of("careful")` parsing), put `core/cap/phone`; the pace input parameter of `AppPacing.noteAction`/`capReached` was replaced with tempo + capped judgment (FAST does not record stays; only capped screen counting/limiting), keep Off fast path
+- [x] 1.2 `AppDwell`’s `pace: (String) -> PlacePace` is replaced by `tempo: (String?) -> AppTempo` + `capped: (String) -> Boolean`; `before` does not wait directly for FAST
+- [x] 1.3 `PhoneCapability`/`TaskTools` transparently transmits new parameters, and the default value is still parsed from App knowledge (`AppTempo.of(skills?.appPace(pkg))`, capped same origin)
+- [x] 1.4 `OperatingPace` adds tempo typing rhythm assistance (FAST→Instant, CAREFUL→CAREFUL typing); `GuideCatalog` adds `carefulApps()` (built-in list of app package names with pace=careful)
+- [x] 1.5 core single measure: FAST range for AppPacing/AppDwell, CAREFUL+capped counter screen, NORMAL unscreened; GuideCatalog.carefulApps returns 8 inner package name; rewriting existing examples affected by signature
 
-## 2. app：覆盖存储与任务接线
+## 2. app: covering storage and task wiring
 
-- [x] 2.1 `FeatureFlags` 增加 `appPaceOverrides()`（prefs JSON，空时 seed `GuideCatalog.carefulApps()`→HUMAN 并落盘）、`setAppPace(pkg, OperatingPace?)`；解析失败按空重新 seed
-- [x] 2.2 新增纯函数解析 `effective(pkg)=overrides[pkg]?:global`、`capped(pkg)=overrides[pkg]==HUMAN`、全员 FAST 判定（供单测与 TaskRun 共用）
-- [x] 2.3 `TaskRun` 三处接线：`appPacing`（全员 FAST→Off 否则 human(random)）、`appPace`（tempo/capped 按解析）、`typing`（按 effective）；评测钩子设了档位时 overrides 视为空
-- [x] 2.4 app 单测：解析函数的覆盖/全局/上限/全员快各分支、seed 首次落盘与损坏回退
+- [x] 2.1 `FeatureFlags` added `appPaceOverrides()` (prefs JSON, when empty, seed `GuideCatalog.carefulApps()`→HUMAN and drop it), `setAppPace(pkg, OperatingPace?)`; if parsing fails, press empty to re-seed
+- [x] 2.2 Added pure function analysis `effective(pkg)=overrides[pkg]?:global`, `capped(pkg)=overrides[pkg]==HUMAN`, and full FAST judgment (for single testing and TaskRun sharing)
+- [x] 2.3 `TaskRun` three connections: `appPacing` (all members FAST→Off otherwise human(random)), `appPace` (tempo/capped according to parsing), `typing` (press effective); when the evaluation hook is set to a gear, overrides is regarded as empty
+- [x] 2.4 app single test: analysis function coverage/global/upper limit/all branches, seed first placement and damage rollback
 
-## 3. UI：设置入口与按应用子页
+## 3. UI: Setting entrance and application subpages
 
-- [x] 3.1 `SettingsPage` 加 `AppPace` 路由；`DuringWorkScreen` 操作节奏组下加「按应用设置」入口行
-- [x] 3.2 `AppPaceScreen`：覆盖项列表（label+档位）、四选对话框（快/标准/像人/删除）、添加对话框（launchableApps+搜索、排除已覆盖）
-- [x] 3.3 新字符串补齐 values 及全部 11 个语言目录
+- [x] 3.1 `SettingsPage` Add `AppPace` Routes;`DuringWorkScreen` Add "Application Settings" entry line to the operational rhythm group
+- [x] 3.2 `AppPaceScreen`: Coverage item list (label+gear), four-selection dialog box (fast/standard/like person/delete), add dialog box (launchableApps+search, exclude covered)
+- [x] 3.3 New string completion values and all 11 language directories
 
-## 4. 验证与收尾
+## 4. Verification and closing
 
-- [x] 4.1 本地全量测试：`./gradlew :core:test :core:cliTest :app:testDebugUnitTest`
-- [x] 4.2 真机验证：全局快+某 App 覆盖像人时该 App 步骤间隔显著/其余快；改档下任务不受屏上限误伤；取证进 evidence/
-- [x] 4.3 提交（中文提交信息）、推 fork、建 PR 关联 #574，等 CI 通过
+- [x] 4.1 Local full test: `./gradlew :core:test :core:cliTest :app:testDebugUnitTest`
+- [x] 4.2 Real machine verification: Global fast + When an App covers a human, the step interval of the App is obvious/others are fast; tasks under the file change are not accidentally affected by the screen upper limit; evidence/
+- [x] 4.3 Submit (Chinese submission information), push fork, create PR association #574, wait for CI to pass

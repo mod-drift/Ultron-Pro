@@ -1,83 +1,83 @@
-# 语音模型统一接入设计
+# Voice model unified access design
 
-日期：2026-11-22  
-状态：已批准（2026-11-22）  
-工作分支：`worktree-voice-model-integration`
+Date: 2026-11-22  
+Status: Approved (2026-11-22)  
+Work Branch: `worktree-voice-model-integration`
 
-## 1. 目标与原因
+## 1. Goals and reasons
 
-ULTRON-PRO 的语音输入、回答朗读和实时语音通话，本应只是三种使用方式：
-
-```text
-语音输入 → STT：音频 → 文字
-回答朗读 → TTS：文字 → 音频
-实时通话 → Realtime：音频 ↔ 音频 + 事件
-```
-
-现在的问题不是功能本身复杂，而是三种模型各接各的：
-
-- STT 有聊天服务商模型、独立凭据的流式服务、自建服务和系统识别等不同配置形态；聊天服务商模型还会用一秒静音依次尝试多种协议。
-- TTS 复用聊天服务商，但需要在服务商的模型上写全局「仅朗读」标记，影响聊天、看图、备援和模型组。
-- Realtime 另有独立的配置、凭据、选择和测试状态。
-
-这次只做一件事：**用同一套语音模型目录和适配器机制接入 STT、TTS、Realtime，再让三个功能统一从这里取模型。**
-
-目标是以后接入一个语音模型时，只处理一次：配置服务、声明能力和协议、测试、被功能使用。功能代码不再认识具体服务商，也不再猜协议。
-
-## 2. 范围
-
-### 做
-
-- 建立统一的语音服务、语音模型和模型选择数据结构。
-- 建立 STT、TTS、Realtime 三类适配器注册与创建机制。
-- 迁移现有所有语音模型、协议、凭据引用、选择和测试状态。
-- 提供统一的语音模型管理页；现有语音输入、朗读和实时设置页从同一目录读取。
-- 去掉静音自动猜协议和全局「仅朗读」运行时规则。
-- 把 Android 系统识别和系统 TTS 也注册为内置语音模型；系统 TTS 使用标准 `TextToSpeech` API 补一个非流式适配器。
-- 保留现有协议的实际请求与响应行为，并补配置、迁移、适配器和设置页测试。
-
-### 不做
-
-- 不重写录音、播放器、音频焦点、蓝牙路由或后台服务。
-- 不重做实时通话、运营商通话、任务执行或审批逻辑。
-- 不增加新的云端服务商。
-- 不做本地模型下载、唤醒词或连续对话新功能。
-- 不在这次顺手修普通朗读和实时通话的既有媒体 bug；另开任务处理。
-- 不重构聊天模型主循环，也不把聊天、看图模型并入语音目录。
-
-## 3. 方案选择
-
-### A. 继续扩展现有配置
-
-保留 `SpeechChoice`、`VoiceChoice`、`CallVoiceProfile` 三套写入路径，只在界面上做一个统一入口。
-
-优点：改动少。缺点：底层仍是三套配置和三种规则，新增模型依然要分别处理，全局「仅朗读」耦合也还在。不采用。
-
-### B. 独立语音目录，复用现有账号和协议实现（采用）
-
-新建一个语音目录，统一保存语音服务、模型能力、协议和选择。已有聊天服务商可以作为账号来源被引用；语音自有服务仍由语音目录保存。现有 STT/TTS/Realtime 协议实现逐步挂到统一适配器注册表。
-
-优点：语音真正只有一套模型接入方式，同时不用重写聊天账号体系和已有协议。缺点：需要一次完整的旧配置迁移，并暂时保留迁移兼容代码。
-
-### C. 把语音协议全部塞进聊天 `Provider`
-
-继续扩大聊天服务商的协议类型和模型用途。
-
-优点：表面上少一个存储类。缺点：语音专用协议会反向影响聊天测试、模型组和用途选择，正是当前耦合的来源。不采用。
-
-## 4. 核心模型
-
-### 4.1 服务、模型、选择分开
-
-三个概念不再混在一个 `Choice` 里：
+ULTRON-PRO voice input, answering reading and real-time voice calls should be only three ways of using:
 
 ```text
-VoiceService：服务是谁，账号和凭据从哪里取
-VoiceModel：这个服务里的哪个模型，能做什么，分别使用什么协议
-VoiceSelection：语音输入、朗读、实时通话当前各选谁，以及音色/语言等使用偏好
+Voice input →STT: Audio → text
+Answer the phoning TTS: Text → Audio
+Live call →Realtime: Audio ↔ Audio KK1KT event
 ```
 
-建议的数据形态如下，字段名可在实现时按项目风格调整：
+The problem is not that the functions are complex per se, but that the three models are separate:
+
+- STT has different configuration forms such as chat service provider model, independent credential streaming service, self-built service and system identification; the chat service provider model will also use one second of silence to try multiple protocols in sequence.
+- TTS returns to chat service providers, but needs to write the global "read-only" tag on the service provider's model, affecting chat, visualization, backup and modeling groups.
+- Realtime also has independent configuration, credentials, selections and test status.
+
+Only one thing this time: ** uses the same voice model catalogue and adapter mechanism to access STT, TTS, Realtime, and to get three functions to take models from here
+
+The goal is to access a voice model only once at a later stage: configuration services, declaration of abilities and protocols, testing, and functional use. The functional code no longer recognizes the specific service provider, nor guesses the agreement.
+
+## 2. Scope
+
+### Do
+
+- Establish a unified voice service, voice model and model selection data structure.
+- Establish a registration and creation mechanism for STT, TTS, and Realtime adapters.
+- Migrate all existing speech models, protocols, credential references, selections, and test states.
+- Provides a unified voice model management page; existing voice input, reading and real-time settings pages are read from the same directory.
+- The only way to get the silent automatic guess is to remove the silent protocol and the global "read-only" rule.
+- Register Android system recognition and system TTS as built-in speech models; system TTS uses the standard `TextToSpeech` API to supplement a non-streaming adapter.
+- Preserve actual request and response behavior of existing protocols and supplement configuration, migration, adapter and settings page testing.
+
+### Don’t do it
+
+- Does not override recording, player, audio focus, Bluetooth routing or background services.
+- No redoing of live calls, carrier calls, task execution or approval logic.
+- No new cloud service providers will be added.
+- No local model download, wake word or continuous dialogue new features.
+- The existing media bugs of normal reading and real-time calls will not be fixed this time; separate tasks will be opened for processing.
+- Do not reconstruct the main loop of the chat model, nor merge the chat and picture viewing models into the voice directory.
+
+## 3. Solution selection
+
+### A. Continue to expand the existing configuration
+
+Keeps the `SpeechChoice`, `VoiceChoice`, `CallVoiceProfile` three sets of write paths, making only a single entry on the interface.
+
+Advantages: Few changes. Disadvantages: The bottom is still three sets of configurations and three rules, the new model still needs to be treated separately, and the global "read-only" coupling is still in place. Not adopted.
+
+### B. Independent voice directory, reusing existing accounts and protocols (adopted)
+
+Create a new voice directory that will preserve voice services, model capabilities, protocols and choices. Chat providers can be cited as account sources; voice services are still maintained in the voice directory. The existing STT/TTS/Realtime protocol is gradually being attached to the Unified Adaptor Registration Form.
+
+Advantages: Voice really has only one model access, without rewriteting the chat account system and the existing protocols. Shortcomings: A full old configuration migration is required and the migration compatible code is maintained for the time being.
+
+### C. Insert all voice protocols into the chat `Provider`
+
+Continue to expand the type of protocol and model use of chat providers.
+
+Advantages: A storage category is missing on the surface. Shortcomings: Voice-specific protocols affect the chat, model group and use selection in reverse, which is the source of the current coupling. Not.
+
+## 4. Core model
+
+### 4.1 Separate services, models, and selections
+
+Three concepts are no longer in one `Choice`:
+
+```text
+VoiceService: Who is the service, where the account number and the documents are obtained
+VoiceModel: Which model of this service, what can be done, what protocols are used separately?
+VoiceSelection: Who is currently selected for voice input, reading, real-time calls, and the preferences for the use of the sound / language
+```
+
+The suggested data pattern is as follows, and field names can be adjusted to project style when achieved:
 
 ```kotlin
 enum class VoiceCapability { STT, TTS, REALTIME }
@@ -110,17 +110,17 @@ data class VoiceModel(
 )
 ```
 
-能力直接由非空的 binding 得出，不再另存一份可能与协议冲突的布尔值。同一个模型可以同时具有 STT、TTS、Realtime binding；也可以只有其中一个。`VoiceModelRef` 带能力，所以同一个模型用于不同能力时仍有明确配置。
+The capability is derived directly from an empty binding, and no more a boolean value is saved that may conflict with the protocol. The same model can have both STT, TTS, Realtime binding; or only one of them. `VoiceModelRef` is enabled, so the same model is clearly configured when used for different capabilities.
 
-### 4.2 协议是显式配置
+### 4.2 The protocol is explicitly configured
 
-每种 binding 都包含明确协议，不再根据模型名或探测结果猜：
+Each binding contains a clear protocol that no longer relies on model names or detection results:
 
 ```text
 SttBinding
 ├── AndroidSystem
 ├── AudioTranscriptions
-├── ChatInputAudio（明确记录 data 写法和是否附转写指令）
+Ideas - ChatInputAudio (clearly recording data writing and whether to attach a transliteration command)
 ├── GeminiInline
 ├── DoubaoStreaming
 ├── FunAsrStreaming
@@ -136,178 +136,178 @@ RealtimeBinding
 └── OpenAiRealtime
 ```
 
-协议所需的非秘密参数放在对应 binding 中，例如地址、地域、资源 ID、业务空间。密钥只由账号来源提供，不进入 `VoiceModel`。
+The non-secret parameters required for the protocol are placed in the corresponding binding, e.g. address, geography, resources, ID, operating space. Keys are provided only by account source and do not enter `VoiceModel`.
 
-现有五种 `TranscribeMethod` 在迁移时逐一映射为显式配置，不重新探测。自定义聊天音频协议如果存在不同写法，在高级设置里明确选择，不自动轮换。
+There are five types of `TranscribeMethod` that are currently being mapped in a visible configuration when moving. The custom chat audio protocol is not automatically rotated if it is written differently in advanced settings.
 
-### 4.3 使用偏好不属于模型定义
+### 4.3 Usage preferences do not belong to the model definition
 
-音色、语速、识别语言、自动朗读开关等继续属于使用设置：
+The sound, speed, language recognition, automatic reading switches, etc. continue to be used:
 
-- `SpeechSettings` 保留系统健康信息和 STT 使用偏好，当前模型改成 `VoiceModelRef` 选择。
-- `VoiceSettings` 保留 `enabled`、`autoRead`、`speakTool`、音色、语速、流式偏好和字数上限，当前模型改成 `VoiceModelRef`。
-- 实时通话保留自己的使用策略和当前 Realtime 选择。
+- `SpeechSettings` retains system health information and STT usage preferences, and changes the current model to `VoiceModelRef` selection.
+- `VoiceSettings` retains `enabled`, `autoRead`, `speakTool`, timbre, speaking speed, streaming preference and word limit, and the current model is changed to `VoiceModelRef`.
+- Live calls retain their own usage policy and current Realtime selections.
 
-这些设置不再保存一份协议副本；协议始终从目录中的模型取得。
+These settings do not save a copy of the protocol; the protocol is always obtained from a model in the directory.
 
-## 5. 统一目录与账号
+## 5. Unify directory and account
 
 ### 5.1 `VoiceCatalogStore`
 
-新增唯一的语音目录，负责：
+Add a unique voice directory to:
 
-- 服务、模型和账号来源的增删改查。
-- 每个模型的连接测试、能力验证状态。
-- 当前 STT、TTS、Realtime 选择的读取和保存，或向现有使用设置提供统一读写接口。
-- 配置变化后使旧验证状态失效。
-- 非秘密配置原子写入；秘密仍经现有 `KeyCipher` 加密保存。
-- 向设置页和适配器工厂提供同一份状态流，避免不同页面各读一套。
+- Add, delete, modify and check services, models and account sources.
+- Connection test, proficiency verification status of each model.
+- Reading and saving of current STT, TTS, Realtime selections, or providing a unified read and write interface to existing usage settings.
+- Invalidate old verification status after configuration change.
+- Non-secret configuration is written atomically; secrets are still stored encrypted by the existing `KeyCipher`.
+- Provide the same status stream to the settings page and adapter factory to avoid reading one set from different pages.
 
-目录损坏时不得清空旧配置或静默回到默认。迁移完成前继续使用旧路径；迁移完成后，损坏应显示「语音配置读取失败」并保留修复入口。
+The directory damage must not empty the old configuration or return silently to the default. The old path is used until the migration is completed; after the migration is completed, the damage should show " voice configuration failure to read " and maintain the fixes.
 
-### 5.2 复用聊天服务商账号，但不复用聊天用途规则
+### 5.2 Reuse the chat service provider account, but do not reuse the chat usage rules
 
-`ExistingProvider(providerId)` 表示使用已有聊天服务商的地址、Key、请求头和模型目录：
+`ExistingProvider(providerId)` means the directory using the address of an existing chat provider, Key, request header and model:
 
-- 语音目录不复制这份 Key。
-- 添加语音模型时，可以直接选择已有服务商，再选择 STT/TTS/Realtime 能力和协议。
-- 服务商保存与聊天模型测试分离。只配置语音时，不发送聊天工具调用测试。
-- 聊天服务商被修改后，引用它的语音模型使用新账号信息，验证状态按配置指纹失效。
-- 删除服务商前列出引用它的语音模型；用户确认后一并删除这些语音模型，正在使用的选择回到安全的未配置状态并明确提示。不留无法解释的悬空引用。
+- The voice directory does not copy this key.
+- When adding a voice model, you can directly select an existing service provider, and then select STT/TTS/Realtime capabilities and protocols.
+- Service provider saving and chat model testing are separated. When only voice is configured, the chat tool call test is not sent.
+- After the chat service provider is modified, the voice model that references it uses the new account information, and the verification status becomes invalid according to the configured fingerprint.
+- Before deleting the service provider, list the voice models that refer to it; after the user confirms, these voice models will be deleted together, and the selection in use will return to a safe unconfigured state and a clear prompt will be given. Leave no unexplained dangling references.
 
-`VoiceOwned` 用于语音专用账号，例如现有独立流式 ASR 和 Realtime 配置。它仍由语音目录统一管理，不另开一套设置入口。
+`VoiceOwned` is used for voice-specific accounts, such as the current stand-alone ASR and Realtime configuration. It is still managed by a voice directory and does not open a separate set of settings.
 
-`None` 用于 Android 系统模型和不需要凭据的自建服务。
+`None` is used in the Android system model and in self-construction services without proof.
 
-## 6. 统一适配器
+## 6. Unified Adapter
 
-### 6.1 一个注册表，三种会话接口
+### 6.1 One registry, three conversation interfaces
 
-新增 `VoiceAdapterRegistry`，按「能力 + 协议」寻找适配器。使用方只提交模型引用和本次使用参数：
-
-```text
-STT adapter     → 创建现有 SpeechSession
-TTS adapter     → 创建现有 TtsModel / StreamingTtsModel
-Realtime adapter → 创建现有 CallRealtimeSession
-```
-
-三种接口保持不同，不做一个包含所有方法的万能接口。统一的是：配置、注册、创建、测试和错误分类。
-
-现有 `VoiceInput`、`ReadAloud`、Realtime 会话不再按服务商或模型名选择实现，而是：
+Add a new `VoiceAdapterRegistry` to find adapter by " Capability + Protocol " . The user only submits model references and parameters for this use:
 
 ```text
-当前 VoiceModelRef
-→ VoiceCatalogStore 读模型与账号
-→ VoiceAdapterRegistry 找适配器
-→ 返回原有会话/模型对象
-→ 走现有功能逻辑
+STT adapter → Creates existing SpeechSession
+TTS adapter     → Create Existing TtsModel / StreamingTtsModel
+Realtime adapter → Creates existing CallRealtimeSession
 ```
 
-系统能力没有 RecognitionService 或 TTS 引擎时，模型仍保留在目录里，但状态为不可用，并提供设置引导；不能静默消失，也不能暗中改用收费模型。
+The three interfaces are different and do not have a one-size-fits-all interface that contains all methods. The uniform is configuration, registration, creation, testing and error classification.
 
-### 6.2 迁移现有实现
-
-- STT：保留 `SystemSpeech`、`ProviderSpeech`、`DoubaoSpeech`、`LiveSpeech` 和现有协议解析。`Transcriber` 的请求构造按显式协议复用，不再调用 `detect`。
-- TTS：保留现有 OpenAI Speech、Gemini TTS 和流式能力。新增系统 TTS 适配器。
-- Realtime：保留现有两种实时协议、事件和会话实现，把连接配置挂到统一适配器工厂。
-
-系统 TTS 第一版使用 `TextToSpeech.synthesizeToFile` + `UtteranceProgressListener` 生成完整 WAV，再交给现有 `VoicePlayer`。这样不引入第二套播放路径，也不改变现有朗读逻辑。初始化、语言数据缺失、引擎缺失、合成失败、取消和 `shutdown` 都在适配器内处理；流式能力声明为 false。
-
-## 7. 统一测试与错误
-
-### 7.1 区分保存、连接测试和能力验证
-
-- **保存**：只做本地校验，可以保存为「未验证」，不强制联网。
-- **连接测试**：只证明地址、鉴权和协议握手可用，界面不能说成「语音已经正常」。
-- **能力验证**：按模型类型做真实验证。
-
-能力验证方式：
-
-- STT：用户按住说一句，展示真实转写。禁止用一秒静音自动判定协议。
-- TTS：合成一句测试文本，并从真实播放路径起播；合成失败和播放失败分别提示。
-- Realtime：连接成功只记连接状态，音频验证继续沿用现有真机验证记录，不能由握手代替。
-
-配置、账号或协议变化后回到未验证。保留现有 Realtime 的音频验证记录，并按新模型引用迁移。
-
-### 7.2 统一错误分类
-
-适配器边界把现有错误映射为语音通用类别：
+Existing `VoiceInput`, `ReadAloud`, Realtime sessions are no longer performed by choice of service provider or model name, but are:
 
 ```text
-配置不完整 / 缺凭据 / 鉴权失败 / 模型或能力不支持 /
-网络失败 / 超时 / 限流 / 协议响应错误 /
-系统能力不可用 / 用户取消
+Current VoiceModelRef
+→ VoiceCatalogStore Read Models and Accounts
+VoiceAdapterRegistry, find adapter
+→ Return to original session / model object
+♪ Walking the functional logic of the current
 ```
 
-各协议保留服务端原始错误供诊断，但功能页只处理统一类别。取消不算失败。不得把识别服务无响应、麦克风被占用、鉴权失败都混成「麦克风不可用」。
+The model is still in the directory without the capability of the RecognitionService or TTS engine, but in a state that is not available and provides guidance for setting; it cannot disappear silently or be converted to a fee model implicitly.
 
-## 8. 设置页
+### 6.2 Migrate existing implementation
 
-新增一个「语音模型」目录页，按服务分组，模型行直接显示 `STT`、`TTS`、`Realtime` 能力。
+- STT: Retain `SystemSpeech`, `ProviderSpeech`, `DoubaoSpeech`, `LiveSpeech` and existing protocols. `Transcriber` requests to be constructed to be re-used by visible protocol and no more to call `detect`.
+- TTS: Retain existing OpenAI Speech, Gemini TTS and streaming capabilities. Added system TTS adapter.
+- Realtime: Keep the existing two real-time protocols, events and session implementations, and hang the connection configuration to the unified adapter factory.
 
-添加或编辑时按能力显示对应字段：
+The system TTS, version 1, generates the full WAV using `TextToSpeech.synthesizeToFile`+`UtteranceProgressListener` and then gives it to the existing `VoicePlayer`. This does not introduce a second play path or change the current reading logic. Initialization, missing language data, missing engines, synthesis failure, cancellation and `shutdown` are all processed in adapters; flowability is declared to be false.
 
-1. 选择已有服务商账号，或新建语音专用服务。
-2. 填模型并声明一种或多种能力。
-3. 为每种能力明确选择协议；预设服务填好默认协议，自定义服务可在高级设置修改。
-4. 保存为未验证，或进行对应测试。
+## 7. Unify testing and errors
 
-语音输入、朗读和实时通话的选择页仍然存在，但只负责「选哪个可用模型 + 使用偏好」，不再各自创建一套服务配置。
+### 7.1 Distinguish between preservation, connection testing and proficiency verification
 
-模型列表接口有明确模态信息时可以用于展示；没有时允许手填。不得按模型名决定能力，也不得为了确定能力依次调用多个协议。
+- ** saves **: Only local verifications can be kept as "unverified" and no network is mandatory.
+- ** connection test **: only show that the address, assurance and protocol handshake is available, and the interface cannot be described as "already sound"
+- **Capability Verification**: Real verification based on model type.
 
-## 9. 旧配置迁移
+Capacity validation:
 
-使用一次性、可重试、原子提交的迁移：
+- STT: The user presses and says a sentence to display the true transcription. It is forbidden to use one second of silence to automatically determine the protocol.
+- TTS: synthesize a test text and start playing it from the real playback path; prompts for synthesis failure and playback failure respectively.
+- Realtime: Only the connection status will be recorded if the connection is successful. Audio verification will continue to use the existing real-device verification record and cannot be replaced by a handshake.
 
-1. 读取现有 `SpeechChoice`、`VoiceChoice`、`CallVoiceProfile` 及其账号信息。
-2. 创建新服务和模型。共享聊天账号的使用 `ExistingProvider`；语音专用配置使用 `VoiceOwned` 并安全迁移凭据。
-3. 稳定保留原 ID 或生成确定性的迁移 ID，避免重试产生重复服务。
-4. 原 STT 协议逐值映射；TTS 保留协议、音色、语速、流式偏好；Realtime 保留所有配置、当前选择、连接测试和音频验证记录。
-5. 新目录、选择和迁移标记全部写入成功后，运行时才切到新路径。
-6. 任一步失败都继续使用旧路径，下次启动重试；不得出现一半功能走新配置、另一半功能悄悄回默认。
-7. 旧数据在迁移后保留只读回滚副本，不再写入。新版本验证完成后，再在单独清理任务中删除兼容代码和旧数据。
+Configure, account or protocol changes and returns uncertified. Keeps the audio validation records of the existing Realtime and migrates according to the new model.
 
-迁移完成后：
+### 7.2 Unified error classification
 
-- `Provider.ttsModels` 只作为读取旧数据的迁移输入，不再参与聊天、看图、备援、模型组或语音运行时判断。
-- 聊天模型是否可用由聊天能力信息和实际聊天测试决定；语音模型是否可用由语音目录声明和验证决定。
-- `Transcriber.detect` 和静音探测路径不再被设置页或运行时调用。
+The adapter boundary maps existing errors to the speech generic category:
 
-## 10. 验收
+```text
+The configuration of / missing certificate / jurisdiction failed. / model or capability does not support /
+Network failure / timeout / limit stream / protocol response error /
+System capabilities not available / user canceled
+```
 
-### 10.1 目录与迁移
+The protocols retain the original service end error for diagnosis, but the functional pages only deal with uniform categories. Cancelling is not a failure. It is not an option to mix the unresponsiveness of the identification service, the occupancy of the microphone, and the failure of the authority with "microphones are not available " .
 
-- 同一服务可以注册 STT、TTS、Realtime 三种模型，也可以一个模型声明多种能力。
-- 现有每一种 STT、TTS、Realtime 配置迁移后，协议请求参数和当前选择与迁移前一致。
-- 多个 Realtime 配置、独立凭据、地域配置和音频验证记录均不丢失。
-- 迁移中断可重试，不重复、不丢选择、不泄漏明文密钥。
-- 账号修改、删除、目录损坏和缺失引用都有明确行为。
+## 8. Settings page
 
-### 10.2 接入与使用
+Add a new Voice Model directory page, grouping by service, with model lines showing `STT`, `TTS`, `Realtime` capabilities directly.
 
-- 添加一个仅 TTS 的服务，全程不发送聊天测试请求；保存后可用于朗读。
-- 添加 STT 模型时只使用用户明确选择的协议，不发生静音探测或多协议轮换。
-- 三个使用入口均通过同一目录和适配器工厂创建实现，没有按模型名分支。
-- 现有协议的黄金请求/响应测试保持通过。
-- 不支持某项能力时，在选择前阻止或在目录中明确标出，不等到运行时才报含义不明的错误。
+Displays the corresponding field by capacity when adding or editing:
 
-### 10.3 系统模型与真机
+1. Select the existing server account number or create a new voice service.
+2. Fill in the model and state one or more capabilities.
+3. Clear selection protocols for each capability; default protocols for preset services are completed and custom services can be modified at advanced level.
+4. Save as unverified, or perform corresponding tests.
 
-- 有可用系统 TTS 时，无需 Key 可以完成朗读；缺引擎、缺语言数据和合成失败均有设置引导。
-- 系统识别和系统 TTS 均按公开能力检测，不做厂商或构建号分支。
-- 在真实 Android 设备的正式性能包上验证：系统 STT、系统 TTS、一个批量 STT、一个流式 STT、一个流式 TTS 和现有 Realtime 的接入与选择迁移。
-- 本次只验证接入和基本功能，不用它替代完整音频路由、打断和长时间通话验收。
+The voice input, reading and real-time call selection pages still exist, but only "select which model is available + use preferences" and no longer create a service configuration.
 
-## 11. 实施拆分建议
+Model list interfaces can be used for displays when there is clear information about the molars; hand-filling is not allowed when there is no. Capability cannot be determined by model name, nor multiple protocols may be called in order to determine the capability.
 
-详细任务计划在设计批准后另写，顺序固定为：
+## 9. Old configuration migration
 
-1. 语音目录、模型引用、适配器注册表和测试。
-2. 现有 STT/TTS/Realtime 适配器接入，运行时只读新目录。
-3. 原子旧配置迁移和旧路径回退。
-4. 统一设置页与账号保存/测试分离。
-5. 系统 TTS 内置适配器。
-6. 删除静音探测和全局「仅朗读」运行时规则，完成回归后再清理旧路径。
+Use one-time, retried, atom-submitted transport:
 
-每一步都保持可回退，不把所有改动压成一个不可验证的大提交。实现者可以调整类名和文件位置，但不能改变以下已定方向：统一语音目录、三种适配器、显式协议、复用账号而不复用聊天用途规则、旧配置无损迁移、不重写媒体与实时通话逻辑。
+1. Reads the current `SpeechChoice`, `VoiceChoice`, `CallVoiceProfile` and their account numbers.
+2. Creates new services and models. Shares chat accounts using `ExistingProvider`; uses `VoiceOwned` for voice-specific configuration and secure migration documents.
+3. Stable retention of original ID or generation of certainty migration ID to avoid retrying to create duplicate services.
+4. Original STT protocol value-by-value map; TTS retention protocol, sound, speed, flow preference; Realtime maintains all configuration, current selection, connection testing and audio validation records.
+5. New directories, selections and migration marks are not cut to new paths until all the new directories, selections and migration marks have been successfully written.
+6. Either fails to continue using the old path and starts the next try; one half of the functionality will not be allowed to move through the new configuration, the other half will be silently defaulted.
+7. Old data are not written after migration. Once the new version is validated, the compatible code and the old data are removed from the separate cleanup task.
+
+Upon relocation:
+
+- `Provider.ttsModels` is only used as a migration input for reading old data and no longer participates in chat, picture viewing, backup, model group or voice runtime judgment.
+- Whether the chat model is available is determined by chat capability information and actual chat testing; whether the voice model is available is determined by voice directory declaration and verification.
+- `Transcriber.detect` and silent detection paths are no longer called on the set page or running.
+
+## 10. Acceptance
+
+### 10.1 Directory and Migration
+
+- The same service can register three models: STT, TTS, and Realtime, and one model can declare multiple capabilities.
+- After the migration of each existing STT, TTS, and Realtime configuration, the protocol request parameters and current selections will be the same as before migration.
+- Multiple Realtime configurations, independent credentials, region configurations and audio verification records are not lost.
+- Migration can be retried if interrupted, without duplication, loss of selections, or leakage of plaintext keys.
+- There are clear behaviors for account modification, deletion, directory damage and missing references.
+
+### 10.2 Access and use
+
+- Add a TTS-only service without sending a chat test request; it can be used for reading after saving.
+- Only protocols explicitly selected by the user are used when adding STT models, no silent detection or multi-protocol rotation occurs.
+- The three usage entries are all created through the same directory and adapter factory, without branching by model name.
+- Gold request/response tests for existing protocols remain passed.
+- When a certain capability is not supported, block it before selection or clearly mark it in the directory, and do not wait until runtime to report an unexplained error.
+
+### 10.3 System model and real machine
+
+- When system TTS is available, reading can be completed without a Key; missing engines, missing language data, and synthesis failures are all guided by settings.
+- System identification and system TTS are tested based on public capabilities and are not branched by manufacturer or build number.
+- Validated on official performance packages on real Android devices: System STT, System TTS, One Bulk STT, One Streaming STT, One Streaming TTS and Onboard and Select Migration of existing Realtime.
+- This time only access and basic functions are verified, and it is not used to replace complete audio routing, interruption and long call acceptance.
+
+## 11. Implement split recommendations
+
+Detailed mission plans are written separately after design approval, and are fixed as follows:
+
+1. Voice catalogues, model references, adapter registration forms and tests.
+2. Existing STT/TTS/Realtime adapter is connected and only new directories are read while running.
+3. The old atomic configuration is moved and the old path is retreated.
+4. Harmonizes the settings page to keep the / test separate from the account number.
+5. System TTS built-in adapter.
+6. Delete the silent sound detection and global "read only" running rules and then clean up the old path after returning.
+
+Each step is reversible without all changes being pressed into an unverifiable large submission. The achiever can reposition the class name and file, but it cannot change the direction already set: a unified voice catalogue, three adapters, visible protocols, reuse of accounts without repeating chat-purpose rules, undamaged migration of the old configuration, non-rewriting of media and real-time conversation logic.

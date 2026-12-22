@@ -1,9 +1,9 @@
 <resources>
-    <string name="calls_record_brief">本次任务交代</string>
-    <string name="calls_record_goal">希望办成什么</string>
-    <string name="calls_record_questions">必须问清什么</string>
-    <string name="calls_record_context">补充情况</string>
-    <string name="calls_record_constraints">不能承诺或执行的事</string>
-    <string name="calls_record_reuse">用这份交代新建任务</string>
-    <string name="calls_record_result_unconfirmed">通话已经结束，目标是否达成请核对问答；标记已处理不代表目标已完成。</string>
+    <string name="calls_record_brief">This mission is to be answered</string>
+    <string name="calls_record_goal">What do you want to do?</string>
+    <string name="calls_record_questions">What do you have to know?</string>
+    <string name="calls_record_context">Additional information</string>
+    <string name="calls_record_constraints">Something you can't promise or implement</string>
+    <string name="calls_record_reuse">Use this as a new task</string>
+    <string name="calls_record_result_unconfirmed">The call has been closed and if the target has been reached, please check for questions and answers; the tags have been processed and the non-representative target has been completed.</string>
 </resources>

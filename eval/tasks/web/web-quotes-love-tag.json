@@ -1,6 +1,6 @@
 {
   "id": "web-quotes-love-tag",
-  "goal": "用网页打开 https://quotes.toscrape.com/tag/love/ ，带 love 标签的名言一共有多少条？其中哪位作者的最多、有几条？",
+  "goal": "Open https://quotes.toscrape.com/tag/love/ on the web page. How many quotes are there with the tag love? Which author has the most and how many? ",
   "apps": [],
   "category": "read",
   "partition": "holdout",
@@ -14,10 +14,10 @@
     },
     {
       "type": "answer_regex",
-      "pattern": "Marilyn\\s*Monroe|玛丽莲"
+      "pattern": "Marilyn\\s*Monroe|Marilyn"
     }
   ],
   "maxSteps": 25,
   "timeoutSec": 420,
-  "note": "公开的爬虫练习站,内容固定。答案:共 14 条(第一页 10 条、第二页 4 条),Marilyn Monroe 最多,3 条。要翻到第二页才数得全。2026-12-10 核对。"
+  "note": "A public crawler training station with fixed content. Answer: 14 items in total (10 items on the first page, 4 items on the second page), Marilyn Monroe has the most, 3 items. You have to turn to the second page to count them all. Checked on 2026-12-10. "
 }

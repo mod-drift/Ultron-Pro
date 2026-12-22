@@ -1,313 +1,313 @@
-# 设置手机操作：一步一步来
+# Set up mobile phone operation: step by step
 
-简体中文 | [English](setup-guide.en.md)
+CREDIT Chinese
 
-这份指南带你走完 ULTRON-PRO 里的「设置手机操作」。不需要懂技术，照着做就行，大约 3 到 5 分钟。
+This guide takes you through the "Set your cell phone" in ULTRON-PRO. You don't need to understand the technology, just do it, about 3 to 5 minutes.
 
-## 先了解一下
+## Let’s learn about it first
 
-- **要什么**：一台安卓 12 及以上的手机（安卓 10、11 能装 ULTRON-PRO，但不能操作 App；推荐安卓 14 及以上），连着任意一个 Wi-Fi（不用能上网，连上就行）。
-- **为什么要这一步**：ULTRON-PRO 在一块看不见的「后台屏」上替你点 App，你照常用自己的屏幕。要做到这一点，ULTRON-PRO 需要借用安卓自带的「无线调试」启动一个内置的小助手。
-- **全在手机上完成**：不需要电脑，也不需要数据线。
-- **只做一次**：配对一次之后，ULTRON-PRO 会自己连接；以后就算系统把无线调试关了，ULTRON-PRO 也会在你允许的前提下把它重新打开。
-- **不设置也能用**：上网查资料、处理文件、聊天都不受影响；只有要操作手机 App 时才需要它。
+- **What you need**: A mobile phone running Android 12 or above (Android 10 and 11 can install ULTRON-PRO, but cannot operate the App; Android 14 and above are recommended), connected to any Wi-Fi (it doesn’t have to be able to access the Internet, just be connected).
+- ** why does **: ULTRON-PRO light for you on an invisible backscreen, and you use your own screen. To do this, ULTRON-PRO needs to start a built-in assistant with Andre's own "wire debugging."
+- **All done on your mobile phone**: No computer or data cable required.
+- **Only do it once**: After pairing once, ULTRON-PRO will connect by itself; even if the system turns off wireless debugging in the future, ULTRON-PRO will turn it back on with your permission.
+- **Can be used without setting up**: Searching information on the Internet, processing files, and chatting will not be affected; you only need it when you want to operate the mobile app.
 
-> 下面写的路径按安卓原版系统。有的手机菜单名字或位置不一样，找不到时可以在系统设置顶部的搜索框里搜关键字（比如「版本号」「开发者选项」「无线调试」）。
+> The following path is written according to the Anjo original system. Some mobile phone menus have different names or locations, and if not found, you can search the system for keywords in the top search box (e.g. version number "Developer Options" "wire debugging").
 
-## 在哪里打开向导
+## Where to open the wizard
 
-- 第一次打开 ULTRON-PRO 时，配好模型后的最后一步就是「设置手机操作」。
-- 当时点了「稍后再说」也没关系：打开 ULTRON-PRO 的设置，点顶上状态卡片里的提示即可进入；或者进 设置 › 手机操作，在「连接方式」里点「无线调试」配对。
-- 任务要用手机而还没设置时，对话里也会出现一行提示，点「去设置」即可。
+- The last step after the first ULTRON-PRO was set was to set up a mobile phone operation.
+- It's okay to click "later" at that time: open the settings for ULTRON-PRO, click on the tips from the status card; or enter Settings › mobile phone operations, click "wire debug" in "connection mode".
+- When a task is to be done with a cell phone, and not yet set up, a line of tips will also appear in the conversation, just click "to set up."
 
-ULTRON-PRO 认得这台手机的系统设置时，你只需要打开无障碍，其余由 ULTRON-PRO 替你点，见下面的「[先开无障碍，后面 ULTRON-PRO 帮你点](#先开无障碍后面-mika-帮你点)」。认不出时，或者你选了手动设置，向导是一张有编号的清单，按第 1 到第 6 步自己做。**做完一步会自动打勾**，ULTRON-PRO 会自己检查系统开关，一般不需要点「下一步」。当前这一步会亮起并带一个按钮，点它会直接跳到系统里对应的设置页；做完后按返回键回到 ULTRON-PRO 就行。
+ULTRON-PRO When you recognize the system set up for this phone, you just need to open the access. ULTRON-PRO I'll get you something. I'll see the one down there."[Open the barrier first, back. ULTRON-PRO Help you.](#Open the back of the barrier.-ultronpro-Help you.)". When you don't recognize it, or you choose the manual settings, the wizard is a numbered list, according to 1 - To the end. 6 Step by itself.**Once you're done, you'll check.**，ULTRON-PRO You do not need to click "Next" to check your system switch. This step will be lit and a button will be attached, and it will jump directly to the settings page of the system; then you press the return button to return. ULTRON-PRO Just do it.
 
-有的手机读不到、或读不准这些开关：明明打开了，ULTRON-PRO 还停在这一步。这时点这一步下面的「已打开，下一步」继续就行，向导不会把你卡住。最后以配对、连接成功为准：连上了就算设置好了。已经打勾的步骤可以点一下，回去重做。
+Some of the phones cannot or cannot read the switches: they are open and ULTRON-PRO is still on the move. So, the next step of this step is "opened," and the wizard will not hold you. Finally, the match and connection is successful: the connection is set. The ticking steps can be ordered and reworked.
 
-<!-- 截图：「设置手机操作」向导的六步清单 -->
+<!-- Screenshot: Setup a six-step list of mobile phone operations guides -->
 
-## 先开无障碍，后面 ULTRON-PRO 帮你点
+## Open barrier-free first, then ULTRON-PRO will help you.
 
-ULTRON-PRO 认得这台手机的系统设置时（安卓原版，以及已经单独适配过的厂商系统），向导一开始不列清单，只有一屏「让 ULTRON-PRO 操作手机里的 App」和一个按钮「打开无障碍」：**你只需要打开无障碍，其余由 ULTRON-PRO 替你点**。
+ULTRON-PRO When you recognize the system set-up of this cell phone (Anzor original, and a separately adapted manufacturer system), the wizard starts off the list, with a screen. ULTRON-PRO It's from the mobile phone. AppThe following video shows the number of people who are trying to get to the streets:**You just need to open up the barrier, the rest of it. ULTRON-PRO I'll order for you.**。
 
-1. 点「打开无障碍」，在系统的无障碍设置里找到 ULTRON-PRO，打开开关并确认，再按返回键回到 ULTRON-PRO。开关是灰的、或提示「受限制的设置」时，点开始那一屏里的「打不开？先去应用信息里允许受限制的设置」，或按第 3 步里「如果你一定要现在手动打开」的办法处理。
-2. 回到 ULTRON-PRO，看到「无障碍已打开」，点「开始自动设置」。
-3. 页面变成「正在设置」，逐项打勾：开发者选项、USB 调试、无线调试、配对并连接。ULTRON-PRO 会自己打开这些开关，再打开「使用配对码配对设备」的配对窗口，读出配对码完成配对。屏幕下方会显示「ULTRON-PRO 正在操作…」，这时不要去点屏幕。
-4. 系统弹出的确认要你亲手点，比如验证锁屏密码、「允许 USB 调试吗？」、是否允许在此网络上使用无线调试（记得勾上「始终允许使用此网络」）。屏幕下方显示「请确认系统提示」时，就是在等你点。
-5. 配对好后 ULTRON-PRO 会自己连上，看到「手机操作已就绪」就完成了。
+1. Dot "Open Accessibility" and find ULTRON-PRO in the system accessibility settings, open the switch and confirm it, and then press the return key back to ULTRON-PRO. When the switch is grey, or hints "Restricted Settings", click "Can't Open? Go to the restricted settings allowed in the information first" on the screen or proceed according to the 3 step "If You Must Open Now" method.
+2. Back at ULTRON-PRO, you see "accessible" and "start setting up automatically".
+3. The page becomes "Setting" and ticks each page: Developer options, USB debugging, wireless debugging, matching and connecting. ULTRON-PRO opens these switches itself, opens the matching window for "Use pairing devices" and reads the matching code. Below the screen, "ULTRON-PRO is working...", so do not go to the screen.
+4. The system ejected confirmation requires you to do something personally, such as verify the lock password, "Can USB debug?", and whether you are allowed to debug the network by wireless means (Remember that the "Close this network always" is ticked).
+5. When you're done with the match, ULTRON-PRO will be connected to it, and you'll see that the cell phone is ready.
 
-接下来会是三种结果之一：
+And then there are three kinds of results:
 
-- **设置好了**：看到「手机操作已就绪」，点「开始使用」（从设置进来的是「完成」）。
-- **没能自动完成**：ULTRON-PRO 中途点不下去时（比如设置页和它认得的不一样），会回到 ULTRON-PRO，显示「没能自动完成，剩下的自己点一下。」和手动设置的清单，做完的已经打勾，按下面对应那一步的说明做完剩下的就行。底部的「再试一次自动设置」可以让 ULTRON-PRO 再试。
-- **这台手机没有「无线调试」**：ULTRON-PRO 打开开发者选项和 USB 调试后就停下，回到 ULTRON-PRO 显示「用电脑启动一次」：用数据线连上电脑，复制页面上的命令在电脑上运行一次，手机问「允许 USB 调试吗？」时勾上「始终允许」。运行完页面会自己变成已就绪。详见下文「[另一种办法：用电脑启动](#另一种办法用电脑启动usb-数据线)」。
+- ** has set up **: Seeing that "cell phone operations are in place" and "starting" (the "complete" is in the settings).
+- ** failed to automatically complete the **: ULTRON-PRO stopover (e.g. setting pages that are different from what it recognises) and returns to ULTRON-PRO, showing that "we have not done it automatically, but we have to do the rest." And the manual setup list, which has already been ticked, and we do the rest by following the description of the step below. The bottom "ULTRON-PRO" can be retried.
+- **There's no Wi-Fi debugging on this phone.**：ULTRON-PRO Open Developer Options and USB Stop when you're debugged. Go back. ULTRON-PRO Show "Current Start Once": connect to the computer with data lines, copy the commands on the page and run on the computer once. USB Debug? Tick to always allow. Run the page and become ready. See below for more details.[Another way: to start with a computer.](#Another way to start with a computer.usb-Data Line)」。
 
-自动设置途中回到了 ULTRON-PRO，页面会停在「开始自动设置」，点一下就接着做，做过的几步会跳过。正在设置时点「停下，自己设置」，或者在右上角「⋯」里点「手动设置」，就改成下面第 1 到第 6 步自己做。
+It's back on the automatic setup. ULTRON-PRO, the page will stop at "start autoset" and then do it again, and the steps that you have done will skip. Set the time point "Stop, Set Yourself" or on the top right corner.⋯"Assisting manual settings, then replace the first one with the following: 1 - To the end. 6 Step by itself.
 
 ---
 
-## 第 1 步：打开开发者选项
+## Step 1: Open Developer Options
 
-**在 ULTRON-PRO 里**：点「打开关于手机」。
+** in ULTRON-PRO: Point "Open about mobile phones"
 
-**在系统里**：
+**In the system**:
 
-1. 来到 设置 › 关于手机。
-2. 一直往下滑，找到「版本号」。
-3. **连续快速点「版本号」7 次**。中途会提示「再点几次就进入开发者模式」；如果手机设了锁屏密码，会让你输一次密码。
-4. 看到「你已处于开发者模式」（或类似的提示）就好了。
+1. Come on in and set up the phone.
+2. It's going down and it's going to find the version number.
+3. ** fast-track 7 version number 7 times **. The short-distance hint is "go into the developers' mode" and if the phone sets a lock-screen password, you lose the password once.
+4. It's good to see that you're in the developer mode (or similar hints).
 
-<!-- 截图：关于手机页面里的「版本号」 -->
+<!-- Screenshot: The version number on the cell phone page -->
 
-**怎么知道成功了**：回到 ULTRON-PRO，第 1 步显示「已打开」并打勾。
+** knows how ** succeeded: back to ULTRON-PRO, the 1 step shows "opened" and ticks.
 
-**常见问题**：
+**FAQ**:
 
-- 找不到「版本号」：有的手机放在「关于手机」里面的「软件信息」或「版本信息」里。也可以在设置里搜「版本号」。
-- 点了没反应：要连续点，中间不要停太久。
-- 提示「已处于开发者模式」：说明之前开过了，直接回 ULTRON-PRO。
-- 明明开了，ULTRON-PRO 还停在这一步：点「已打开，下一步」继续。
+- The version number was not found: some of the phones were in the "Software Info" or "Release Information" in the "Resource Phone" section.
+- No response after clicking: Click continuously and don’t pause for too long.
+- The hint is "in the developer mode": it was opened before, and went back to ULTRON-PRO.
+- It's open, and ULTRON-PRO is still on the move: point "opened, next step" continues.
 
-## 第 2 步：打开 USB 调试
+## Step 2: Turn on USB debugging
 
-> 注意：开发者选项里，本指南没写到的开关都不要动。设置时只需要打开这一步的「USB 调试」和第 4 步的「无线调试」。有的开关会清除手机数据，比如「以 16KB 页面大小启动设备」，在一些手机上打开它会要求清除全部数据。看到要求清除数据、重新格式化或恢复出厂设置的提示，点「取消」，不要点「清除所有数据」。
+> Note: In the developers option, all switches not written in this guide remain unmoved. The settings need only be "USB debugging" and "wire debugging" of the 4 steps that open this step. Some switches remove mobile data, such as "starting the device with 16KB page sizes", and on some phones it requests to clear all data. See the hints that require removal of data, reformatting or restoring the plant settings, do "cancelling" and not "cleaning all data".
 
-**在 ULTRON-PRO 里**：点「打开开发者选项」。
+** in ULTRON-PRO: point "Open Developer Options"
 
-**在系统里**：
+**In the system**:
 
-1. 来到 设置 › 系统 › 开发者选项（ULTRON-PRO 会直接带你过来）。
-2. 往下找到「USB 调试」，打开开关。
-3. 弹出「允许 USB 调试吗？」时点「确定」。
+1. Come to set the t-shirt system, t-shirt developer options (T-K0KT will bring you straight over).
+2. Find "USB debug" down and open the switch.
+3. The time point "can't debug USB?" is "yes."
 
-<!-- 截图：开发者选项里的「USB 调试」开关 -->
+<!-- Screenshot: "In Developer Options"USB Debugging' switch -->
 
-**不需要插数据线**。打开它的作用是：配对好以后，就算断开 Wi-Fi，ULTRON-PRO 也能继续操作手机。
+**No need to plug in data cable**. The purpose of turning it on is: after pairing, ULTRON-PRO can continue to operate the phone even if the Wi-Fi is disconnected.
 
-**怎么知道成功了**：回到 ULTRON-PRO，第 2 步打勾。
+**How to know it was successful**: Go back to ULTRON-PRO and tick step 2.
 
-**常见问题**：
+**FAQ**:
 
-- 找不到「开发者选项」：安卓原版在 设置 › 系统 里面；有的手机放在「更多设置」「其他设置」里。在设置里搜「开发者选项」最快。
-- 以后请**一直开着** USB 调试，关掉后手机操作会停下。
-- 明明开了，ULTRON-PRO 还停在这一步：点「已打开，下一步」继续。
+- No " Developer Options" found: The Anjo original version is in the Settings Zoo system; some mobile phones are in the "More Settings" "Other Settings". The developers options are most quickly searched in the settings.
+- Please **always turn on** USB debugging in the future. After turning it off, the phone operation will stop.
+- It's open, and ULTRON-PRO is still on the move: point "opened, next step" continues.
 
-## 第 3 步：打开 ULTRON-PRO 的无障碍（建议先跳过）
+## Step 3: Turn on ULTRON-PRO’s accessibility (recommended to skip first)
 
-> 这一步说的是 ULTRON-PRO 认不出这台手机的系统设置、无障碍排在第 3 步的时候。无障碍排在第一步时，见上面的「先开无障碍，后面 ULTRON-PRO 帮你点」。
+> This is a step that ULTRON-PRO does not recognize the system set-up of this cell phone, and is set in a barrier-free form at the 3 step. In the first step, you can see "Open the barrier first, and ULTRON-PRO back to help you."
 
-**建议：直接点「跳过」**，它就是这一步最上面那个按钮。
+** suggests: " Skip" **, which is the button at the top of this step.
 
-为什么建议跳过：
+Why do you suggest skipping:
 
-- 配对完成后，ULTRON-PRO 会**自己**把它的无障碍服务打开，你不用去系统里找。
-- 自己打开反而容易卡住：如果 ULTRON-PRO 不是从应用商店装的（比如从网页下载的安装包），安卓会把无障碍标成「受限制的设置」，不让直接打开。由 ULTRON-PRO 配对后自己打开，就不会遇到这个限制。
+- After pairing is completed, ULTRON-PRO will turn on its accessibility service on its own, so you don’t have to look for it in the system.
+- Opening yourself is easy to jam: if ULTRON-PRO is not installed from an application store (e.g. downloading of a package from a web page), Andre will mark accessibility as "restricted settings" and not open directly. Opened by ULTRON-PRO, then it will not be possible to encounter this restriction.
 
-跳过的代价只有一点：下一步配对时要你自己填一次 6 位配对码（很简单，见第 5 步）。
+The price of skipping is only a little: you fill in the 6 bit pairing for the next pair (simply, see 5 step).
 
-<!-- 截图：无障碍一步的「跳过」按钮 -->
+<!-- Screenshot: One Barrier-free Skip button -->
 
-**如果你已经开过无障碍**：这一步会自动打勾，配对时 ULTRON-PRO 会自己读出配对码，更省事。
+**If you have already enabled accessibility**: This step will be automatically checked, and ULTRON-PRO will read the pairing code itself when pairing, making it easier.
 
-**如果你一定要现在手动打开**：点「去打开」，在列表里找到 ULTRON-PRO，打开开关并确认。如果开关是灰的、或提示「受限制的设置」：
+If you must now open ** manually: dot "go open" and find ULTRON-PRO in the list, open the switch and confirm it. If the switch is grey, or hint "limited settings":
 
-1. 先回到 ULTRON-PRO，点「打不开？先去应用信息里允许受限制的设置」（或者自己去 设置 › 应用 › ULTRON-PRO）。
-2. 在「应用信息」页右上角点 ⋮（三个点），选「允许受限制的设置」，按提示确认。
-3. 再回到无障碍设置，打开 ULTRON-PRO。
+1. Go back first. ULTRON-PRO"Can't open? First apply the restricted settings in the information." Settings › Apply › ULTRON-PRO）。
+2. On the top right corner of the Applied Information page, pick the "Restricted Settings" for a point in the ⋮ (three points), confirm it by hint.
+3. Go back to accessibility settings, open ULTRON-PRO.
 
-<!-- 截图：应用信息右上角 ⋮ 菜单里的「允许受限制的设置」 -->
+<!-- Interception: Apply information to the top right corner ⋮ Allowed Settings in the Menu -->
 
-> 注意：⋮ 菜单里的「允许受限制的设置」，要你**先试着打开过一次**无障碍、被系统拦下之后才会出现。
+> Note: The "permissible settings" in the menu require you to try to open the ** barrier once before you appear.
 
-如果打开时系统提示「应用遮挡了权限请求」：先关掉其他 App 的悬浮窗或气泡（比如聊天气泡、悬浮球），再试一次。
+If the system hint is opened "applied to block permission requests", turn off other App suspension windows or bubbles (e.g. chat bubbles, suspended floats) and try again.
 
-## 第 4 步：打开无线调试
+## Step 4: Turn on wireless debugging
 
-**先确认手机连着 Wi-Fi**（不需要能上网）。
+**First make sure your phone is connected to Wi-Fi** (you don’t need to be able to access the Internet).
 
-**在 ULTRON-PRO 里**：点「打开开发者选项」。
+** in ULTRON-PRO: point "Open Developer Options"
 
-**在系统里**：
+**In the system**:
 
-1. 在开发者选项里往下找到「无线调试」，打开它右边的**开关**。
-2. 系统问「要允许在此网络上进行无线调试吗？」时：**勾上「始终允许使用此网络」**，再点「允许」。勾上后，以后在这个 Wi-Fi 上 ULTRON-PRO 就能自己打开无线调试。
+1. Found "wire debug" down in the developer option, opening the ** switch to its right.
+2. The system asks, "Do you want to allow wireless debugging on this network?": ** ticks "Always allow the network" **, and then a little more "permit". When you click, then ULTRON-PRO can open the wireless debug on this Wi-Fi.
 
-<!-- 截图：开发者选项里的「无线调试」 -->
-<!-- 截图：「允许无线调试」弹框和「始终允许使用此网络」勾选框 -->
+<!-- Screenshot: "wire debugging" in the Developer Options -->
+<!-- Screenshot: "Approve wireless debugging" and "Abiding this network always" box -->
 
-**怎么知道成功了**：回到 ULTRON-PRO，第 4 步打勾。
+**How to know it was successful**: Go back to ULTRON-PRO and tick step 4.
 
-**常见问题**：
+**FAQ**:
 
-- 开关打开后自己又关了：多半是没连 Wi-Fi，或者在弹框里没点「允许」。连上 Wi-Fi 再开一次。
-- 开关明明开着，ULTRON-PRO 还停在这一步：有的手机读不到这个开关，点「已打开，下一步」继续。
-- 开发者选项里根本没有「无线调试」：点这一步里的「找不到无线调试？」，改用电脑启动（见下文[另一种办法](#另一种办法用电脑启动usb-数据线)）。
+- The switch was turned on and turned on: most of them without a Wi-Fi or without a "permissive" in the frame.
+- The switch was on and ULTRON-PRO was still on: some phones could not read the switch, and the point "opened, next steps" continued.
+- There is no "wire debug" in the developers' option: "No wireless debugging found?" in this point, instead of "wire debugging" (see below).[Another way.](#Another way to start with a computer.usb-Data Line)）。
 
-## 第 5 步：用配对码配对
+## Step 5: Pair with pairing code
 
-**先说最容易出错的一点**：配对码只在系统的配对窗口开着时有效。**窗口一关（切到别的 App、按返回、锁屏），这个码就作废了**。所以填码时请留在配对窗口上，不要切换 App。
+**Let’s talk about the most error-prone point first**: The pairing code is only valid when the system’s pairing window is open. **This code will be invalidated as soon as the window is closed (switch to another app, press return, lock screen)**. So please stay on the pairing window when filling in the code and do not switch apps.
 
-**开始前**：ULTRON-PRO 到这一步会请求「发通知」的权限，请点「允许」——没有无障碍时，配对码就是填在 ULTRON-PRO 的通知里的。通知没开时，这一步最显眼的按钮就是先把它打开：
+**: ULTRON-PRO will request permission to send a "notice" to this point, please do "permissive" - when the pair is not accessible, it is filled in a ULTRON-PRO notification. When the notice is not open, the most visible button for this step is to open it:
 
-- 没允许 ULTRON-PRO 发通知：向导写着「配对码要在通知里填，先允许 ULTRON-PRO 发通知。」，点「允许通知」。
-- 允许了，但 ULTRON-PRO 的「配对」这一类通知被关掉了：点「打开「配对」通知」，在系统的通知设置里打开它。
-- 「配对」通知被调成了不弹出：向导会提醒一句，点「去打开」，打开「在屏幕上弹出」；不打开也行，下拉通知栏照样能填。
+- ULTRON-PRO notification is not allowed: the wizard writes "Pyramids are to be filled in the notification, allowing ULTRON-PRO to send notice." And point "Apmissible notice"
+- The type of ULTRON-PRO notification that was turned off: point "open the Match" notification, open it in the system notification setting.
+- The "Symmetry" notification was modified to "not pop": the wizard will warn, "Open" at a point, " Pop up on the screen" at a time; or, if you do not, then drop the notice bar.
 
-**在 ULTRON-PRO 里**：点「去无线调试」。
+** in ULTRON-PRO: Point "Go to Wireless Debug"
 
-**在系统里**：
+**In the system**:
 
-1. ULTRON-PRO 会带你到开发者选项，并标出「无线调试」那一行。**点「无线调试」这几个字**（不是开关），进入它的页面。
-2. 点「使用配对码配对设备」。
-3. 屏幕上弹出一个窗口，里面有 **6 位数字的配对码**，还有「IP 地址和端口」。
+1. ULTRON-PRO will take you to the developer option and mark the line "wire debug" . The word "wire debug" at ** point ** (not a switch) enters its page.
+2. The site is a small-scale video of the event, which is being published in the blog of the World Health Organization.
+3. A window pops up on the screen, with a **6 bit number ** and "IP address and port".
 
-<!-- 截图：无线调试页面里的「使用配对码配对设备」 -->
-<!-- 截图：显示 6 位配对码的配对窗口 -->
+<!-- Screenshot: "Use pairing devices" on wireless debugging page -->
+<!-- Screenshot: Show 6 Pair-to-penetrate window for bit pairing -->
 
-接下来分两种情况：
+There are two kinds of situations:
 
-### 情况 A：无障碍已经开着 —— 什么都不用做
+### Case A: Accessibility is already on - nothing to do
 
-ULTRON-PRO 的向导会显示提示「看到配对码后稍等几秒，ULTRON-PRO 会自己读出来。」停在配对窗口上**等几秒**，ULTRON-PRO 会自己读出配对码并完成配对，窗口会自己关掉。
+The wizard for ULTRON-PRO shows the hint "Wait a few seconds after seeing the pairing code, ULTRON-PRO will read it out." The ** and **, which stop on the twinning window, will read the pairing and complete the match, and the window will close itself.
 
-有的手机一进系统设置就会暂停 ULTRON-PRO 的无障碍，这时 ULTRON-PRO 读不到码。等了几秒没反应，就**从屏幕顶部往下拉**，在通知栏里 ULTRON-PRO 的「输入配对码」里填那 6 位数字（填法和下面情况 B 一样），配对窗口不会关。
+Some of the phones are suspended from the ULTRON-PRO barrier as soon as they are in the system settings. ULTRON-PRO cannot read code. When the ** fails to respond for seconds, pull ** down from the top of the screen, fill in the ULTRON-PRO input pairing number in the notification box (as in B below), and the matching window will not close.
 
-### 情况 B：无障碍没开（跳过了第 3 步）—— 在通知里填码
+### Situation B: Accessibility is not enabled (step 3 is skipped) - fill in the code in the notification
 
-向导里这一步会画出三小步：① 点「使用配对码配对设备」 ② 屏幕顶部弹出 ULTRON-PRO 的通知；没看到就下拉通知栏 ③ 点「填配对码」，输入 6 位数字。具体是：
+This step in the wizard will draw three small steps: 1 point "Use pairing device" 2 Notifications popup ULTRON-PRO at the top of the screen; no sign of 3 point "Filling with code" in the lower notice bar, enter a number of 6 bits. Specifically:
 
-1. **不要离开配对窗口**，记下那 6 位数字。
-2. 配对窗口一出来，屏幕顶部就会弹出 ULTRON-PRO 的通知「输入配对码」，下面写着「把屏幕上的 6 位数字填在这里，不用离开配对窗口」。没人填的话，它会隔一会儿再弹，最多再弹三次。
-   - 如果通知没有弹出来，或者一闪就收起了：**从屏幕顶部往下拉**，打开通知栏，就能看到它。下拉通知栏不会关掉配对窗口。
-3. 点通知上的「填配对码」，会出现一个写着「6 位数字」的输入框。
-4. 填上那 6 位数字，点发送（输入框右边的箭头）。带空格、横线或全角数字都没关系。
-5. 通知变成「正在配对…」，几秒后变成「配对成功」，过一会儿自己消失。
+1. ** does not leave the twinning window **, write down the 6 bit number.
+2. Once the twinning window comes out, the ULTRON-PRO notification "Input the pairing code" will pop up at the top of the screen, and it says "Put the 6 number on the screen here without leaving the pairing window." If no one fills it, it will be played again in a second, three times at the most.
+   - If the notification does not pop up, or is hidden after a flash: **Pull down from the top of the screen** to open the notification bar and you will see it. Pulling down the notification bar will not close the pairing window.
+3. The "filling pair" on the dot announcement will create an input box with a "6 bits" in it.
+4. Fill in the 6 bit number, send it by point (enter the arrow to the right of the box). It is okay to have spaces, lines or full-angle numbers.
+5. The announcement became "symmetry"... and in a few seconds, it became "symmetry."
 
-<!-- 截图：通知栏里 ULTRON-PRO 的「输入配对码」通知和输入框 -->
+<!-- Screenshot: In the notice bar ULTRON-PRO . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . -->
 
-**小提示**：
+**Tips**:
 
-- 先允许 ULTRON-PRO 发通知。没允许的话，向导里会有提示和「允许通知」按钮。
-- 向导里如果出现一条橙色提示，说「需要你处理」和「任务结果」的通知不会弹出：这说的是以后任务里的通知，和配对无关。可以点「去打开」，也可以先不管。
-- 填的不是 6 位数字：通知马上提示「要填 6 位数字，再填一次」，输入框还在，不会拿去试。
-- 码不对或过期了：通知提示「配对码不对或已失效：在配对窗口重新点「使用配对码配对设备」拿新的码，再填一次」，输入框还在，拿到新码直接填。配对窗口已经关了也一样：回到「无线调试」再点一次「使用配对码配对设备」，会出现**新的**配对码，填新的。
-- 实在找不到通知：ULTRON-PRO 向导里有「手动输入配对码」。不过回 ULTRON-PRO 会让配对窗口关掉，所以要用**分屏**：一边显示配对窗口，一边在 ULTRON-PRO 里填。万一 ULTRON-PRO 还没找到配对窗口，它会多要一个数字——配对窗口里「IP 地址和端口」冒号后面的那串数字。
+- Allows ULTRON-PRO to send a notice first. If not, there will be a hint and a " allowed notice " button in the wizard.
+- An orange hint in the wizard that "you need to handle" and "mission results" will not pop up: this means notification in a subsequent mission, not a match. It can be "open" or "not mind."
+- The 6 bits are not filled in: the notification immediately indicates "To fill in the 6 bits, and then again" and the input box is still there and will not be tried.
+- The code is wrong or expired: the notification hint is "the pairing is wrong or is invalid: the new code is taken and filled in again at the twinning window, the input box is still in place and the new code is directly filled. The matching window is closed: the other click on "the pairing device" is returned to the "the application of the pairing device", and the new ** ** is available.
+- Notifications cannot be found: the ULTRON-PRO wizard has "manual input pairing code" in it. But returning to ULTRON-PRO will turn the matching window off, so ** screen **: Show matching window while filling in ULTRON-PRO. In case ULTRON-PRO does not find matching window, it will need a number - the string behind the colon "IP address and port" in the matching window.
 
-**怎么知道成功了**：回到 ULTRON-PRO，第 5 步显示「已配对」。
+** knows how ** succeeded: back to ULTRON-PRO, the 5 step shows "Symmetized".
 
-这一步没有「下一步」：配对要真的做成。通知和自动读码都不行时，用上面说的「手动输入配对码」。
+This step is not "Next": the pair is really done. When neither the notice nor the automatic read code are working, use the word "manual input" in the same way.
 
-## 第 6 步：自动连接
+## Step 6: Automatically connect
 
-这一步不用你做任何事。配对好之后，ULTRON-PRO 会自己连上并准备好，一般几秒钟。看到「手机操作已就绪」就完成了。
+This step is done without you. After matching, ULTRON-PRO will be connected and ready for a few seconds. Seeing the cell phone is ready.
 
-<!-- 截图：向导显示「手机操作已就绪」 -->
+<!-- Screenshot: Wizard shows "cellular phone operations are ready" -->
 
-如果第 3 步跳过了，这时 ULTRON-PRO 会自己把它的无障碍服务打开。可以在系统的无障碍设置里看到 ULTRON-PRO 已经是打开状态。
+If the 3 step is passed, then ULTRON-PRO will open its own accessibility. It is possible to see that ULTRON-PRO is already open in the system accessibility settings.
 
-ULTRON-PRO 找无线调试的端口时，先试上次连上的、系统给的和局域网里公布的；都找不到时（有的路由器拦着这种公布），它会在这台手机自己身上找一遍，界面上显示「正在本机查找无线调试端口…」，最多十来秒。只找这台手机本身，不碰同一个 Wi-Fi 里的别的设备。
+When ULTRON-PRO looks for a wireless debugging port, try the last time it was connected, the system gave and the local area network published; when it was not found (some routers blocked the announcement), it looks on the phone itself, and it shows "A search for wireless debugging port on the machine..." for up to ten seconds. Just look for the cell phone itself, without touching another device in the Wi-Fi.
 
-还是找不到时，「自动连接」这一步会出现「填无线调试的端口」：打开系统的「无线调试」页面，看「IP 地址和端口」那一行，把**冒号后面的数字**（比如 `192.168.1.5:41235` 里的 `41235`）填进去，点「连接」。连上之后 ULTRON-PRO 会记住它；关掉再打开无线调试后这个数字会变，ULTRON-PRO 一般能自己找到新的，找不到再填一次就行。
+When it is not found, the "Autolink" step will be "Fireless Debug Port": Open the system 's "wire Debug" page, look at the "IP address and port" line, fill in the ** number behind the fake ** (e.g. `192.168.1.5:41235` `41235`) and click "connect." ULTRON-PRO will remember it when connected; when it is turned off again, the number changes, and ULTRON-PRO will normally find new and not be able to fill it again.
 
-正在连接、连接失败时，底部都有「稍后再说」，随时可以先离开，以后从设置里接着弄。
+When the connection is failing, there are "later" at the bottom, so you can leave first and then move on from the set.
 
-如果配对或连接没成功，ULTRON-PRO 会按它读到的情况，说出最可能是前面哪一步的问题（比如「「无线调试」好像没开」、「这台手机读不到「无线调试」的开关」），并给一个「回到「打开无线调试」」这样的按钮，点它回去重做那一步。
+If the match or connection fails, ULTRON-PRO will say what the most likely step forward is, according to what it reads (such as "wireless debugging" doesn't seem to be on, "the cell phone cannot read "wire debugging" switch") and give a button like "go back to "opening wireless debugging" and point back to redoing that step.
 
-## 另一种办法：用电脑启动（USB 数据线）
+## Another way: start with computer (USB data cable)
 
-无线调试配对不成功（有些厂商系统根本没有能用的「无线调试」），或者想让电脑上的 AI 助手替你设置时，可以用一台装了 adb 的电脑，经 USB 数据线启动同一个内置助手。无线配对和 USB 启动要的都是 adb 的 shell 身份；USB 调试已经能提供这个身份，所以系统删掉「无线调试」入口时，不用再找配对页面或配对码，直接走这条路。
+Wireless debugging matches (some manufacturers have no "wire debugging" that can be used at all) or to allow the AI assistant on a computer to set you up with a computer with a adb, and start with the same built-in assistant via the USB data line. Wireless pairs and USB require both adb shell identities; USB debugging already provides this identity, so the system removes the "wireless debugging" entry without looking for a page pair or a code to go straight through the road.
 
-1. 在手机上打开 ULTRON-PRO 一次（ULTRON-PRO 会准备好启动用的文件）。
-2. 做完第 1、2 步（开发者选项、USB 调试），用数据线连上电脑；手机上问要不要允许 USB 调试时点「允许」。系统安全确认要由你亲手点，不要让工具模拟点击。
-3. 在电脑上运行（连了多台设备时，在每个 `adb` 后面加上 `-s <序列号>`）：
+1. Open ULTRON-PRO once on the phone.
+2. After the 1, 2 steps (developer options, USB debugging) you can connect to the computer with data lines; the phone asks if you want to allow USB debugging at a "permissible" point. The system is securely confirmed by you, so no tool is allowed to click on.
+3. Operating on a computer (when multiple devices are connected, each `adb` After that, add `-s <Serial number>`）：
 
 ```
-adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
+adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/usb-start.sh
 ```
 
-4. 看到 `Mika helper starting...` 后，手机上会再弹一次「允许 USB 调试吗？」：**勾上「始终允许」再点「允许」**。这是 Mika 在手机本机请求以后自己启动助手的许可。
-5. 回到 ULTRON-PRO，「手机操作」显示已就绪即可。
+4. When you see `ULTRON-PRO helper starting...`, you play "Can USB debug?": ** tick "Always allow" and "Accept" **. This is the permission of ULTRON-PRO to start his own assistant after the cell phone has requested.
+5. Back to ULTRON-PRO, "cell phone operations" are ready.
 
-命令前半段的 `adb tcpip 5555` 让手机在本机打开一个 adb 端口，到下次重启前一直开着；第 4 步允许之后，**到手机重启前，助手停了或 ULTRON-PRO 更新后，ULTRON-PRO 都会经这个端口自己把它重新启动，不用再插线**。这个端口只给 ULTRON-PRO 在手机本机用，不需要电脑经网络连手机。真正要紧的是这条命令以 adb 的 shell 身份运行，不一定非得是电脑：手机上已经有别的能以 shell 身份跑 adb 命令的通道时，用它运行同一个脚本也行。
+Command to first half. `adb tcpip 5555` Let's get the phone on this. adb Port, open until next restart; 4 After the steps are allowed,**The assistant stopped before the phone was reset. ULTRON-PRO The blogger adds:ULTRON-PRO I'll reboot it through this port without any more plugging.**. This port is only for ULTRON-PRO In the mobile phone, you don't need a computer to connect to the Internet. What matters is this order to... adb It's... shell Identities, not necessarily computers: there's something else on the phone that can be used. shell Run for identity. adb When you want to use the same script, you can also use it.
 
-向导不会一直显示这条路：需要时，当前这一步里会出现「这台手机打不开无线调试？改用电脑启动」，里面有同一条命令和「复制」按钮。需要的情况是：手机没有无线调试、你在第 4 步点了「找不到无线调试？」、配对或连接没成功，或者在第 4 步、第 5 步（还没找到配对窗口时）、「自动连接」停了 45 秒左右没有进展。
+The wizard will not always show this path: this step will be "Does the cell phone open the wireless? Switch to a computer to start with the same command and "Congreage" button. The situation is: the cell phone has no wireless debugging, you have "No wireless debugging found?" at the 4 step point, the match or connection failed, or the 4 step, no 5 step (when the matching window has not been found), the "Autolink" has stopped in about 45 seconds.
 
-要知道的几点：
+What do you need to know?
 
-- **手机重启后要再运行一次。** 重启后本机端口关了，助手也没了；没配对过无线调试时 ULTRON-PRO 自己起不来，会显示「手机助手已停止」，并在「设置手机操作」里直接给出这条命令和「复制」按钮，不会再让你去找无线调试。重启后先打开一次 ULTRON-PRO（它会重新准备启动用的文件），再插线运行同一条命令。
-- 手机有能用的「无线调试」时，配对一次（第 4、5 步）之后，重启后 ULTRON-PRO 就能自己连回去，不用再接电脑。没有的手机只能每次重启后再运行命令。
-- 用这条路启动后，向导里第 4、5 步会标成「已跳过」；助手连着时不会提示去打开无线调试。
-- 提示 `Mika helper did not start` 或 `is not running` 时，先打开一次 ULTRON-PRO，再运行同一条命令。
-- 第 4 步没点「允许」、或命令里的 `adb tcpip` 没成功时，助手照样能启动，只是没有上面说的自己重启：它停了就插线再运行一次命令。
-- 启动用的文件只在助手没连着时带一次性的口令，用过一次就作废；助手连着时文件里只有一句「已经在运行」。
+- ** is to run again once it is restarted. ** restarts this machine port shut down and the assistant is no longer available; when it is not worthy of a wireless debugging, ULTRON-PRO can not start itself, showing that the mobile phone assistant has stopped, and gives this command and the "copy" button directly in "set the cell phone operation" and does not allow you to look for wireless debugging. After restarting, ULTRON-PRO opens (it will re-prepare the file) and then plugs in the same command.
+- When a cell phone has a useful "wire debugging" and it is paired once (4, 5 step), when it is restarted, ULTRON-PRO can connect itself back to it without having to reconnect the computer. No cell phone can only run the command once it has been restarted.
+- When this path is activated, the 4, 5 steps in the wizard will be marked "jumped"; the assistant will not hint to open the wireless debugging when connected.
+- When prompted with `ULTRON-PRO helper did not start` or `is not running`, open ULTRON-PRO once and then run the same command.
+- The assistant can start without a "permissive" or "k1KT" in the 4 step, but without the above-mentioned rebooting: it stops and plugs in the command again.
+- The file used for the start-up is only used once when the assistant does not have a one-time password; the assistant only has a "work" in the file when the assistant is connected.
 
-## 已 root 的手机：用 root 启动
+## Rooted phone: Start with root
 
-手机已经 root（能找到 `su`）时，可以不配对、不用电脑，直接用 root 启动同一个内置助手。ULTRON-PRO 检测到 `su` 才会在 设置 › 高级 中显示 Root 入口：
+The phone's already gone. root"Find it." `su`It's not a match, it's not a computer, it's a direct use. root Starts the same internal assistant.ULTRON-PRO Detected `su` I'm here. Settings › Advanced Show Root Entry:
 
-1. 到 设置 › 高级 › Root，点「用 root 启动手机助手」那一行，明确允许 ULTRON-PRO 使用 root。
-2. 系统弹出 root 授权请求时，允许 ULTRON-PRO。
-3. 「手机操作」显示已就绪即可。授权后 Root 启动没有开关，会自动优先使用。
+1. To set the advanced › Root, click "Start mobile phone assistant with root", which explicitly allows ULTRON-PRO to use root.
+2. Allows ULTRON-PRO to pop up a root authorization request.
+3. The cell phone operation is ready. After authorization, Root is activated without switch and automatically preferential.
 
-要知道的几点：
+What do you need to know?
 
-- **重启后会自己恢复。** 手机重启、助手停了，ULTRON-PRO 会自己再用 root 把它启动，不用配对、不用电脑。
-- **助手的权限不变。** 用 root 启动的助手仍以和无线调试、电脑启动时相同的受限身份运行，ULTRON-PRO 能做的事和其他两种办法一样。
-- **不会在打开 App 时突然请求授权。** 首次需要你亲手确认；拒绝或没人回应时，ULTRON-PRO 不会反复弹框，Root 设置里会说明，点那一行再问一次。
-- **授权被撤销或 root 不可用时回退。** 已配对无线调试或曾用 USB 启动时，仍按原来的方式启动和恢复；否则 Root 设置会说明需要重新授权或换一种启动方式。
-- 有的 root 管理器默认不让普通 App 看到 `su`：看不到这个入口时，先在 root 管理器里允许 ULTRON-PRO。
-- **Root 命令（可选，默认关闭）**：同一页面里还有「允许 ULTRON-PRO 执行 root 命令」。打开并确认风险后，你要它做的事确实需要 root 时（比如读其他 App 的数据、整理系统文件），ULTRON-PRO 可以用 root 跑命令。Root 命令能修改或删除手机上的任何东西。打开这一项就算你授权了：ULTRON-PRO 跑 root 命令时不再逐条问你；只有定时任务这类你不在场的任务，不会跑会修改或删除东西的 root 命令，只读的命令（列目录、看文件、查数据库）照常跑。不需要就别打开。
+- **It will recover by itself after restarting. ** After the phone is restarted and the assistant is stopped, ULTRON-PRO will start it by itself using root without pairing or computer.
+- The rights of the ** assistant remain unchanged. ** starts with an assistant who still runs in the same restricted capacity as the wireless debugging, computer startup, and ULTRON-PRO can do the same thing as the other two.
+- **No sudden request for authorization when opening the app. ** The first time you need to confirm by yourself; when you refuse or no one responds, ULTRON-PRO will not pop up the box repeatedly. The Root settings will explain, click on that line and ask again.
+- ** Fallback when authorization is revoked or root is unavailable. ** When paired for wireless debugging or USB booting, still start and restore in the original way; otherwise the Root settings will indicate that re-authorization or a different boot method is required.
+- Some root managers do not allow ordinary apps to see `su` by default: if you cannot see this entry, first allow ULTRON-PRO in the root manager.
+- **Root Command (optional, default close)**: Also allowed on the same page ULTRON-PRO Implementation root Command. When you open up and confirm the risk, you really need it to do something. root - When? App The data, the system, the data, the system, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, the data, and the data, and the data.ULTRON-PRO Yes, it is. root Run the command.Root The command can modify or delete anything on the phone. Open this item, even if you authorize:ULTRON-PRO Run! root You are not asked to do this on an article-by-article basis; only a time job like this one that you are not present will not be able to modify or delete anything. root command, read-only command (list, file, database check). Do not open if you do not need to.
 
-## 已装 Shizuku 的手机：用 Shizuku 启动
+## Phones with Shizuku installed: Launch with Shizuku
 
-手机上已经装好并运行着 Shizuku 时，可以用它启动同一个内置助手，不用配对、不用电脑。在 设置 › 手机操作 的「连接方式」里：
+When the phone is loaded and running, the same embedded assistant can be activated with it, without matching or computer. In the "connection" method for setting up the ›phone operation:
 
-1. 点「Shizuku」一行，在 Shizuku 的弹框里允许 ULTRON-PRO，显示「运行中 · 已授权」就好了。还没运行时点它会打开 Shizuku，还没装时点它会打开安装和启动教程。
-2. 不用再选启动方式：Shizuku 就绪时 ULTRON-PRO 自动优先用它，用不了才退回无线调试。
+1. Point "Shizuku" line, allowing ULTRON-PRO to be shown in the box of Shizuku, showing "Run-in-Operational " . It opens Shizuku before running time, it opens installation and starts the tutorial without time.
+2. No more startup: Shizuku automatically gives priority to it when it's ready, and it's not necessary to return the wireless debugging.
 
-要知道的几点：
+What do you need to know?
 
-- 用 Shizuku 启动后，Wi-Fi 或移动数据下都能用，不需要无线调试。
-- **ULTRON-PRO 不会自己启动 Shizuku。** 手机重启后请先打开 Shizuku 把它启动，ULTRON-PRO 会自己重新连上。如果你的手机启动 Shizuku 只能用无线调试，只在启动 Shizuku 时开一下无线调试就行。
-- 提示「未安装 Shizuku」「Shizuku 未运行」「需要 Shizuku 授权」时，按提示处理；Shizuku 用不了时 ULTRON-PRO 自己改走无线调试。
+- After starting with Shizuku, it can be used under Wi-Fi or mobile data, and no wireless debugging is required.
+- **ULTRON-PRO will not activate Shizuku on its own. ** After restarting the phone, please open Shizuku to start it, and ULTRON-PRO will reconnect by itself. If your mobile phone can only use wireless debugging when starting Shizuku, just turn on wireless debugging when starting Shizuku.
+- Tot-tip "Shizuku" "Shizuku is not running" "needs a Shizuku authorization" when it is not installed; tot-k4KT is debugged by ULTRON-PRO itself when it is not used.
 
 ---
 
-## 设置好以后
+## After setting up
 
-- **USB 调试请一直开着**。关掉后手机操作会停下。
-- **无线调试可能会被系统关掉**：安卓在断开 Wi-Fi、换 Wi-Fi、重启手机后会把它关掉。这很正常，ULTRON-PRO 平时用不着它，只有重新启动内置助手（比如重启手机、ULTRON-PRO 更新之后）时才要它开着。ULTRON-PRO 会在连着 Wi-Fi 时自己把它重新打开，不用再输配对码。
-- **第一次到一个新的 Wi-Fi**：系统还没允许在这个网络上无线调试，ULTRON-PRO 打不开它。这时请亲手打开一次「无线调试」，在弹框里**勾选「始终允许使用此网络」**再点「允许」。以后在这个 Wi-Fi 上就不用管了。
-- **想重来一遍**：设置 › 手机操作，在「连接方式」里点「无线调试」重新配对。
-- **不想用了**：到系统的 无线调试 › 已配对的设备 里把 ULTRON-PRO 删掉。
+- **Please keep USB debugging on**. Mobile phone operation will stop after turning it off.
+- **Wireless debugging may be turned off by the system**: Android will turn it off after disconnecting Wi-Fi, changing Wi-Fi, and restarting the phone. This is normal. ULTRON-PRO does not need it at ordinary times. It only needs to be turned on when restarting the built-in assistant (such as restarting the phone or after updating ULTRON-PRO). ULTRON-PRO will turn Wi-Fi back on itself when connected to it, without having to enter a pairing code.
+- ** first arrived at a new Wi-Fi**: The system has not been allowed to debug the network, and ULTRON-PRO cannot open it. Please open this "wireless debug" hand-in-hand, and tick "this network is always allowed" for ** in the box. Then you will not have to mind this Wi-Fi.
+- ** wants to reset **: Set up a phone operation, rematch the "wire debug" in the "connection mode".
+- ** does not want to use **: Go to the system Wireless debugging Zerocing device to delete ULTRON-PRO from the paired device.
 
-## 遇到问题
+## encountered a problem
 
-| 现象 | 怎么办 |
+| phenomena | What do we do? |
 |---|---|
-| 找不到「开发者选项」 | 先做第 1 步（在「关于手机」里连点「版本号」7 次）。打开后，安卓原版在 设置 › 系统 › 开发者选项；别的手机可能在「更多设置」等地方，在设置里搜「开发者选项」。 |
-| 找不到「版本号」 | 在「关于手机」里往下滑；有的手机在「软件信息」「版本信息」里面。或者在设置里搜「版本号」。 |
-| 无线调试的开关打开后自己关掉 | 确认连着 Wi-Fi；打开时弹出的询问框要点「允许」，并勾选「始终允许使用此网络」。换了 Wi-Fi 后要在新网络上再允许一次。 |
-| 没看到 ULTRON-PRO 的配对通知 | 先确认允许了 ULTRON-PRO 发通知、「配对」通知没被关掉（向导会提示并给按钮）；从屏幕顶部往下拉通知栏找；还是没有，用向导里的「手动输入配对码」配合分屏。 |
-| 配对通知只在通知栏里、不在屏幕顶部弹出 | 「配对」通知被调成了不弹出。点向导里的「去打开」，在系统设置里打开「在屏幕上弹出」；不打开也能下拉通知栏去填。 |
-| 提示「配对码不对或已过期」 | 每次打开配对窗口码都会换。回到「无线调试」，重新点「使用配对码配对设备」，填新的 6 位数字。 |
-| 提示「配对窗口关掉了」 | 填码时配对窗口要一直开着：不要切 App、不要按返回、不要锁屏。重新打开配对窗口再填。 |
-| 配对成功了，但「自动连接」失败 | 确认「无线调试」还开着、手机连着 Wi-Fi，然后点「重试」。还不行就点「重新配对」。向导指出了可能有问题的一步时，点「回到「…」」回去重做。 |
-| 一直停在「自动连接」/ 找不到无线调试的端口 | 关掉再打开「无线调试」后点「重试」；换用手机热点或家里的 Wi-Fi（有的路由器拦着设备互相发现）；或者在「填无线调试的端口」里填「无线调试」页面上「IP 地址和端口」冒号后面的数字，点「连接」。 |
-| 开关明明打开了，向导还停在那一步 | 有的手机读不准开关，点「已打开，下一步」继续；最后以配对、连接成功为准。 |
-| 提示「这个 Wi-Fi 还没允许无线调试」 | 亲手打开一次「无线调试」，弹框里勾选「始终允许使用此网络」再点「允许」。 |
-| 提示「没有连上 Wi-Fi」 | 连上任意一个 Wi-Fi（不用能上网），ULTRON-PRO 会自己恢复。 |
-| 提示「配对失效了」 | 重新配对一次。在开发者选项里打开「停用 adb 授权超时功能」，以后就不会再失效。 |
-| 提示「手机助手已停止」 | 助手是用 USB 启动命令启动的，手机重启后不会自己回来。先打开一次 ULTRON-PRO，再插线运行一次[启动命令](#另一种办法用电脑启动usb-数据线)（「设置手机操作」里可以复制），手机弹「允许 USB 调试吗？」时勾上「始终允许」再点「允许」。手机有能用的「无线调试」时，也可以配对一次，以后重启会自动恢复。 |
-| 提示「root 授权被拒绝了」或「root 没有回应」 | 到 设置 › 高级 › Root，点「用 root 启动手机助手」那一行再请求一次，在系统弹出的授权请求里允许 ULTRON-PRO。Root 启动不可用时，已配对的无线调试仍会继续使用。 |
-| 提示「root 不可用了」 | 手机上找不到 `su` 了。改用无线调试配对或电脑启动；已经配对时 ULTRON-PRO 会自己回退到无线调试。 |
-| 无障碍里 ULTRON-PRO 的开关是灰的 / 提示「受限制的设置」 | 推荐的做法：跳过这一步，配对后 ULTRON-PRO 会自己打开。要手动打开的话：先试着打开一次被拦下，再去 设置 › 应用 › ULTRON-PRO，右上角 ⋮ › 允许受限制的设置，然后回无障碍设置打开 ULTRON-PRO。 |
-| 配对后无障碍还是没打开 | 等几秒，ULTRON-PRO 会自己打开；还不行就按上一行手动打开。 |
-| 打开无障碍时提示「应用遮挡了权限请求」 | 先关掉其他 App 的悬浮窗或气泡（聊天气泡、悬浮球等），再回无障碍设置打开 ULTRON-PRO。 |
-| 卡住了，上面都对不上 | 点向导底部的「复制诊断信息」（失败时出错的那一步里也有；也可以在 关于 ULTRON-PRO › 反馈问题 里找到），看一眼内容再点「复制」或「分享」，发给作者（微信或 GitHub 问题）。里面有版本、机型、每一步的状态和最近一次出错的原因，不包含 API Key、聊天内容和屏幕内容。 |
+| No Developer Options found | First. 1 Step (Call a version number in "About Cell Phone"7 It's open. And the Andreau version is on Settings › System › Developer options; other mobile phones may be searched for Developer Options in settings such as "More Settings " . |
+| No version number found | The mobile phone is down in the "Telephones"; some are in the "Software Info" "Revisions" or search the "Release Number" in the settings. |
+| Turn off the wireless debugging switch | Confirms that the question box points that appear when opening are "permissible" and ticks "always allowed to use the network". Switching to Wi-Fi allows for a new network once more. |
+| No ULTRON-PRO matching notice | Confirm that ULTRON-PRO notifications are allowed, and that matching notifications are not closed (the wizard will alert and give the buttons); search the bottom-down notice bar from the top of the screen; or do not match the partition with the manual input pairing code in the wizard. |
+| Matching notifications only appear in the notice bar and not on top of the screen | The " pairing" notification was turned into a non-eject. The "go open" in the point wizard, which opened " pops up on screen" in the system settings, and the notification bar was also drawn down without opening it. |
+| Caution "Naptation or Expiry" | The window code is changed every time you open the pair. Back to "wire debug" and re-introduce "use a pairing device" to fill in the new 6 bits. |
+| The hint is, "The twinning window is off." | Filling in the code will keep the matching window open: do not cut App, do not press back, do not lock the screen. Reopen the matching window and fill it in. |
+| Matching worked, but automatic connection failed | Make sure that the "wire debugging" is still on, connected to the Wi-Fi, and then click "tick again." Not yet. When the wizard points out a possible step, the "go back" is done. |
+| Could not find wireless debugging port at "Autolink" / | Turning off and opening the "wire debugging" after point "try"; using mobile phone hot spots or a home-based Wi-Fi (some routers stop the device from discovering each other); or filling out the numbers behind the "wire debugging" page, "IP address and port" colon, point "connection". |
+| The switch was open and the guide was still on the way | Some mobile phones are not allowed to read the switch, and the dot "opened, next step" continues; ultimately, the match is made and the connection is successful. |
+| Point to "This Wi-Fi is not allowed to debug the wireless." | The video shows the "wire debugging" that was launched with the help of the user, and the box was ticked to "always allow the network" and then "permitted" it. |
+| "Not connected to Wi-Fi" | Link any Wi-Fi, ULTRON-PRO will recover itself. |
+| The hint "the match is broken." | Rematch. Open the "disable adb authorized timeout" in the developer's option, and it will not expire again. |
+| "The mobile phone assistant has stopped" | The assistant is for the job. USB The start-up order is activated, and the phone will not come back. Open it once. ULTRON-PROLet's go again.[Start Command](#Another way to start with a computer.usb-Data Line)"Set Cellular Operation" ("Set Cell Operation" ) USB Debug? You can always say "always" and "allow" again. You can match a cell phone with a "wire debug" that works, and restarts will automatically resume. |
+| The hint is "root denied" or "root failed to respond." | Go to Setup Advanced › Root, dot "Start mobile phone assistant with root" and request again to allow ULTRON-PRO in the system's popup authorization request. When Root is not available, the paired wireless debugging will continue. |
+| "root is not available." | `su` was not found on your phone. The radio debugging match or computer started; when already paired, ULTRON-PRO will retreat to wireless debugging itself. |
+| The access switch for ULTRON-PRO is a grey / hint "limited settings" | Recommended practice: Skip this step and then ULTRON-PRO opens it itself. If you want to open it manually, try to open it once and then go set the application application of ›ULTRON-PRO, the upper right corner ⋮ allows restricted settings, and then turn back on the accessibility settings. |
+| The barrier hasn't been opened since the match | Wait a few seconds, ULTRON-PRO will open it; if not, just press the first line. |
+| When opening access, hint "Application blocks permission requests" | Turns off other App suspension windows or bubbles (chat bubbles, suspended balloons, etc.) and then back to the accessibility settings to open ULTRON-PRO. |
+| It's stuck. It's not even up there | The "replicate diagnostic information" at the bottom of the point wizard (also in the case of a mistake when it failed; also found in the question about ULTRON-PRO › feedback), takes a look at the content and then "replicate" or "share" to the author (micro- or GitHub questions). It contains a version, machine type, state of each step and the reason for the latest error, and does not contain API Key, chat content and screen content. |
 
-## 设置好了却不好用：跑一次兼容性自检
+## It’s set up but not easy to use: run a compatibility self-check
 
-配对、连接都成功了，任务却打不开 App、点不动、过一会儿就卡住？打开 设置 › 手机操作 › **兼容性自检**，点「开始自检」。大约 1 分钟，ULTRON-PRO 在自己的虚拟屏上打开它自己的测试页和系统设置（只看不点），试一遍读屏、点按、打字、滚动和返回，再查内置浏览器和沙箱；不会操作你的其他 App，不改设置，不联网。检查时请停留在这一页。
+The matchmaking and connection were successful, but the task was not open, no moves, no stops in a while? Open Set › cell phone operation › KK1KT compatibility self-checking **, no "start self-checking" at point. About KK3KT minutes, ULTRON-PRO opens its own test pages and system settings (not even on a single point) on its virtual screen, tries to read the screen, click, type, scroll and return, then search the inner browser and sandbox; do not operate your other App, without changing settings, or networking. Please stop at this page for the check.
 
-每一项都会写明通过、部分可用、未通过还是跳过，没通过的给出原因和下一步。跑完后点「去 GitHub 反馈」：报告会复制好，并打开「机型兼容性反馈」的新问题页，把报告粘贴到「自检报告」一栏再提交。报告里只有机型、系统版本和每一项的结果，不含账号、App 列表和你的内容，发出前可以先看一遍。
+Each of these will indicate the pass, partial availability, non- pass or skip, and give reasons and the next step. After running, the "go to GitHub feedback" will be copied and the report will be opened on the new "Mechanical Compatibility feedback" page, which will be submitted in the "self-check report" column. Only the machine, the system version and the results of each report, without account numbers, App lists and your contents, can be read before sending them.

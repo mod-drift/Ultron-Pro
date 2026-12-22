@@ -1,6 +1,6 @@
 # Developer docs
 
-[简体中文](README.md) | English
+[CREDIT Chinese](README.md) | English
 
 For people who want to read or change the code, or add knowledge. User docs are [one level up](../README.en.md).
 
@@ -21,7 +21,7 @@ Apart from the knowledge format, the developer docs are in Chinese for now.
 
 | Doc | What it covers |
 | --- | --- |
-| [knowledge-format.en.md](knowledge-format.en.md) ([简体中文](knowledge-format.md)) | Format of built-in app knowledge (`APP.md`), website knowledge (`SITE.md`) and skills (`SKILL.md`) |
+| [knowledge-format.en.md](knowledge-format.en.md) ([CREDIT Chinese](knowledge-format.md)) | Format of built-in app knowledge (`APP.md`), website knowledge (`SITE.md`) and skills (`SKILL.md`) |
 | [skill-scripts.md](skill-scripts.md) | Where scripts that come with knowledge and skills go, and how they run in the sandbox |
 
 ## Topic notes
@@ -36,7 +36,7 @@ Apart from the knowledge format, the developer docs are in Chinese for now.
 | [account-signin.md](account-signin.md) | Design of signing in to model providers with an account (no key), and what is deliberately left out |
 | [chatgpt-signin-check.md](chatgpt-signin-check.md) | Walking through "Sign in with ChatGPT" on a computer with the app's own code, before trying it on a phone |
 | [remote-mcp.md](remote-mcp.md) | Self-hosted remote CLI / MCP: deployment, phone authentication and disconnect semantics; [English deployment guide](../../companions/relay/README.md) |
-| [teach-mika.md](teach-mika.md) | How a demonstration becomes a skill draft waiting for review |
+| [teach-ultronpro.md](teach-ultronpro.md) | How a demonstration becomes a skill draft waiting for review |
 | [anywhere.md](anywhere.md) | Phone-side endpoints for the read-only web console: contract for conversations and running tasks, safety boundaries, known limits and checks; gateway side: [CONSOLE.md](../../companions/relay/CONSOLE.md) |
 | [assistant.md](assistant.md) | Default digital assistant: invoking with a long press of the power button, the screen the system hands over, and how it shares sending and speech recognition with the capsule |
 | [capsule-controls.md](capsule-controls.md) | Floating capsule: edge half-circle, Quick Settings tile, auto-hide in full screen, arc launcher and resizing the chat's mini screen |

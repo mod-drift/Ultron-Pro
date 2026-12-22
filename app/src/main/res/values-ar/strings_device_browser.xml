@@ -1,19 +1,19 @@
 <resources>
-    <string name="device_browser_title">ملفات الجهاز</string>
-    <string name="device_browser_roots">المجلدات المصرح بها</string>
-    <string name="device_browser_retry">تعذر تحميل الملفات</string>
-    <string name="device_browser_empty">هذا المجلد فارغ</string>
-    <string name="device_browser_more">تحميل المزيد</string>
-    <string name="device_browser_add">إضافة المحدد (%1$d)</string>
-    <string name="device_browser_cancel">إلغاء</string>
-    <string name="device_browser_history">واردات هذه المحادثة</string>
-    <string name="device_browser_show_files">تصفح الملفات</string>
-    <string name="device_browser_history_hint">قد تكون النسخ في السجل قد حذفت. افتح مكتبة الملفات لعرضها.</string>
-    <string name="device_browser_search">البحث عن الملفات</string>
-    <string name="device_browser_truncated">قد تكون النتائج غير مكتملة. للعثور على الملفات السحابية، ابحث داخل المجلد المعني.</string>
-    <string name="device_browser_manage">إدارة المجلدات</string>
-    <string name="device_browser_no_folders">أضف مجلدًا لاختيار ملفات من جهازك.</string>
-    <string name="device_browser_no_history">لم يتم استيراد ملفات في هذه المحادثة بعد</string>
-    <string name="device_browser_partial">قد لا تظهر بعض العناصر.</string>
-    <string name="device_browser_download">الملفات الموجودة مباشرة في المجلد فقط</string>
+    <string name="device_browser_title">Cellular file</string>
+    <string name="device_browser_roots">Authorized Folders</string>
+    <string name="device_browser_retry">Could not read file</string>
+    <string name="device_browser_empty">This folder is empty</string>
+    <string name="device_browser_more">Load More</string>
+    <string name="device_browser_add">Add Selected File (%1$d)</string>
+    <string name="device_browser_cancel">Cancel</string>
+    <string name="device_browser_history">Import records for this dialogue</string>
+    <string name="device_browser_show_files">Browse files</string>
+    <string name="device_browser_history_hint">View the imported file in the file library. After deleting the file, the record will be kept.</string>
+    <string name="device_browser_search">Search for Files</string>
+    <string name="device_browser_truncated">The result may not be complete. When searching for a web file, go to the corresponding folder.</string>
+    <string name="device_browser_manage">Manage Folders</string>
+    <string name="device_browser_no_folders">Add a folder to the list of files on your mobile phone.</string>
+    <string name="device_browser_no_history">This conversation hasn't been imported yet</string>
+    <string name="device_browser_partial">Some documents may not be listed.</string>
+    <string name="device_browser_download">Show only files stored directly here</string>
 </resources>

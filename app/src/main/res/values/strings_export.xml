@@ -34,7 +34,7 @@
     <string name="export_filename_fallback">ULTRON-PRO conversation</string>
 
     <string name="export_label_user">User</string>
-    <string name="export_label_mika">ULTRON-PRO</string>
+    <string name="export_label_ultronpro">ULTRON-PRO</string>
     <string name="export_label_steer">Message during the task</string>
     <string name="export_label_answer">Answer</string>
     <string name="export_label_tool_steps">Tool steps</string>

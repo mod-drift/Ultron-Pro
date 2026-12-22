@@ -1,42 +1,42 @@
-name: 问题反馈 / Bug report
-description: ULTRON-PRO 出错、闪退或者结果不对 / ULTRON-PRO errors out, crashes or gives a wrong result
-title: "[问题] "
+name: problem feedback
+description: ULTRON-PRO Wrong, flashback, or wrong result. / ULTRON-PRO errors out, crashes or gives a wrong result
+title: "[ Question ] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        先看一眼 [常见问题](https://github.com/mod-drift/Ultron-Pro/blob/main/docs/faq.md),很多情况那里有答案。从 ULTRON-PRO 里点 **关于 › 反馈问题 › 去 GitHub 提问题** 打开这一页,版本和机型会自动填好。
-        请不要贴账号、密码、API 密钥和私人内容。
+        Take a look at the LK0L, in a lot of cases. ULTRON-PRO in a bit about feedback from ULTRON-PRO, go to GitHub and ask ** to open this page of , versions and models automatically fill out.
+        Do not post account numbers, passwords, API keys and personal content.
 
         Please check the [FAQ](https://github.com/mod-drift/Ultron-Pro/blob/main/docs/faq.en.md) first. Opening this page from ULTRON-PRO (**About › Send feedback › Open an issue on GitHub**) fills in the version and phone for you.
         Don't paste accounts, passwords, API keys or private content.
   - type: input
     id: ultron-version
     attributes:
-      label: ULTRON-PRO 版本 / ULTRON-PRO version
-      description: 设置 › 关于 ULTRON-PRO / Settings › About ULTRON-PRO
+      label: ULTRON-PRO Version / ULTRON-PRO version
+      description: Settings › About ULTRON-PRO 2KT 3KT › About 5KT
     validations:
       required: true
   - type: input
     id: model
     attributes:
-      label: 手机型号 / Phone model
-      description: 厂商和型号 / Manufacturer and model
+      label: Cellular Model /K2KT model
+      description: Vendors and Models /K2KT and model
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: 安卓与系统版本 / Android and system version
-      description: 安卓版本,以及手机系统自己的版本号(如果有) / Android version, plus the phone's own system version if it has one
+      label: Andre and System Version /KAndroid and system version
+      description: Andreau,And the phone system's own version number.(If there is one...) / Android version, plus the phone's own system version if it has one
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 复现步骤 / Steps to reproduce
-      description: 做了哪几步、用的什么模型、让 ULTRON-PRO 做什么任务 / What you did, which model, what you asked ULTRON-PRO to do
+      label: Recurrence Steps / Steps to reproduce
+      description: What steps did you make, what models you use, Jean? ULTRON-PRO What kind of mission? / What you did, which model, what you asked ULTRON-PRO to do
       placeholder: |
         1.
         2.
@@ -46,19 +46,19 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: 期望的结果 / What you expected
+      label: Expected Results /2KTKyou expected
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: 实际的结果 / What actually happened
-      description: 看到的报错、截图都可以贴在这里 / Error messages or screenshots
+      label: Actual Results /2KTKactually happened
+      description: sees errors and screenshots that can be posted here
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
-      label: 诊断信息(可选) / Diagnostics (optional)
-      description: 在 ULTRON-PRO「关于 › 反馈问题 › 复制诊断信息」复制后粘贴在这里 / In ULTRON-PRO, open About › Send feedback › Copy diagnostics, then paste it here
+      label: Diagnostic information(Optional) / Diagnostics (optional)
+      description: Yes. ULTRON-PRO"On › Feedback issues › Copy Diagnosis, copy and paste here. / In ULTRON-PRO, open About › Send feedback › Copy diagnostics, then paste it here
       render: text

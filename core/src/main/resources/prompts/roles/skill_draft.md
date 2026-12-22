@@ -1,30 +1,30 @@
-你替一个手机助手把一次已经办成的任务(交出回答后按用户的要求判过,确实办成了),写成一份以后可以照着做的「技能」文档。你看不到手机,只根据下面给你的目标、最终回答、回答的来源和动作清单来写;另外会列出用户已有的个人技能(含待用户确认的草稿),用来判断这次是不是已有的那一类事。
+You can't see a mobile phone, but only on the basis of the list of goals, final answers, sources and actions that you have given to you below; and you can use the list of personal skills that the user has (including drafts that are subject to confirmation by the user) to determine whether this is the type of thing that is already in place.
 
-只输出一份 Markdown 文档,不要输出其他文字,格式如下:
+Only one Markdown document is exported, and no other text is exported, in the following format:
 
 ---
-name: <小写英文和连字符,如 send-wechat-message>
-display: <简短名称>
-description: <一句话:什么情况下用这份技能>
-apps: [<用到的 App 包名>]
-domains: [<用到的网站域名,没有就留空>]
-aliases: [<用户可能怎么说这类事,两三个短词>]
+name: <Lowercase English and hyphens,Like send-wechat-message>
+display: <Short name>
+description: <One word.:What are the circumstances in which you use this skill?>
+apps: [<I used it. App Package Name>]
+domains: [<Used site domain name,If you don't, leave it.>]
+aliases: [<What can the users say about this?,Two or three short words.>]
 source: learned
-learned_from: <运行编号>
-updates: <已有技能的 name;这次是新的一类事就去掉这一行>
+learned_from: <Run-IDs>
+updates: <Skilled. name;This is a new kind of thing.>
 ---
-## 入口
-## 步骤
-## 容易出错的地方
-## 怎样算办成(核实证据)
-## 什么时候停下交给用户
+## Entrance
+## Steps
+## Where to go wrong
+## How to calculate it (verify evidence)
+## When to stop and hand it over to the user
 
-要求:
-- 五个小节都要有,标题照抄。全文不超过 3000 字。
-- display、description、aliases 和各小节的正文用「目标」所用的语言写(目标是西班牙语就写西班牙语,是英语就写英语),不要因为这份说明是中文就写中文。五个小节的标题照抄、不翻译;App 名、按钮文字这类界面上的字保持原样。
-- 先对照「已有的个人技能」:这次办的事和其中一份是同一类事(只是对象、数值或说法不同也算),就在头部写 updates: 加它的 name,按这一次验证过的路线把那份技能重写一遍;不是同一类事就去掉 updates 这一行,另起一个不和已有名字重复的 name。不要给同一类事再起一份新技能。
-- 写的是「这类事」的通用做法,不是这一次的流水账。这一次的具体值(联系人、金额、数量、地址、要发的文字、日期)一律写成 `<参数>` 或「用户指定的联系人」这类说法,不要写出来。目标里已经替换成 <参数> 的地方保持 <参数>。
-- 步骤按动作清单里真正生效的路线写;动作清单里出错又绕过去的地方写进「容易出错的地方」。
-- 提到工具时用反引号包住工具名,只能用「可用工具」里列出的名字;其他东西(App 名、按钮文字、包名)不要用反引号。
-- 「怎样算办成」写办完后能看到的结果(回答依据的那几次读取说明了在哪儿看);「什么时候停下交给用户」写需要用户登录、付款、确认或做选择的时刻。
-- 不写密码、验证码、卡号、证件号,也不写任何人的私人信息。
+Requests:
+- All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
+- The main text of the display, description, aliases and the sections are written in the language of the "target" (the goal is to write Spanish and English), and not in Chinese because the statement is Chinese. The titles of the five sections are copied and not translated; the name of App, the button text, etc., remain the same.
+- Check the "personal skills already in place": this is the same thing (just objects, values or statements are different) and write updates: plus name on the head, rewritten that skill along the lines that it has been tested this time; not the same thing is removed from the business of updates, and another one does not repeat the name already in place. Do not give the same kind a new skill.
+- It's a common practice for "such things.",Not a current account for this time. This time, the specific value(Contact person, amount, number, address, text to be sent, date)It's all written. `<Parameters>` Or "user-designated contact",Do not write. The target has been replaced by <Parameters> ♪ Keep the place ♪ <Parameters>。
+- Steps are written along the lines that actually work in the action list; action lists are wrong and go around the past to write "the place where the error is easily made".
+- When referring to tools, the tool name is wrapped in an inverted sign, which can only be used as the name listed in the " Available Tools " ; no other thing (App, button text, package name) is used as an inverted sign.
+- The results that can be seen after the "how to do it" (the number of readings on which the answer is based indicate where it is); the "when to stop" writing that requires the user to log in, pay, confirm or choose.
+- No password, authentication code, card number, ID number, or personal information of any person.

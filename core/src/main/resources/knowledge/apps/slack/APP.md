@@ -2,31 +2,31 @@
 name: slack
 display: Slack
 packages: ["com.Slack"]
-aliases: ["Slack", "slack"]
+aliases: ["slack", "Slack"]
 open: Slack
-description: 工作区沟通与协作:工作区、频道、私信与线程回复
+description: Workspace communication and collaboration:
 ---
-## 是什么
-Slack 是企业与团队工作区沟通协作 App,包名 `com.Slack`。内容按工作区(Workspace)隔离,内部按公共/私密频道、私信(DM)和话题线程(Thread)组织。
+## What is it?
+Slack It's business and team area communication. App,Package Name `com.Slack`(Workspace)Segregation,Internal by public/(DM)And the subject thread(Thread)
 
-## 界面
-底部导航通常为四个标签:「主页 (Home)」「私信 (DMs)」「动态/提及 (Activity)」「你 (You)」(部分版本包含 Catch Up 待办)。
-- **主页与频道抽屉**:顶部左侧是当前工作区头像与名称(点击或左滑可唤出工作区切换面板与设置);中间或右侧为搜索栏或放大镜;下方分类陈列:未读消息、话题讨论(Threads)、公共频道(前缀 `#`)、私密频道(前缀小锁 🔒)、外部共享频道与画布(Canvases)。
-- **频道聊天页**:顶部显示频道名称、成员数、搜索与耳机图标(Huddle 随选随聊);中间为消息时间线;底部为消息输入框,支持快捷输入、`@` 成员、表情反应与附加文件「+」。
-- **线程回复页(Thread)**:在频道中点击消息下方的「X 条回复」进入。顶部标有「Thread」及所属频道名,右侧有关注铃铛;底部输入框带有「同时发送到 #频道」复选框。
+## Interface
+The bottom navigation is usually four labels.: (Home) (DMs)/Reference (Activity) (You)(Part version contains Catch Up To-do)
+- **Home page and channel drawer**:Top left is the current working area header and name(Click or slide left to call out the workspace toggle panels and settings);Searchbar or magnifying glass on the center or right;Below Classes Show:(Threads)(Prefix `#`)(Prefix lock 🔒)(Canvases)
+- **Channel Chat Page**:(Huddle I'll talk to you on my own.);Message timeline in the middle;Bottom input box for messages,`@` +
+- **Thread Reply Page(Thread)**:X Thread,There's a bell on the right.; #
 
-## 功能
-- **确认当前工作区与频道**:
-  - 用户可能同时加入多个企业或社群工作区。打开 App 时务必先核对左上角工作区头像与当前频道标题。若目标频道在另一工作区,点击左上角头像呼出侧边栏切换目标工作区。
-- **线程回复(Thread)**:
-  - 团队沟通强调在话题线程内回复。长按消息或点击消息卡片下方的回复计数进入 Thread。在输入框键入内容并发送;如无必要,**切勿勾选「同时发送到 #频道 (Also send to #channel)」**,避免在公共频道刷屏。
-- **发送消息与富文本**:
-  - 输入框支持粗体、斜体、删除线、代码块及项目列表格式。通过 `@` 提及特定成员或 `@here`/`@channel` 提示全员。
-- **搜索定位历史**:
-  - 点击全局搜索支持利用语法筛选:`in:#频道名` 限制频道、`from:@成员` 指定发言人、`has:link` 查找链接。
+## Functions
+- **Confirm current working area and channel**:
+-  App ,
+- **Thread Response(Thread)**:
+- Team communication emphasizes reply within the subject line. Long messages or click messages below the message card Thread. Type content in the input box and send;If not necessary,**Do not tick "Send to simultaneously" #Channel (Also send to #channel)**,Avoid screen-brushing on public channels.
+- **Send Messages and Rich Text**:
+-  `@` Mention of a particular member or member `@here`/`@channel`
+- **Search for location history**:
+- Click on global search support to use grammar filters:`in:#Channel Name` Restrict channels,`from:@Members` Designation of spokespersons,`has:link` Finds a link.
 
-## 已知现象
-- **状态残留与深入线程**:退出重开经常直接停留在某个深层 Thread 或私信聊天中,导致看不到主页频道列表。需点击左上角「←」逐步返回上级。
-- **误触随选随聊 (Huddle)**:频道右上角的耳机开关属于即时语音房间,点击会立即启动麦克风并广播进入提示音,切勿随意开启。
-- **权限与归档限制**:被管理员归档(Archived)的频道底部会显示「该频道已被归档,处于只读状态」,无法输入任何新内容。
-- **双重身份验证与 SSO 拦截**:首次使用或令牌过期时可能唤起浏览器或身份验证器进行 SSO 登录认证。
+## Known phenomena
+- **Status Residues and In-Species**:Exiting to re-open often stays directly at some depth. Thread Or in private correspondence.,←
+- **♪ I'm just gonna be talking to you ♪ (Huddle)**:The earphone switch on the top right corner of the channel belongs to the voice room.,Click immediately to activate the microphone and broadcast into the tone.,
+- **Permissions and Archive Limits**:Archived by Administrator(Archived),,
+- **Dual Identification and SSO Intercept.**:May call browser or identification on first use or token expiry SSO

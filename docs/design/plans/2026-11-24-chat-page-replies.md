@@ -1,43 +1,43 @@
-# 聊天页回复改版 实现计划
+# Chat page reply revision implementation plan
 
-原型：`docs/design/prototypes/2026-11-24-chat-page-hifi.html`（用户 11-24 认可）。
+Prototype: `docs/design/prototypes/2026-11-24-chat-page-hifi.html` (user 11-24 accredited).
 
-目标：一句话之后的几条回复（前台答应、办完的结果、旧式回答）都画成同一种浅灰块，结果写全；在办的事不再夹卡片进对话，改看输入框上方的进度条；要你处理时对话里一张问题卡；虚拟屏小窗也跟前台派出去的事。
+Target: Several responses after a sentence (compassion, outcome, old-style) are drawn into the same gray piece, with the results written; the work being done is not accompanied by a card into a conversation, but by a progress sheet above the input box; you are asked to have a question card in the conversation; the virtual window is sent to the front desk.
 
-## 用户定下的几条
+## Several items set by users
 
-- 小窗挡住问题卡：保持现状（能拖、能关）。
-- 结果下面不留「查看过程」；从右上角 ⋯ →「这个对话里的事」进。
-- 两件事同时有画面：小窗显示最新动的那件；不止一件在办时小窗上写是哪件，只有一件不写。
-- 右上角 ⋯ 里也放「通话设置」（设置里的入口照留）。
+- The small window blocks the problem card: maintain the status quo (can be dragged and closed).
+- The result is not to leave "see the process" below; it goes from the top right corner to the "what's going on in this conversation."
+- Two things are shown on the screen at the same time: the small window shows the latest one; when more than one thing is being processed, the small window says which thing it is, and only one thing is not written.
+- The top right corner, the Zen, also has a "Cell Settings" (the entrances in the settings are left).
 
-## A 回复的样子（`chat/ui`）
+## A reply looks like (`chat/ui`)
 
-1. 前台回话（`DeskReply`）、汇报行、旧式回答（`StatusCard` 的完成态）都用同一个灰块：`colors.answer` + `MikaShapes.AnswerBubble`，正文完整 Markdown；短的贴字宽，长的铺满。
-2. 去掉回答头上的「ULTRON-PRO · 用时 · Token」（`TurnMeta`）和尾部那排按钮（`ReplyActions`）；长按菜单照旧（复制、引用、选择文字、分支）。
-3. 同一句话下面的几条回复间距 8；相邻两轮隔了 5 分钟以上时，中间一行时间（今天「14:02」，更早「昨天 21:30」/日期）。
+1. Front desk replies (`DeskReply`), reporting lines, old answers (`StatusCard` completed) are all provided with the same grey block: `colors.answer` + `UltronProShapes.AnswerBubble`, text complete Markdown; short typed width, long sheeted.
+2. Remove the "ULTRON-PRO" (`TurnMeta`) and the "`ReplyActions`" button from the answer head; long-term, same-sex (copying, quoting, selecting text, branching).
+3. The following responses to the same sentence are at 8; the middle line of time (Today, "14:02", and earlier, "21:30" / date yesterday) when two rounds were separated by 5 minutes or more.
 
-## B 结果写全、前台少转述
+## B Write the results in full and avoid paraphrasing at the front desk
 
-1. `DeskEvent.Succeeded.answer` 不再截断；给前台模型看的那份才截（`DESK_RESULT_MAX_CHARS`）。
-2. 聊天页开着时，办好了的结果不经前台模型，原文写成一行汇报（`desk_report`）。没办成仍由前台说（原因 + 下一步）。要你处理不另说一句，对话里出问题卡。
-3. 页面不在时的兜底（`DeskNotifier`）：开始、进度、要你处理都不再往对话里写行；办好了写原文，没办成写一句原因；通知照旧。
-4. `front_desk.md`：打字聊天时不再限死「一两句」——能直接答的问题答完整；语音的简短由 `SPOKEN_STYLE` 管。
+1. `DeskEvent.Succeeded.answer` is not cut off; the one that is shown to the front desk model (`DESK_RESULT_MAX_CHARS`).
+2. When the chat pages are open, the results are done without a front-office model, and are written in the original line (`desk_report`). The failure is still being done by the front-office (cause + next). If you do not say another word, the conversation is a problem card.
+3. The bottom of the page when it is not available (`DeskNotifier`): no more writing in the conversation, no more progress, no more processing; written in the original language, no reason for writing; and the notification as it is.
+4. `front_desk.md`: The word "one or two" is no longer limited to typing chats: answers to questions that can be answered directly are complete; short voice is run by `SPOKEN_STYLE`.
 
-## C 进度条和问题卡
+## C Progress bar and question card
 
-1. `DeskTaskView` 加：`goal`（交给后台的原话）、`startedAt`、`steps`（每一步一句 + 时刻，最多 `DESK_STEPS_MAX` 条）、`need`（在问什么、选项、要你做哪类事）、`updatedAt`。时钟由 `FrontDesk` 注入。`recent` 留给通话页。
-2. `DeskTray` 改成原型那样：收起一行（状态点、名字、此刻这一步、用时、`+N`、箭头）；展开每件一段（名字、阶段胶囊、原话、竖线步骤和用时；底部「停止」「查看详细过程 ›」）。
-3. 对话里不再画 `DeskTaskCard`。要你处理的每件在对话末尾一张 `NeedCard`：要你选（问题 + 选项，点了直接回答这件事）或要你接管/确认（「去处理」进这件事的对话，「停止这件事」）。
+1. `DeskTaskView` plus: `goal` (to be given to the background), `startedAt`, `steps` (at each step + time, maximum of `DESK_STEPS_MAX`), `need` (to ask what, options, what you want to do), `updatedAt`. The clock is injected by `FrontDesk`. `recent` left to the phone page.
+2. `DeskTray` is changed to a prototype: close a line (state point, name, step at this point, time, `+N`, arrow); expand a single piece (name, stage capsule, original words, vertical steps and time; stop) "see details of the process ›" at the bottom.
+3. `DeskTaskCard` is not drawn in the conversation. Each `NeedCard` that you have to handle is at the end of the conversation: you have to choose (question + option, click a direct answer to this) or you have to take over the / confirmation ( "Go deal with" the conversation, "Stop this."
 
-## D 小窗跟前台的事
+## D The matter between the small window and the front desk
 
-前台接的会话自己没有任务时：在办（在做/要你处理）且有画面的事里取最近动过的那件，让服务显示它（画面跟着换），小窗按它的阶段画绿/橙；不止一件在办时小窗上写事情名字。放大、关掉记在页面里，按事情分开。
+The front desk session is not part of a mission: take the last thing that's moved in the case of a case (in which / wants you to handle) and get the service to show it (in exchange), and the small window paints green / oranges by its stage; more than one is writing a name on a small window at the time of the meeting. Zoom in, closes it to the page and separates it by case.
 
-## E 右上角 ⋯
+## E Upper right corner ⋯
 
-聊天页右上角铅笔换成 ⋯：新对话、通话记录（点一条跳到那一通开头）、这个对话里的事（列出前台派过的每件，点开进它的运行记录，没有就进它的对话）、通话设置。通话页去掉 ⋯（通话记录从聊天页进）。
+The top right-hand corner of the chat page is replaced by a pen to the ⋯: new conversation, call log (one click to the beginning of the line), this conversation (lists every item that has been sent by the front desk, points into its running records, does not enter it), calls settings. The call page is removed ⋯ (phones are from the chat page).
 
-## F 收尾
+## F Ending
 
-12 种语言的字串；`./gradlew :core:test :app:testDebugUnitTest --continue`、`:app:compileDebugAndroidTestKotlin`；更新 `docs/dev` 里前台、聊天页的说明；真机只派无害的活看一遍；提交到 main，不推。
+12 string; `./gradlew :core:test :app:testDebugUnitTest --continue`, `:app:compileDebugAndroidTestKotlin`; update instructions for front desk, chat pages in `docs/dev`; real opportunity only shows a harmless life; submit to main without pushing.

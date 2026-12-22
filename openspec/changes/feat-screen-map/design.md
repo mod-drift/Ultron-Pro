@@ -1,138 +1,138 @@
-# 设计：屏图（screen map）——每个 App 一张可点击的页面结构图，随 APP.md 给模型
+# Design: screen map - a clickable page structure diagram for each App, given to the model with APP.md
 
 ## Context
 
-现状链路（explore 结论）：
+The current state of the art (explore) link:
 
 ```
-任务开始 → RouteMatcher 找路线（模板字面相似 + 一次模型/决策调用选 + 抽槽）
-  └─ Replayer 不调模型逐步回放：每步读屏 → 比「包名 + 前屏锚点(最多3段稳定文字) + 元素选择器唯一命中」
-       → ActionExecutor 执行 → 比「动作后变化 / 后屏锚点」；对不上 Diverged(i) 交还模型
-任务收尾 → RunLearning：起草技能 / 提取记忆 / 起草 App 知识（试用/转正/归档）
-运行记录 → RunEvent.ActionTarget{step, tool, argsJson, target(Selector), before/after(Anchors), effective, ...}
-锚点 → RouteAnchors.texts(snapshot)：包名 + 稳定文字（去数字、去列表内容、去输入框、去用户打的字，取前 3）
-知识 → knowledge/apps/<x>/APP.md（文字说明）+ L2 注入（进入 App 时给模型）
+Job Start RouteMatcher Find Path (Standing similar to + in text)
+  └─ Replayer Unmodified model stepback: screen per step → "Package" + Front-Strench anchor(Most3Paragraph Stable Text) + Element Selector Only Hits
+       → ActionExecutor Implementation → It's a "change after action." / Backscreen anchor; no match. Diverged(i) Return Model
+RunLearning: Drafting skills / Extracting memory / Draft App knowledge (testing / to / archive)
+Run Records → RunEvent.ActionTarget{step, tool, argsJson, target(Selector), before/after(Anchors), effective, ...}
+anchor RouteAnchors.texts(snapshot): Package name + stabilize text (go numbers, list content, enter box, go user type, remove 3)
+KK0KT<x>/APP.md(text description) +KKKK4KT injection (for model when entering App)
 ```
 
-已有一半（回放 + 锚点 + 自学习 + 屏元素模型 + 知识注入）。缺的是**每 App 一张可点击的屏图**：屏实体、跨任务存活、相对导航、身份置信度，以及**把它作为「页面结构」随 APP.md 一起给模型**。
+Half (relay + anchor + self-learning + screen model + knowledge injection). The missing is ** per App, a clickable screen chart of **: screen entity, cross-tape survival, relative navigation, identity confidence, and **, which uses it as a "page structure" to share with APP.md.
 
-## 核心认知（决定身份口径与存放）
+## Core cognition (determining identity caliber and storage)
 
-1. **页面结构固定，变化的是内容文字**：屏的身份 = 固定骨架（标题栏、标签、按钮、导航），不是内容（列表条目、输入、用户打的字）。图上每个屏是一个**结构页**，内容变了不影响它。
-2. **图是给模型看的**：屏图是 App 的「页面结构」，随 `APP.md` 一起注入；`APP.md` 是文字说明解释（这 App 是什么、坑、技巧），屏图是页面结构（有哪些页、点哪去哪）。一对互补。
-3. **每 App 一张独立的图**，自学习长出来，越用越全。
+1. The ** page structure is fixed, and changes in content text **: the identity of the screen = the fixed skeleton (titlebar, label, button, navigation), not the content (list entry, input, user type). Each screen is a ** structure page **, and the content changes without affecting it.
+2. **: The screen map is a "page structure" for the model: the screen map is a "page structure" for App, injected with `APP.md`; `APP.md` is a text description (what is this App, pit, technique) and the screen chart is a page structure (what pages are there, where dots go). A pair of complementarys.
+3. **, a separate ** for each App, grows from learning to learning, and becomes more and more.
 
 ## Goals / Non-Goals
 
 **Goals：**
 
-- 每 App 一张可点击的屏图：节点 = 结构页（名字 + 锚点 + 层级 + 转移边），边 = 点击导航（在 A 屏点 X → 到 B 屏，记「点哪个元素 + 到哪屏 + 走通过几次」）。
-- 图由运行记录确定性重建；认屏零模型调用；名字/层级由模型标一次缓存；层级按票数。
-- 图随 APP.md 注入模型：认出现在在哪屏后，给「你在哪 + 从这屏出发的路 + 这个 App 的屏清单与怎么走」。
-- 回放接图：已知完整路径零模型调用；每步认屏、落错屏重试一次；对不上交还「落在屏 X + 从这能去哪」。
-- 相对导航：当前屏 → 目标屏在图里找路径、裁公共前缀，没完整走过的目标也能拼段。
-- 误认（错合并 / 错归属）必须为 0。
+- One clickable screen image for each App: node = structure page (name + anchor point + level + transfer edge), edge = click navigation (click
+- Graphs are deterministically reconstructed from running records; screen recognition zero model calls; names/levels are cached once by model markers; levels are based on votes.
+- The diagram follows the APP.md injection model: after identifying which screen is now, give "where are you + the way out of this screen + this App screen list and how to go"
+- Replaying image: Full path zero model known to call; double-check and drop screens every step; fail to return "where to leave X+ on screen."
+- Relative navigation: current screen → target screen Find the path in the picture, cut the common prefix, and segment the target that has not been completely traversed.
+- Misidentification (Mismerge / Misattribution) must be 0.
 
 **Non-Goals：**
 
-- 不做离线爬虫预爬 App（不预先点遍 App，边用边长）。
-- 不做设备层 / 主屏图（安卓按包名启动直达，不需要）。
-- 不替代现有 curated 知识（APP.md）和路线系统——屏图是「页面结构」层，与 APP.md（说明）互补，路线继续能用。
+- Do not use offline crawlers to pre-crawl the App (do not click through the App in advance, use it while growing).
+- No device layer/home screen image (Android starts direct by package name, not required).
+- Instead of replacing the existing curated knowledge (APP.md) and route system - screens are " page structure " layers, complementary to APP.md (description), the route continues to function.
 
-**反目标（做了就算失败）：**
+**Anti-target (failed if done):**
 
-- 误认屏 / 归错 App：认错比不认更糟——认错把模型指到错地方，不认只是没帮上忙。
-- 身份判定靠模型逐屏标注导致成本失控：认屏零模型调用；名字/层级标一次缓存，不逐屏标。
-- 屏图存用户打的字 / 存内容 / 存坐标当身份：只存固定骨架 + 语义目标。
+- Wrong screen / to wrong App: Mistake is worse than not to recognize -- misdirect the model to the wrong place, not to think it was just not helpful.
+- Identity determination relies on model labeling on a screen-by-screen basis, leading to out-of-control costs: zero model calls for screen recognition; name/level labeling is cached once and is not marked on a screen-by-screen basis.
+- The screen image saves the words typed by the user/save the content/save the coordinates as the identity: only the fixed skeleton + semantic goals are saved.
 
 ## Decisions
 
-### D1：屏实体与图
+### D1: Screen entities and images
 
-屏节点（per App，一个结构页）：
+Screen node (per App, a structure page):
 
 ```
 Screen {
-  id           // hash(app + 首次锚点签名)，确定性，可整体重建逐字节相同
-  app          // 包名 slug
-  name         // 语义名（模型标一次缓存；默认可从锚点取一个占位名）
-  anchors      // 稳定骨架文字集合（跨访问合并）+ 每个的落地计数
-  levels       // home/top/inner → 票数（多数决，平票 None）
-  transitions  // (动作, 语义目标, 效果, 到哪屏) → count + off_track
+  id           // hash(app + First anchor signature), certainty, recreate the whole bytes
+  app // package name slug
+  name // synonym (model sign a cache; default can take a place name from anchor)
+  anchors // Stabilization Bones Text Collection (cross-access merger) + each landed count
+  levels // home/top/inner votes (majority, tie None)
+  transitions  // (Actions, Semantic Targets, Effects, Which screen?) → count + off_track
   visits, status // provisional | confirmed
 }
 ```
 
-转移边 effect ∈ { navigated, state_changed, none, left_app, unknown }：动作后有变化但没换屏 = state_changed，换了屏 = navigated，跳去别的 App = left_app。
+Transfer side of effect {navigated, state_changed, none, left_app, unknown}: Changed but not changed = state_changed, changed screen = navigated, jumped to another App = left_app.
 
-### D2：认屏（身份）——固定骨架 + 稀有度，零模型调用
+### D2: Screen recognition (identity) - fixed skeleton + rarity, zero model call
 
-对当前 `ScreenSnapshot` 抽**稳定骨架文字集合 S**（复用 `RouteAnchors.texts`：去数字、去列表/可滚动内容、去输入框、去用户打的字，只留标题栏/标签/按钮），与已存屏比对，按 `(重合数, 覆盖率, 稀有度)` 排序取最像的，置信度低于阈值返回 None。
+For Current `ScreenSnapshot` Smoke.**Stable skeleton text collection. S**(Reuse) `RouteAnchors.texts`: Go to numbers, go to lists/Scrollable content, enter boxes, typed text to users, with title bar only/Tab/button) against the saved screen, press `(Multiple, Coverage, Rareness)` Sort most like, trust below threshold returns None。
 
-- 覆盖率 = |S ∩ anchors| / |anchors|；稀有度 = Σ 1 / max(1, 该文字在多少屏出现过)——「确定/返回」哪都有，几乎不是证据。
-- 纯程序、不调模型；低于阈值就是「不知道」，不猜。
-- 骨架口径是 D 的核心：内容会变，骨架不变，所以认屏和建图都只认骨架。
+- Coverage = |S ∩ anchors| / |anchors|;species = Σ 1 / max(1, How many screens did that text appear?)— "Yes, I am."/"Returns" are everywhere, hardly evidence.
+- It's a program, it's not a model; below the threshold is "not known" and it's not guessed.
+- The skeleton caliber is the core of D: the content will change, but the skeleton will not change, so only the skeleton will be recognized for screen recognition and mapping.
 
-### D3：语义名 / 层级——本版不做（已定）
+### D3: Semantic name/level - not included in this version (decided)
 
-屏身份靠骨架锚点**自描述**（「关于本机」这个锚点就是这屏的名字），不需要再让视觉模型给屏标一个语义名。`ScreenNode.name` / `ScreenNode.levels` 字段保留、本版留空，供以后需要时再标。层级（home/top/inner）同理本版不投票。
+The screen identity is described by the bone-mounted anchor, **, which is the name of the screen, and there is no need to allow visual models to mark a synonym for the screen. `ScreenNode.name` / `ScreenNode.levels` fields are kept and the current version is left blank for subsequent displays if necessary. Levels (home/top/inner) do not vote in the same version.
 
-### D4：建图——重放运行记录，确定性，实时只读
+### D4: Mapping - replay running records, deterministic, real-time read-only
 
-- 收尾时（`RunLearning` 同一后台阶段）重放本次运行的 `RunEvent` 流：`ActionTarget` 的 before/after 各 visit / 建屏、加转移边。实时侧同一份逻辑在内存里跑（不写盘），收尾才落盘——两边结论一致靠「只有一份重放逻辑」。
-- 屏 id 用 `hash(app + 首次锚点签名)`，重放顺序固定 → 整体重建逐字节相同（可验证、可整体 `rebuild` 重来）。
-- 建图原料是 `ActionTarget.before/after` 的骨架锚点；若稀有度需要「每屏完整骨架文字集合」，扩运行记录捕获（与现有记录格式兼容地加字段）。
+- End`RunLearning` Replaying this run `RunEvent` Flow:`ActionTarget` It's... before/after Each visit / The real-time side runs in the same logical memory (without writing disks) and ends up in the disc — the conclusion is that there is no "one but one" to repeat.
+- Screen id Use `hash(app + First anchor signature)`, reset to fix → Whole reconstruction is the same bytes (verifiable, integral) `rebuild` Again.
+- The building materials are the backbone anchor of `ActionTarget.before/after`; if rare, "scatter of the whole skeleton text of each screen" is required to expand the operation record capture (compatible with the existing recording format and fielded).
 
-### D5：回放接图
+### D5: Playback and connection
 
-- 回放每步：读屏 → `identify(snapshot)` 认当前屏，与路线该步的 `before` 锚点核对（认出的屏 == 预期屏，或锚点仍命中）；执行动作后 `identify` 认落屏，非预期落屏重试一次（仍不对就 Diverged）。
-- 对不上时交还文案升级：从「第 N 步对不上」变成「落在屏 X（或认不出），从这屏出发，图里走过这些路 / 这些目标屏可达」。
+- Play back each step: Read the screen → `identify(snapshot)` to identify the current screen and check it with the `before` anchor point of that step of the route (recognized screen == expected screen, or the anchor point is still hit); after executing the action, `identify` identifies the screen drop, if the screen drops unexpectedly, try again (if it still doesn’t work, then Diverged).
+- The current return case is being upgraded from "N" to "X (or not recognized) on screen, from which the Tuley passes through these paths to /'s target screen."
 
-### D6：相对导航
+### D6: Relative navigation
 
-给定当前屏 `a` 与目标屏 `b`（来自路线目标、或任务指认的目标屏），在图里找 `a→b` 的最短路径：
+Gives the current screen to `a` and target screen to find the shortest path for `a→b` in the diagram:
 
-- 两条路线若有公共前缀，裁掉公共部分（从当前屏接上）——换路线不用从头再来。
-- 这是「越来越聪明」的核心：路线是完整路径的一种记法，图才是可拼的中间状态。
+- If two routes have a common prefix, cut off the common part (continue from the current screen) - there is no need to start over from the beginning when changing routes.
+- This is the core of "better-smart": the route is a description of the whole path, and the map is the middle of the puzzle.
 
-### D7：merge gate / 置信度
+### D7: merge gate / confidence
 
-两道必须为 0 的关卡（作为 `screen-map` 自检 / 测试，不是运行指标）：
+Two levels must be used for 0 (as `screen-map` self-check / tests, not as running indicator):
 
-- **wrong-merge**：两个标了不同语义名的屏被认成同一屏。
-- **wrong-owner**：事件归错 App（归 system / unknown 允许，只是不记）。
+- **wrong-merge**: Two screens marked with different semantic names are regarded as the same screen.
+- **wrong-owner**: The event is returned to the wrong App (allowed by system / unknown, but not remembered).
 
-低于置信度的认屏返回 None，也是这道关卡的运行时体现。
+The sub-trust recognition returns None, which is also a function of the level running.
 
-### D8：存放与注入——随 APP.md 给模型
+### D8: Storage and injection - given to the model with APP.md
 
-- **存放**：每 App 一个结构文件，跟 `APP.md` 放一起（`knowledge/apps/<x>/`）。图是机器长出来的、可写的（与只读的 curated `APP.md` 分开存，见下）。
-- **注入**：模型进入该 App 时（现在注入 `APP.md` 的那一步），**一起注入**：
-  - `APP.md` —— 文字说明解释（是什么、坑、技巧）。
-  - 屏图 —— 页面结构（有哪些页、点哪去哪），渲染成紧凑的「地图」文字段，超长截断（不能挤掉元素列表）。
-- **写入**：原子写 + revision 校验（沿用 `AppKnowledgeFiles` / `FileRouteStore` 先例）；读写失败等于「没有屏图」，任务照旧——所有失败只计数不影响任务。
-- 具体落盘：curated 在 `resources/knowledge/apps/<x>/`（只读），自学习长出的屏图写在可写区 `files/knowledge/apps/<x>/`（与 AppKnowledgeFiles 的 `files/knowledge/app-drafts/` 同级），注入时合并两者。
+- **Storage**: One structure file for each App, placed together with `APP.md` (`knowledge/apps/<x>/`). The image is generated by the machine and is writable (saved separately from the read-only curated `APP.md`, see below).
+- **Injection**: When the model enters the App (now the step of injecting `APP.md`), **inject together**:
+  - `APP.md` - text explanation (what it is, pitfalls, techniques).
+  - Screenshot - Page structure (which pages, points, where to go), replaying as a compact " map " text section, cut off over a long period (the list of elements cannot be squeezed out).
+- ** writes **: Atom writing + revision verification (following the `AppKnowledgeFiles` / `FileRouteStore` precedent); reading and writing failure is equivalent to "no screenshot" and the job is the same - all failures are counted without impact on the job.
+- Specific placement: curated in `resources/knowledge/apps/<x>/` (read-only), the screen image grown by self-learning is written in the writable area `files/knowledge/apps/<x>/` (same level as `files/knowledge/app-drafts/` of AppKnowledgeFiles), merge the two when injecting.
 
-### D9：页面的更新与「一页多结构」
+### D9: Update of page and "One Page Multistructure"
 
-**页面会变（更新/迭代）——不靠版本号，靠「认不出就安全回退 + 自愈」：**
+** page changes (update /) - not by version, by "Return safe if you can't recognize": **
 
-- 回放每步认屏 + 元素选择器唯一命中 + 落屏校验：旧路线对上新页面不点错，只「走不通 → 交还模型」；连续 miss 停用路线、LRU 淘汰（现状已有）。
-- 认屏不匹配 → 返回「不知道」，回退正常摸屏；新结构在后来的正常任务里被重新学成新屏（自愈）。
-- 屏身份计票式（锚点落地计数、层级票数）：旧证据被新证据自然顶掉，不设显式「版本/过期」字段。
-- 需要时从「最近 N 次运行」窗口整体重建（确定性），长期没再出现的旧屏自然淘汰。
+- Playback screen + element selectioner only hit + drop screen check: old route does not misread new page, only "failable return model"; continuous miss decommissioning route, LRU phase-out (as it stands).
+- The screen is not matching → Return "not known" and back to normal screen; the new structure was re-enacted (self-healing) during subsequent normal tasks.
+- Screening of the vote (default count, hierarchy): Old evidence is naturally replaced by new evidence without a visible "/ version expired" field.
+- From 'nearest 'when needed N The sub-runs of the window are fully rebuilt (confirmity), with the old screens being automatically phased out for a long time.
 
-**一页两种结构——按差异程度三层处理：**
+**Two structures on one page - three levels of processing according to the degree of difference:**
 
-1. 变的是内容（空列表 vs 有内容）：骨架一样，只认骨架，不受影响。
-2. 变的是结构但共享骨架（有/无 banner、登录态、折叠展开、AB 变体）：覆盖阈值 < 1.0 容忍缺一部分；锚点 = 并集 + 计数，稳定部分权重高、偶发部分靠稀有度降权 → 认成同一屏。
-3. 结构真 disjoint（骨架都不同，如登录前/后两套导航）：拆成两屏（宁可分开，不可合错），图上「这一页有 A/B 两种样子」，认到哪种走哪种。
+1. Changed to content (empty list vs has content): Like skeleton, only bone structure, without impact.
+2. The structure changes but the sharing skeleton (with / without banner, login state, folding development, AB variant): the covering threshold < 1.0 tolerates part of the missing part; the anchor = and aggregates + count, stabilizes part weight, and occasionally the fraction is subject to rare drops .
+3. The structure is really disjoint (both skeletal skeletal, such as two sets of navigations after the login): split into two screens (which are more than separate, not wrongly) and the figure "this page has two types of A/B" and identifies which one is going.
 
-**为什么宁可分开不可合错**：拆多了只是冗余节点（无害，后续按锚点计数收敛）；合错了 = 两个不同的页当成一个，导航走错（危险）。merge gate（wrong-merge 必须为 0）只拦「合错」这一向，拆的方向不设门槛。
+**: The break-up is only redundant (innocent, followed by a condensation of anchors); the missharing = two different pages are considered one, navigational error (danger). merge gate (wrong-merge must stop 0) from only "wrong" and the direction of the break-down is not set as a threshold.
 
-### D10：留给 builder 的决策（可自决，不影响方向）
+### D10: Decision left to the builder (can be self-determined, does not affect the direction)
 
-- 屏图结构文件的具体格式（JSON，注入时序列化成紧凑文字）与文件名。
-- 屏 id 的「锚点签名」取法（前几段拼接哈希 / 完整骨架集合哈希）。
-- 认屏的置信度阈值与「重合 / 覆盖 / 稀有度」权重初值（先给默认，真机调）。
-- 注入时屏图的截断/折叠策略（完整骨架 vs 只给当前可达的几屏）。
+- The specific format (JSON, serialized into compact text when injected) and file name of the screen structure file.
+- The "Oilpoint Signature" method for screen id (the previous clips are accompanied by Hash / and a full skeleton assembly of Hash).
+- The confidence threshold for screen recognition and the initial value of the "regulating / overtook /" weight (the default, the true tone) is given first.
+- Truncation/folding strategy of screen images during injection (complete skeleton vs. only the currently reachable screens).

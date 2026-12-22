@@ -1,38 +1,38 @@
 ## ADDED Requirements
 
-### Requirement: 每任务沙箱时间上限可由用户设置
+### Requirement: The upper limit of sandbox time per task can be set by the user
 
-一个任务里沙箱命令的累计运行时长上限 SHALL 由用户在设置里从固定档位（30、60、120、240 分钟）中选择，默认 30 分钟（与既有行为一致）。设置在任务开始时生效，进行中的任务不受改动影响。存储里出现档位外的值时 SHALL 按默认 30 分钟处理。
+The cumulative running time limit for a task sandbox command is SHALL selected by the user in the settings from the fixed slot (30, 60, 120, 240 minutes), with the default 30 minutes (in line with the existing behaviour). Set to take effect at the start of the task, the tasks in progress are not affected by changes. SHALL is processed by 30 minutes when the value outside the slot appears in the storage.
 
-#### Scenario: 默认与现状一致
+#### Scenario: The default is consistent with the status quo
 
-- **WHEN** 用户从未设置过沙箱时间上限
-- **THEN** 任务里沙箱命令累计满 30 分钟后被拒绝继续，行为与设置项引入前一致
+- **WHEN** User has never set a sandbox time limit
+- **THEN** The sandbox command in the task will be refused to continue after 30 minutes have been accumulated. The behavior is the same as before the setting item was introduced.
 
-#### Scenario: 调高档位后下一个任务生效
+#### Scenario: The next mission will take effect after adjusting the gear level.
 
-- **WHEN** 任务 A 进行中，用户把上限从 30 分钟改为 120 分钟
-- **THEN** 任务 A 仍按 30 分钟拒绝；之后开始的任务 B 按 120 分钟执行
+- **WHEN** Task A is in progress and the user changes the upper limit from 30 minutes to 120 minutes
+- **THEN** Task A is still rejected according to 30 minutes; Task B started after that is executed according to 120 minutes
 
-#### Scenario: 存了非法值回落默认
+#### Scenario: If an illegal value is saved, fall back to default
 
-- **WHEN** 存储里的沙箱时间上限被写成档位外的值（如 45 或负数）
-- **THEN** 读取按 30 分钟处理，设置页显示默认档位
+- **WHEN** The sandbox time limit in storage is written as a value outside the range (such as 45 or a negative number)
+- **THEN** Reading is processed in 30 minutes, and the settings page displays the default gear
 
-### Requirement: 耗尽提示反映实际上限
+### Requirement: exhaustion prompt reflects actual upper limit
 
-沙箱时间用尽时返回给模型的提示 SHALL 写明实际配置的分钟数，不得硬编码 30 分钟。
+The prompt to the model when the sandbox time is exhausted SHALL indicates the number of minutes actually configured, without hard encoding 30 minutes.
 
-#### Scenario: 120 分钟档位的提示
+#### Scenario: Tips for the 120-minute slot
 
-- **WHEN** 上限为 120 分钟的任务沙箱命令累计满 120 分钟
-- **THEN** 工具返回 `sandbox_budget_exhausted`，提示里写 120 minutes
+- **WHEN** The task sandbox command with a maximum limit of 120 minutes has accumulated 120 minutes.
+- **THEN** The tool returns `sandbox_budget_exhausted`, and the prompt writes 120 minutes
 
-### Requirement: 子任务沿用同一档位
+### Requirement: Subtasks use the same gear
 
-子任务（child agent）的沙箱时间上限 SHALL 与发起它的主任务使用同一档位，各自独立累计，互不占用对方的额度。
+The sandbox maximum of the sub-mission (child agent) is the same slot used to launch its main mission, each of which is cumulatively independent and does not occupy the amount of the other.
 
-#### Scenario: 子任务独立累计
+#### Scenario: Subtasks accumulate independently
 
-- **WHEN** 主任务已用 25 分钟沙箱时间，配置为 60 分钟档，随后派出子任务
-- **THEN** 该子任务从 0 累计、满 60 分钟才拒绝；主任务仍按自己的 60 分钟累计继续
+- **WHEN** The main task has used 25 minutes of sandbox time, configured as a 60-minute time slot, and then dispatched subtasks
+- **THEN** This subtask accumulates from 0 and is rejected after 60 minutes; the main task continues according to its own 60-minute accumulation.

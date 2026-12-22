@@ -1,6 +1,6 @@
 {
   "id": "web-12306-trains",
-  "goal": "在 12306 上查明天上海到杭州的高铁有哪些车次,列出至少三个车次号",
+  "goal": "Check on 12306 which trains are on the high-speed train from Shanghai to Hangzhou tomorrow, and list at least three train numbers",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -15,5 +15,5 @@
   ],
   "maxSteps": 35,
   "timeoutSec": 480,
-  "note": "车次号要能在读到的页面里找到"
+  "note": "The train number must be found on the page you are reading."
 }

@@ -1,22 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="jev_title">Model keputusan · Jev</string>
-    <string name="jev_enabled">Gunakan model keputusan</string>
-    <string name="jev_privacy">Saat aktif, permintaan dan percakapan terbaru Anda dikirim ke penyedia ini. Jika gagal, ULTRON-PRO kembali ke model yang ada.</string>
-    <string name="jev_provider">Penyedia</string>
-    <string name="jev_endpoint">Endpoint</string>
-    <string name="jev_model">ID model</string>
-    <string name="jev_endpoint_note">Masukkan URL endpoint lengkap; HTTPS wajib kecuali untuk layanan lokal.</string>
-    <string name="jev_invalid">Masukkan endpoint dan ID model yang valid. Mengaktifkan atau menguji juga memerlukan kunci API.</string>
-    <string name="jev_apply_note">Setelah disimpan, berlaku mulai tugas baru.</string>
-    <string name="jev_test">Uji koneksi</string>
-    <string name="jev_test_note">Hanya mengirim salam tetap — bukan percakapan, layar, atau memori Anda.</string>
-    <string name="jev_details">Preset Google memakai Gemini Developer API (generativelanguage.googleapis.com) dengan model gemini-decision-1; hingga 1.000 pertanyaan, konteks 256K. API key disimpan terenkripsi di ponsel ini. Model utama, visi, dan ringan tetap diatur terpisah dan tidak terpengaruh di sini.</string>
-    <string name="jev_test_success">Koneksi berfungsi dan pilihan pengujian benar.</string>
-    <string name="jev_test_failed">Pengujian gagal. Periksa endpoint, model, kunci API, dan jaringan.</string>
-    <string name="jev_saved">Tersimpan. Tugas baru akan menggunakan pengaturan ini.</string>
-    <string name="jev_save_failed">Tidak dapat menyimpan. Pengaturan yang sebelumnya disimpan tidak berubah.</string>
-    <string name="jev_google_endpoint_note">Kosongkan key untuk memakai key Gemini dari Model. US$0,10 per 1 jt token input; output gratis.</string>
-    <string name="jev_aiplatform_unsupported">Endpoint Google Cloud AI Platform (aiplatform.googleapis.com) tidak didukung. Gunakan Gemini Developer API (generativelanguage.googleapis.com) dengan kunci Gemini API.</string>
+    <string name="jev_title">Decision model Jev</string>
+    <string name="jev_enabled">Use of decision-making models</string>
+    <string name="jev_privacy">Once opened, your request and the recent dialogue will be sent to the service provider; if wrong, the original model will be returned.</string>
+    <string name="jev_provider">Service provider</string>
+    <string name="jev_endpoint">Full interface</string>
+    <string name="jev_model">Model ID</string>
+    <string name="jev_endpoint_note">Fill in the full interface URL; use HTTPS in addition to the machine service.</string>
+    <string name="jev_invalid">Please fill in the valid interface and model ID. The opening or testing also requires API Key.</string>
+    <string name="jev_apply_note">After saving, it becomes effective as of the new mission.</string>
+    <string name="jev_test">Test Connection</string>
+    <string name="jev_test_note">Only a fixed greeting, and no conversation, screen or memory.</string>
+    <string name="jev_details">Google Preset the move. Gemini Developer API（generativelanguage.googleapis.comModel gemini-decision-1;up to 1,000 I'm not sure.256K Context.API Key encryption exists on this phone. The main model, the visual model and the light model are still configured independently of the influence here.</string>
+    <string name="jev_test_success">Connection successful, synthesis test correct.</string>
+    <string name="jev_test_failed">Test failed, please check interfaces, models, API Key and network.</string>
+    <string name="jev_saved">Saved, new tasks will use these settings.</string>
+    <string name="jev_save_failed">Save failed, the previously saved settings remained unchanged.</string>
+    <string name="jev_google_endpoint_note">The Key left blank using the Gemini key in the Model. Each 100 million input token 0.10 is free of charge.</string>
+    <string name="jev_aiplatform_unsupported">Not supported Google Cloud AI Platform Peeraiplatform.googleapis.com. Change to Gemini Developer API（generativelanguage.googleapis.comand Gemini API Key.</string>
 </resources>

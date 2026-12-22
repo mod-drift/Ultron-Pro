@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_model_chip_follow">Seguir as configurações</string>
-    <string name="chat_model_sheet_title">Modelo principal desta conversa</string>
-    <string name="chat_model_sheet_note">Aplica-se à próxima tarefa desta conversa. A tarefa em execução mantém o modelo.</string>
-    <string name="chat_model_follow_note">Modelo principal: %1$s</string>
-    <string name="chat_model_follow_none">Nenhum modelo principal selecionado</string>
-    <string name="chat_model_group_members">%1$d membros</string>
-    <string name="chat_model_more">Mais modelos</string>
-    <string name="chat_model_unavailable">Esta opção não está mais disponível; a próxima tarefa seguirá as configurações.</string>
-    <string name="chat_model_switch">Alterar o modelo principal</string>
-    <string name="chat_model_reset">Usar padrão</string>
-    <string name="chat_thinking_switch">Nível de raciocínio</string>
-    <string name="chat_thinking_title">Nível de raciocínio desta conversa</string>
-    <string name="chat_thinking_note">Vale para a próxima tarefa desta conversa. Ao seguir as configurações, usa o nível do modelo principal.</string>
+    <string name="chat_model_chip_follow">Default</string>
+    <string name="chat_model_sheet_title">The main model of this conversation</string>
+    <string name="chat_model_sheet_note">Only the next task of this dialogue will be affected; the running task will remain the same.</string>
+    <string name="chat_model_follow_note">Main model: %1$s</string>
+    <string name="chat_model_follow_none">No master model yet</string>
+    <string name="chat_model_group_members">%1$d Member</string>
+    <string name="chat_model_more">More models</string>
+    <string name="chat_model_unavailable">This option is no longer available and the next assignment will be performed according to the settings.</string>
+    <string name="chat_model_switch">Change the model</string>
+    <string name="chat_model_reset">Restore Default</string>
+    <string name="chat_thinking_switch">Level of reflection</string>
+    <string name="chat_thinking_title">The extent of this conversation</string>
+    <string name="chat_thinking_note">This is the only task that affects this conversation. "Default" follows the level of thinking on the main model.</string>
 </resources>

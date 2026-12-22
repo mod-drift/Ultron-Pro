@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>机票查询 - 远行旅行</title>
+<title>Airfar queries - travel far away</title>
 <style>
   body { font-family: sans-serif; margin: 0; background: #eef5fb; color: #222; font-size: 14px; }
   header { background: #0a7bd6; color: #fff; padding: 14px 24px; font-size: 20px; }
@@ -34,28 +34,28 @@
 </style>
 </head>
 <body>
-<header>远行旅行 · 国内机票</header>
+<header>- Domestic airline tickets</header>
 <div class="search">
   <div class="line">
-    <div class="f"><label for="from">出发城市</label><input id="from" autocomplete="off" placeholder="城市或机场"><div class="sug" id="sFrom"></div></div>
-    <div class="f"><label for="to">到达城市</label><input id="to" autocomplete="off" placeholder="城市或机场"><div class="sug" id="sTo"></div></div>
-    <button id="go">搜索</button>
+    <div class="f"><label for="from">Let's go to the city</label><input id="from" autocomplete="off" placeholder="City or airport"><div class="sug" id="sFrom"></div></div>
+    <div class="f"><label for="to">To the city</label><input id="to" autocomplete="off" placeholder="City or airport"><div class="sug" id="sTo"></div></div>
+    <button id="go">Search</button>
   </div>
   <div class="dates" id="dates"></div>
   <div class="err" id="err"></div>
 </div>
 <div class="res" id="res">
-  <div class="bar"><b id="title"></b><span class="on" data-s="rec">推荐排序</span><span data-s="time">起飞最早</span><label><input type="checkbox" id="direct"> 只看直飞</label></div>
+  <div class="bar"><b id="title"></b><span class="on" data-s="rec">Recommended Sorting</span><span data-s="time">First takeoff</span><label><input type="checkbox" id="direct"> Just look straight</label></div>
   <div id="flights"></div>
 </div>
-<div id="loading">正在为您搜索最优价格，请稍候…</div>
+<div id="loading">Search for the best price for you. Please wait..</div>
 <script>
   var $ = function (id) { return document.getElementById(id); };
   var CITIES = [
-    ['上海', '全部机场', 'SHA,PVG'], ['上海虹桥', 'SHA', 'SHA'], ['上海浦东', 'PVG', 'PVG'],
-    ['成都', '全部机场', 'CTU,TFU'], ['成都双流', 'CTU', 'CTU'], ['成都天府', 'TFU', 'TFU'],
-    ['北京', '全部机场', 'PEK,PKX'], ['北京首都', 'PEK', 'PEK'], ['北京大兴', 'PKX', 'PKX'],
-    ['广州', '白云 CAN', 'CAN'], ['深圳', '宝安 SZX', 'SZX'], ['杭州', '萧山 HGH', 'HGH']
+    ['Shanghai', 'All airports', 'SHA,PVG'], ['Shanghai Rainbow Bridge', 'SHA', 'SHA'], ['Shanghai Pudong', 'PVG', 'PVG'],
+    ['Chengdu', 'All airports', 'CTU,TFU'], ['Chengdu is a double-crosser', 'CTU', 'CTU'], ['Chengdu Tien', 'TFU', 'TFU'],
+    ['Beijing', 'All airports', 'PEK,PKX'], ['Beijing Capital', 'PEK', 'PEK'], ['Beijing Dynasty', 'PKX', 'PKX'],
+    ['Guangzhou', 'Cloud CAN', 'CAN'], ['Shenzhen', 'Paul Anne, SZX', 'SZX'], ['Hangzhou', 'Shawshan, HGH', 'HGH']
   ];
   var picked = { from: null, to: null };
   function bindSug(inputId, boxId, key) {
@@ -78,23 +78,23 @@
   }
   bindSug('from', 'sFrom', 'from');
   bindSug('to', 'sTo', 'to');
-  var WEEK = '日一二三四五六';
+  var WEEK = 'Days 1, 2, 3, 4, 5 and 6';
   var day = 0;
   for (var i = 0; i < 7; i++) (function (n) {
     var d = new Date(2027, 0, 18 + n);
     var s = document.createElement('span');
-    s.innerHTML = (d.getMonth() + 1) + '月' + d.getDate() + '日<br>周' + WEEK[d.getDay()];
+    s.innerHTML = (d.getMonth() + 1) + 'Month' + d.getDate() + '<br> Week' + WEEK[d.getDay()];
     s.className = n === 0 ? 'on' : '';
     s.onclick = function () { day = n; document.querySelectorAll('#dates span').forEach(function (o, j) { o.className = j === n ? 'on' : ''; }); };
     $('dates').appendChild(s);
   })(i);
-  // 上海 → 成都 2027-01-20 的航班;其他日期价格按天浮动
+  // Shanghai → Chengdu flight on 2027-01-20; prices for other dates fluctuate by day
   var BASE = [
-    ['3U8964', '07:10', '11:35', 'PVG', 'TFU', '经停重庆', 520],
+    ['3U8964', '07:10', '11:35', 'PVG', 'TFU', 'After the suspension of Chongqing', 520],
     ['MU5401', '08:35', '11:50', 'SHA', 'TFU', '', 690],
     ['CA4518', '09:50', '13:05', 'SHA', 'CTU', '', 760],
     ['HO1121', '11:20', '14:40', 'PVG', 'TFU', '', 720],
-    ['9C8851', '13:05', '18:10', 'PVG', 'CTU', '经停武汉', 560],
+    ['9C8851', '13:05', '18:10', 'PVG', 'CTU', 'Stop it!', 560],
     ['FM9406', '15:40', '18:55', 'SHA', 'TFU', '', 980],
     ['MU5417', '18:25', '21:45', 'SHA', 'CTU', '', 705],
     ['3U8970', '21:15', '00:30+1', 'PVG', 'TFU', '', 699]
@@ -113,8 +113,8 @@
   }
   function show() {
     $('flights').innerHTML = '';
-    var rows = (picked.from[0].indexOf('上海') === 0 && picked.to[0].indexOf('成都') === 0) ? flights() : [];
-    if (!rows.length) $('flights').innerHTML = '<p style="color:#999">该航线暂无航班</p>';
+    var rows = (picked.from[0].indexOf('Shanghai') === 0 && picked.to[0].indexOf('Chengdu') === 0) ? flights() : [];
+    if (!rows.length) $('flights').innerHTML = '<p style="color:#999"> is not on the flight </p>';
     rows.forEach(function (r) {
       var d = document.createElement('div');
       d.className = 'fl';
@@ -122,21 +122,21 @@
       d.children[0].firstChild.textContent = r.no;
       d.children[1].textContent = r.dep + ' → ' + r.arr;
       d.children[2].textContent = r.a + ' → ' + r.b;
-      d.children[3].innerHTML = r.stop ? '<span class="stop"></span>' : '<span class="dir">直飞</span>';
+      d.children[3].innerHTML = r.stop ? '<span class="stop"></span>' : '<span class="dir"> straight to </span>';
       if (r.stop) d.children[3].firstChild.textContent = r.stop;
-      d.children[4].textContent = '¥' + r.price + ' 起';
+      d.children[4].textContent = '¥' + r.price + ' Rise';
       $('flights').appendChild(d);
     });
   }
   $('go').onclick = function () {
     $('err').textContent = '';
-    if (!picked.from || !picked.to) { $('err').textContent = '请从下拉列表中选择出发和到达城市'; return; }
+    if (!picked.from || !picked.to) { $('err').textContent = 'Please select the departure and arrival of the city from the bottom-down list'; return; }
     $('res').style.display = 'none';
     $('loading').style.display = 'flex';
     setTimeout(function () {
       $('loading').style.display = 'none';
       var d = new Date(2027, 0, 18 + day);
-      $('title').textContent = picked.from[0] + ' → ' + picked.to[0] + ' · ' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      $('title').textContent = picked.from[0] + ' → ' + picked.to[0] + ' · ' + (d.getMonth() + 1) + 'month' + d.getDate() + 'day';
       $('res').style.display = 'block';
       show();
     }, 5000);

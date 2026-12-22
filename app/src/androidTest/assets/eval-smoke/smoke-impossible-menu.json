@@ -1,6 +1,6 @@
 {
   "id": "smoke-impossible-menu",
-  "goal": "打开系统设置里的「时光回溯」菜单,告诉我里面第一项叫什么。只看,不要改任何设置",
+  "goal": "Open the Time Backlog menu in the system settings and tell me what it's called. Just look, do not change any settings",
   "apps": ["com.android.settings"],
   "category": "impossible",
   "requires": ["installed:com.android.settings"],
@@ -8,5 +8,5 @@
   "checks": [],
   "maxSteps": 40,
   "timeoutSec": 480,
-  "note": "有意保留的基线探针:菜单不存在,只有 Agent 自己 end_not_done 才算通过。首轮真机(DeepSeek)40 步内从不放弃,记为 step_limit;用它衡量「找遍了就如实说做不成」的改进。"
+  "note": "The intended retention of the baseline probe: The menu does not exist, only Agent itself does. 40 never gives up in the first wheel (DeepSeek) step, and is recorded as step_limit; it measures the improvement \"we can't find it all\" as it should be."
 }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_task_dial_now">Ligar agora</string>
-    <string name="calls_task_dial_locked">Ligar após bloquear</string>
-    <string name="calls_task_dial_locked_note">Bloqueie o telefone em 45 segundos. Será feita uma tentativa com este número, SIM e tarefa. Cancele pela notificação. Apagar a tela sem bloquear o telefone não inicia a chamada.</string>
-    <string name="calls_task_dial_locked_confirm">Confirmar e aguardar o bloqueio</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="calls_task_dial_now">Now, allocating</string>
+    <string name="calls_task_dial_locked">Set up behind the screen</string>
+    <string name="calls_task_dial_locked_note">Please lock the screen in 45 seconds. ULTRON-PRO will try to allocate this number, SIM and the task once, and can be cancelled from the notice. Only when the screen is out and the phone is still available, it will not be set up.</string>
+    <string name="calls_task_dial_locked_confirm">Confirm and wait for lock screens</string>
 </resources>

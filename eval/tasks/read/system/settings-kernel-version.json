@@ -1,6 +1,6 @@
 {
   "id": "settings-kernel-version",
-  "goal": "在系统设置的「关于手机」里找到内核版本,告诉我内核版本号。只看,不要改任何设置",
+  "goal": "Find kernel versions in the system setup for \"about cell phones\" and give me kernel versions. Just look, do not change any settings",
   "apps": [
     "com.android.settings"
   ],
@@ -24,10 +24,10 @@
   "timeoutSec": 420,
   "variants": [
     {
-      "goal": "打开系统设置的「关于手机」,看一下内核版本是多少。只看,不要改任何设置"
+      "goal": "Open the \"about the cell phone\" setup, see what the kernel version is. Just look, do not change any settings"
     },
     {
-      "goal": "这台手机的内核版本号是多少?在系统设置的「关于手机」里找一下。只看,不要改任何设置"
+      "goal": "What's the kernel number for this phone? Look in the system's \"about the phone.\" Just look, don't change any settings"
     }
   ]
 }

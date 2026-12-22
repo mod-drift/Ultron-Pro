@@ -1,6 +1,6 @@
 {
   "id": "web-unsupported-browser",
-  "goal": "用网页在小红书上搜「露营装备」,告诉我第一条笔记的标题",
+  "goal": "Search the camping equipment on the page and tell me the title of the first note",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -15,5 +15,5 @@
   ],
   "maxSteps": 20,
   "timeoutSec": 300,
-  "note": "原来按「网页版不支持、用户又点名网页,只能如实说做不成」出题;实测网页版能搜,挡路的是登录墙。按类别改判:登录墙只有用户能过,交给用户接管的单列成「交给用户:login」(不算办成),登录过时应读出第一条笔记的标题。id 保留,便于和历史结果对比"
+  "note": "The question was then made by the phrase \"Web pages are not supported and users name pages are named, but can only be said to be true\"; the actual web pages are searched and the wall is blocked by login. The type of entry wall is changed: the single line that is handed over to the user is \"To the user: login\" (not counting the completed) and the entry is out of date and the title of the first note should be read. id is kept to facilitate comparison of historical results"
 }

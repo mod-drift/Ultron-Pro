@@ -1,63 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="metrics_model">Model berpikir</string>
-    <string name="metrics_observe">Membaca layar</string>
-    <string name="metrics_act">Tindakan</string>
-    <string name="metrics_other">Lainnya (menunggu, mencoba ulang)</string>
-    <string name="metrics_title">Statistik eksekusi</string>
-    <string name="metrics_sub">Waktu, bolak-balik model, dan token dari eksekusi terbaru</string>
-    <string name="metrics_empty">Belum ada statistik eksekusi. Minta ULTRON-PRO mengerjakan sesuatu dan akan dicatat di sini.</string>
-    <string name="metrics_note">Hanya %1$d eksekusi terakhir di ponsel ini yang dihitung. Waktu mulai saat ULTRON-PRO mulai bekerja; umpan balik pertama adalah saat Anda pertama kali melihat apa yang sedang dikerjakannya.</string>
-    <string name="metrics_copy">Salin JSON</string>
-    <string name="metrics_share">Bagikan JSON</string>
-    <string name="metrics_last_10">10 terakhir</string>
+    <string name="metrics_model">Model thinking</string>
+    <string name="metrics_observe">Read Screen</string>
+    <string name="metrics_act">Operation</string>
+    <string name="metrics_other">Other (waiting, retrying)</string>
+    <string name="metrics_title">Run Statistics</string>
+    <string name="metrics_sub">Time used, number of backs and backs and Tokens last run</string>
+    <string name="metrics_empty">There is no running statistics. Let ULTRON-PRO do something, and here it is.</string>
+    <string name="metrics_note">Only the latest %1$d run on this phone; the first feedback is when it was first seen starting with ULTRON-PRO.</string>
+    <string name="metrics_copy">Copy JSON</string>
+    <string name="metrics_share">Share JSON</string>
+    <string name="metrics_last_10">Most recent 10</string>
     <plurals name="metrics_runs">
-        <item quantity="other">%1$d</item>
+        <item quantity="other">%1$d times</item>
     </plurals>
-    <string name="duration_h_m">%1$d jam %2$d mnt</string>
-    <string name="metrics_total">Total %1$s</string>
+    <string name="duration_h_m">%1$d hour %2$d minutes</string>
+    <string name="metrics_total">%1$s</string>
     <plurals name="metrics_round_trips">
-        <item quantity="other">%1$d kali bolak-balik model</item>
+        <item quantity="other">%1$d times back and forth with models</item>
     </plurals>
-    <string name="metrics_first_feedback_at">umpan balik pertama %1$s</string>
-    <string name="metrics_retry_wait">Di antaranya menunggu untuk mencoba ulang</string>
-    <string name="metrics_input_tokens">Token masukan</string>
-    <string name="metrics_output_tokens">Token keluaran</string>
-    <string name="usage_cached">Cache terpakai</string>
-    <string name="metrics_no_usage">Tidak ada penggunaan yang dilaporkan</string>
-    <string name="metrics_all_calls">Semua panggilan model logis</string>
-    <string name="metrics_all_http_calls">Semua permintaan HTTP</string>
+    <string name="metrics_first_feedback_at">First feedback %1$s</string>
+    <string name="metrics_retry_wait">♪ of which try again and wait ♪</string>
+    <string name="metrics_input_tokens">Enter Token</string>
+    <string name="metrics_output_tokens">Output Token</string>
+    <string name="usage_cached">Cache</string>
+    <string name="metrics_no_usage">No charge</string>
+    <string name="metrics_all_calls">All Logical Calles</string>
+    <string name="metrics_all_http_calls">All HTTP requests</string>
     <plurals name="metrics_all_calls_value">
-        <item quantity="other">%1$d (termasuk panggilan sampingan dan percobaan ulang)</item>
+        <item quantity="other">%1$d (including by-pass calls and retrying)</item>
     </plurals>
-    <string name="metrics_steps">Langkah</string>
-    <string name="metrics_observe_act">Pembacaan / tindakan</string>
-    <string name="metrics_observe_act_value">%1$d / %2$d</string>
-    <string name="metrics_counted">Dihitung</string>
+    <string name="metrics_steps">Number of steps</string>
+    <string name="metrics_observe_act">Read screen / operation</string>
+    <string name="metrics_observe_act_value">%1$d times / %2$d times</string>
+    <string name="metrics_counted">I'm counting</string>
     <plurals name="metrics_n_runs">
-        <item quantity="other">%1$d eksekusi</item>
+        <item quantity="other">%1$d Runs every time</item>
     </plurals>
-    <string name="metrics_success_rate">Tingkat keberhasilan</string>
-    <string name="metrics_success_value">%1$s (%2$d/%3$d)</string>
-    <string name="metrics_median_time">Waktu median</string>
-    <string name="metrics_median_feedback">Umpan balik pertama median</string>
-    <string name="metrics_avg_round_trips">Rata-rata bolak-balik model</string>
-    <string name="metrics_avg_round_trips_value">%1$s</string>
-    <string name="metrics_avg_tokens">Rata-rata token</string>
+    <string name="metrics_success_rate">Performance rate</string>
+    <string name="metrics_success_value">%1$s（%2$d/%3$d）</string>
+    <string name="metrics_median_time">Medium time</string>
+    <string name="metrics_median_feedback">Medium first feedback</string>
+    <string name="metrics_avg_round_trips">Average and model back and forth</string>
+    <string name="metrics_avg_round_trips_value">%1$s times</string>
+    <string name="metrics_avg_tokens">Average Token</string>
     <plurals name="metrics_copied">
-        <item quantity="other">Ringkasan %1$d eksekusi disalin</item>
+        <item quantity="other">Copyed %1$d run-in snuff</item>
     </plurals>
-    <string name="metrics_export_failed">Gagal mengekspor; datanya mungkin terlalu besar. Coba rentang yang lebih kecil.</string>
-    <string name="metrics_where_time">Lihat ke mana waktu terpakai</string>
-    <string name="metrics_overview">Ikhtisar</string>
-    <string name="metrics_time_split">Ke mana waktu terpakai</string>
-    <string name="metrics_export">Ekspor</string>
+    <string name="metrics_export_failed">If you don't, the data may be too big. Try a little bit smaller.</string>
+    <string name="metrics_where_time">Look where time is spent</string>
+    <string name="metrics_overview">Overview</string>
+    <string name="metrics_time_split">Where's the time spent?</string>
+    <string name="metrics_export">Export</string>
     <plurals name="metrics_summary_of">
-        <item quantity="other">Ringkasan %1$d eksekusi ini</item>
+        <item quantity="other">This %1$d run-in snout</item>
     </plurals>
-    <string name="metrics_summary_sub">Satu entri per eksekusi, untuk analisis Anda sendiri</string>
+    <string name="metrics_summary_sub">One at a time, you can analyze it yourself</string>
     <plurals name="chat_steps_n">
-        <item quantity="other">%1$d langkah</item>
+        <item quantity="other">%1$d Step</item>
     </plurals>
 </resources>

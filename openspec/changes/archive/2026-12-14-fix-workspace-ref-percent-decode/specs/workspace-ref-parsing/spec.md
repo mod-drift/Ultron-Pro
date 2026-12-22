@@ -1,44 +1,44 @@
 ## ADDED Requirements
 
-### Requirement: 任务回答渲染产出引用卡片
+### Requirement: Task answer rendering output reference card
 
-回答含 `/workspace` 引用的任务最终回答（`Done`）与停止后的交代（`Cancelled` 的 summary）
-SHALL 在回答文字下方渲染引用卡片（照片排格子、文件画卡片），与插话回复
-（`FinishedReply`）同一渲染入口；点开 SHALL 走文件闸门读对话工作区，读不到提示文件不存在。
+Answers to tasks with `/workspace` references (`Done`) and post-stop (`Cancelled` summary)
+SHALL Renders the reference card (photogram row, file drawing card) below the answer text, and replies with the plugin
+(`FinishedReply`) Same rendering entrance; no reminder file exists when SHALL takes the file gate to read the dialogue area.
 
-#### Scenario: 任务回答带编码引用
-- **WHEN** 任务最终回答含 `![图](/workspace/%E6%8A%A5%E5%91%8A.png)` 与
+#### Scenario: Task answers with coded quotes
+- **WHEN** finally answered with `![Figure](/workspace/%E6%8A%A5%E5%91%8A.png)`
   `[my report.csv](/workspace/my%20report.csv)`
-- **THEN** 回答下方渲染蓝色图片缩略图与名为 `my report.csv` 的文件卡片；点文件卡经文件
-  闸门打开工作区里的 `my report.csv`
+- **THEN** Answer below to render a blue image thumbnail and a file card named `my report.csv`; click on the file card to go through the file
+  The gate opens the workspace
 
-#### Scenario: 停止后的交代带引用
-- **WHEN** 任务被停止后补写的交代（summary）含 `/workspace` Markdown 引用
-- **THEN** 交代下方同样渲染引用卡片
+#### Scenario: Account after stopping with reference
+- **WHEN** The explanation (summary) written after the task is stopped contains `/workspace` Markdown reference
+- **THEN** Please render the reference card below as well
 
-### Requirement: 产出引用按百分号转义解码
+### Requirement: Output references are escaped and decoded with percent signs.
 
-回答里抽出的 `/workspace` 链接/图片目标，渲染前 SHALL 按 URI 百分号转义宽容解码：合法
-`%HH` 序列按 UTF-8 解出；非法转义序列与字面 `+` SHALL 原样保留；解码后路径仍 SHALL 经
-越界过滤（`..` 或圈出工作区的引用丢弃）。
+`/workspace` link to / image target from the answer, decoded before replaying SHALL by URI percentage sign: legal
+`%HH` sequence unsolved by UTF-8; illegal transliteration sequence and text `+`KK3KT is preserved; decoded path is still SHALL by
+Cross-border filtering (`..` or Quote Out of Workspace).
 
-#### Scenario: 空格写成 %20
-- **WHEN** 模型回复含 `[报告](/workspace/my%20report.csv)`
-- **THEN** 引用卡片显示文件名 `my report.csv`，点开经文件闸门读工作区里的
+#### Scenario: spaces are written as %20
+- **WHEN** Model Response `[Report](/workspace/my%20report.csv)`
+- **THEN** The reference card displays the file name `my report.csv`, click on the file gate to read in the workspace
   `my report.csv`
 
-#### Scenario: 中文文件名被 URL 编码
-- **WHEN** 模型回复含 `![图](/workspace/%E6%8A%A5%E5%91%8A.png)`
-- **THEN** 解析出的引用路径为 `/workspace/报告.png`，按照片渲染缩略图
+#### Scenario: Chinese file names are URL encoded
+- **WHEN** Model Response `![Figure](/workspace/%E6%8A%A5%E5%91%8A.png)`
+- **THEN** Parsing Quote Paths as `/workspace/Report.png`, render thumbnails by film
 
-#### Scenario: 字面加号不被当空格
-- **WHEN** 引用目标为 `/workspace/a+b.png`
-- **THEN** 解析出的路径仍为 `/workspace/a+b.png`
+#### Scenario: Literal plus signs are not treated as spaces
+- **WHEN** The reference target is `/workspace/a+b.png`
+- **THEN** The parsed path is still `/workspace/a+b.png`
 
-#### Scenario: 非法百分号序列保留原样
-- **WHEN** 引用目标为 `/workspace/100%.csv`（`%.c` 不是合法转义）
-- **THEN** 解析出的路径仍为 `/workspace/100%.csv`，引用不因解码失败被丢弃
+#### Scenario: Illegal percent sign sequences are left intact
+- **WHEN** refers to `/workspace/100%.csv` (`%.c` is not a legal escape)
+- **THEN** The parsed path is still `/workspace/100%.csv`, and the reference is not discarded due to decoding failure.
 
-#### Scenario: 解码后仍受越界过滤
-- **WHEN** 引用目标解码后含 `..` 或指到工作区外
-- **THEN** 该引用不渲染成卡片
+#### Scenario: still subject to out-of-bounds filtering after decoding
+- **WHEN** The reference target contains `..` after decoding or points outside the work area
+- **THEN** This reference is not rendered as a card

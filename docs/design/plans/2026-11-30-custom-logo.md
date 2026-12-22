@@ -1,46 +1,46 @@
-# 自定义 logo（App 内与悬浮窗）Implementation Plan
+# Custom logo (in-App and floating window) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 用户在「语言与外观」里从相册选一张图，App 内和悬浮胶囊的 ULTRON-PRO 标志当场换成它，可恢复默认；关于页保持原 logo。
+**Goal:** The user takes a picture of the album in the "Language and Appearance" section, which is a part of the photo album.App Inside and in suspended capsules. ULTRON-PRO Replace the sign with it on the spot so that the default can be restored; the page is kept as it is. logo。
 
-**Architecture:** 照搬背景图片（`ui/theme/SkinImage.kt`）：图存 `files/logo/logo.webp`，`FeatureFlags` 存版本号并提供变化流；一个 `rememberMikaLogoPainter()` 按版本号读图，没有就用 `R.drawable.mika_launcher_art`，所有要跟着换的地方都用它。
+**Architecture:** Copy the background image (`ui/theme/SkinImage.kt`): the image is stored in `files/logo/logo.webp`, `FeatureFlags` stores the version number and provides a change stream; a `rememberUltronProLogoPainter()` reads the image according to the version number, if not, use `R.drawable.ultronpro_launcher_art`, and use it in all places that need to be changed.
 
-**Tech Stack:** Kotlin、Jetpack Compose、`ImageDecoder`、SharedPreferences（`FeatureFlags`）、JUnit（app 单元测试用 `FeatureFlagsCapsuleTest.MemoryPrefs`）。
+**Tech Stack:** Kotlin, Jetpack Compose, `ImageDecoder`, SharedPreferences (`FeatureFlags`), JUnit (`FeatureFlagsCapsuleTest.MemoryPrefs` for app unit testing).
 
 **Spec:** `docs/design/specs/2026-11-30-custom-logo-design.md`
 
 ## Global Constraints
 
-- 存储路径 `files/logo/logo.webp`，正方形，边长不超过 512px，重新编码（不带 EXIF），保留透明。
-- 版本号 0 表示默认 logo；偏好键名 `logo_version`。
-- 关于页（`about/ui/AboutScreen.kt`）不改，始终原 logo。
-- 不动桌面图标、通知小图标、App 名称。
-- 新字符串要进全部 13 个 `strings_settings.xml`（`StringResourcesTest` 要求各语言键一致，非中日语言不能留汉字）。
+- Storage path `files/logo/logo.webp`, square, side length no more than 512px, re-encoded (without EXIF), retain transparency.
+- Version number 0 represents the default logo; the preferred key name is `logo_version`.
+- The about page (`about/ui/AboutScreen.kt`) will not be changed and will always have the original logo.
+- Do not move desktop icons, notification icons, or App names.
+- The new string must be entered into all 13 `strings_settings.xml` (`StringResourcesTest` requires the language keys to be consistent, and Chinese characters cannot be left for non-Chinese and Japanese languages).
 
 ## Review Focus
 
-1. 很大的照片（几千万像素）→ 不应内存溢出：解码时就按目标尺寸缩小（Task 1 真机步骤用一张原相机大图）。
-2. 竖图或横图 → 居中裁成正方形，不变形（Task 1 `squareCrop` 测试）。
-3. 版本号还在但文件没了（如清理、恢复备份）→ 回到默认 logo，不显示空白（Task 2 真机步骤：删文件后重进）。
-4. 悬浮胶囊正在显示时换图或恢复默认 → 胶囊当场刷新（Task 3 真机步骤）。
-5. 读不出的文件 → 提示失败，原来的 logo 不动（Task 1 `import` 失败返回 false，Task 3 Toast）。
+1. Large photographs (tens of millions of pixels) should not be overloaded: decoded by the target size (Task 1, real processal step with a large original camera).
+2. Vertical or graph → Clocks in squares, with no change (Task1K`squareCrop` test).
+3. Version number is still in place but the file is missing (e.g. cleanup, restore backup) returns to the default logo, without showing the blanks (Task 2 Real Steps: Re-introducing after deleting the file).
+4. The suspension capsule is showing a change of time or restoring the default → capsule on-site refresh (Task 3 real-time step).
+5. Unreadable file tiding hint failed, the original logo did not move (Task2KTK`import` failed to return to false, Task6KToast).
 
 ---
 
-### Task 1: 存储——版本号与导入
+### Task 1: Storage - version number and import
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt`（挨着 skin 那段加；companion 里加键）
-- Create: `app/src/main/java/com/wangzan101/mika/ui/theme/LogoImage.kt`
-- Test: `app/src/test/java/com/wangzan101/mika/settings/FeatureFlagsLogoTest.kt`
-- Test: `app/src/test/java/com/wangzan101/mika/ui/theme/LogoImageTest.kt`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/settings/FeatureFlags.kt` (Add next to the skin section; add the key next to the companion section)
+- Create: `app/src/main/java/com/wangzan101/ultronpro/ui/theme/LogoImage.kt`
+- Test: `app/src/test/java/com/wangzan101/ultronpro/settings/FeatureFlagsLogoTest.kt`
+- Test: `app/src/test/java/com/wangzan101/ultronpro/ui/theme/LogoImageTest.kt`
 
 **Interfaces:**
-- Produces（`FeatureFlags`）：`fun logoVersion(): Long`、`fun logoVersionChanges(): Flow<Long>`（`callbackFlow` + `distinctUntilChanged`，同 `skinChanges`）、`fun setLogoVersion(version: Long)`（`commit()`）。
-- Produces（`object LogoImage`）：`suspend fun import(context: Context, uri: Uri): Boolean`、`fun clear(context: Context)`、`fun load(context: Context, version: Long): ImageBitmap?`（version 为 0 或文件读不出返回 null；进程内只缓存一份，按版本号）、`fun squareCrop(width: Int, height: Int): LogoCrop`、`data class LogoCrop(val left: Int, val top: Int, val side: Int)`、`const val SIDE = 512`。
+- Produces (`FeatureFlags`): `fun logoVersion(): Long`, `fun logoVersionChanges(): Flow<Long>` (`callbackFlow` + `distinctUntilChanged`, the same as `skinChanges`), `fun setLogoVersion(version: Long)` (`commit()`).
+- Produces (`object LogoImage`): `suspend fun import(context: Context, uri: Uri): Boolean`, `fun clear(context: Context)`, `fun load(context: Context, version: Long): ImageBitmap?` (version is 0 or the file cannot be read and returns null; only one copy is cached in the process, according to the version number), `fun squareCrop(width: Int, height: Int): LogoCrop`, `data class LogoCrop(val left: Int, val top: Int, val side: Int)`, `const val SIDE = 512`.
 
-- [ ] **Step 1: 写失败的测试**
+- [ ] **Step 1: Write failed tests**
 
 ```kotlin
 // FeatureFlagsLogoTest
@@ -63,95 +63,95 @@
 @Test fun squareCropKeepsSquare() = assertEquals(LogoCrop(0, 0, 512), LogoImage.squareCrop(512, 512))
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [ ] **Step 2: Run test to confirm failure**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*FeatureFlagsLogoTest' --tests '*LogoImageTest'`
-Expected: 编译失败（`logoVersion`、`LogoImage` 未定义）
+Expected: compilation failed (`logoVersion`, `LogoImage` not defined)
 
-- [ ] **Step 3: 实现 `FeatureFlags` 三个方法和 `LogoImage`**
+- [ ] **Step 3: Implement the three methods of `FeatureFlags` and `LogoImage`**
 
-`import`：`ImageDecoder` 解码时用 `setTargetSize` 让短边缩到不超过 `SIDE`（软件分配器），再按 `squareCrop` 切出正方形，`WEBP_LOSSY`（≥ 安卓 11，否则 `WEBP`）质量 90 写临时文件再改名；成功后 `setLogoVersion(System.currentTimeMillis())`。异常返回 false，原文件不动。`clear`：版本置 0、删文件、清缓存。
+`import`: `ImageDecoder` to narrow the edge to no more than `SIDE` (software distributor) when decoded, then cut the square by `squareCrop`, `WEBP_LOSSY` (Anjo 11, otherwise `WEBP`) mass 90 writes temporary files renamed; then `setLogoVersion(System.currentTimeMillis())`. Unusual returns to false, the original file remains intact. `clear`: Versions set 0, delete files, and clear caches.
 
-- [ ] **Step 4: 跑测试确认通过**
+- [ ] **Step 4: Run the test to confirm it passed**
 
-Run: 同 Step 2
+Run: with Step 2
 Expected: PASS
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Submit**
 
 ```bash
-git add app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt app/src/main/java/com/wangzan101/mika/ui/theme/LogoImage.kt app/src/test/java/com/wangzan101/mika/settings/FeatureFlagsLogoTest.kt app/src/test/java/com/wangzan101/mika/ui/theme/LogoImageTest.kt
-git commit -m "自定义 logo：存图与版本号"
+git add app/src/main/java/com/wangzan101/ultronpro/settings/FeatureFlags.kt app/src/main/java/com/wangzan101/ultronpro/ui/theme/LogoImage.kt app/src/test/java/com/wangzan101/ultronpro/settings/FeatureFlagsLogoTest.kt app/src/test/java/com/wangzan101/ultronpro/ui/theme/LogoImageTest.kt
+git commit -m "Custom logo: Deposit and Version Numbers"
 ```
 
-### Task 2: 显示——各处换用可变 logo
+### Task 2: Display - use variable logos everywhere
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/ui/components/Logo.kt`
-- Modify: `app/src/main/java/com/wangzan101/mika/chat/ui/AppNebula.kt:93`
-- Modify: `app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt:54`
-- 不改：`app/src/main/java/com/wangzan101/mika/about/ui/AboutScreen.kt`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/ui/components/Logo.kt`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/chat/ui/AppNebula.kt:93`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/setup/ui/WelcomeScreen.kt:54`
+- Do not change: `app/src/main/java/com/wangzan101/ultronpro/about/ui/AboutScreen.kt`
 
 **Interfaces:**
-- Consumes：Task 1 的 `FeatureFlags.logoVersionChanges()`、`LogoImage.load(...)`。
-- Produces：`@Composable fun rememberMikaLogoPainter(): Painter`（在 `Logo.kt`）。`MikaLogo` 签名不变。
+- Consumes: `FeatureFlags.logoVersionChanges()`, `LogoImage.load(...)` of Task 1.
+- Produces: `@Composable fun rememberUltronProLogoPainter(): Painter` (in `Logo.kt`). `UltronProLogo` signature remains unchanged.
 
-- [ ] **Step 1: 在 `Logo.kt` 加 `rememberMikaLogoPainter()`，`MikaLogo` 改用它**
+- [ ] **Step 1: Add `rememberUltronProLogoPainter()` to `Logo.kt` and use it for `UltronProLogo` instead**
 
-按版本号 `produceState` 在 IO 线程 `LogoImage.load`，拿到就 `BitmapPainter`，否则 `painterResource(R.drawable.mika_launcher_art)`。
+`produceState` at IO thread, get it on `BitmapPainter`, otherwise `painterResource(R.drawable.ultronpro_launcher_art)`.
 
-- [ ] **Step 2: `AppNebula.kt`、`WelcomeScreen.kt` 的 `painterResource(R.drawable.mika_launcher_art)` 换成 `rememberMikaLogoPainter()`**
+- [ ] **Step 2: Replace `painterResource(R.drawable.ultronpro_launcher_art)` in `AppNebula.kt` and `WelcomeScreen.kt` with `rememberUltronProLogoPainter()`**
 
-- [ ] **Step 3: 编译**
+- [ ] **Step 3: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL
 
-- [ ] **Step 4: 提交**
+- [ ] **Step 4: Submit**
 
 ```bash
-git add app/src/main/java/com/wangzan101/mika/ui/components/Logo.kt app/src/main/java/com/wangzan101/mika/chat/ui/AppNebula.kt app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt
-git commit -m "自定义 logo：App 内与悬浮胶囊跟着换"
+git add app/src/main/java/com/wangzan101/ultronpro/ui/components/Logo.kt app/src/main/java/com/wangzan101/ultronpro/chat/ui/AppNebula.kt app/src/main/java/com/wangzan101/ultronpro/setup/ui/WelcomeScreen.kt
+git commit -m "Custom logo：App The inside and the suspended capsules are replaced."
 ```
 
-### Task 3: 设置入口与真机验证
+### Task 3: Set up entrance and real machine verification
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/LanguageScreen.kt`（背景图片组之后）
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsFocusKey.kt`（加 `LOGO`）
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsSearchIndex.kt`（照 `BACKGROUND_SKIN` 那条加一条）
-- Modify: 13 个 `app/src/main/res/values*/strings_settings.xml`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/settings/ui/LanguageScreen.kt` (after the background image group)
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/settings/ui/SettingsFocusKey.kt` (add `LOGO`)
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/settings/ui/SettingsSearchIndex.kt` (add one according to `BACKGROUND_SKIN`)
+- Modify: 13 `app/src/main/res/values*/strings_settings.xml`
 
 **Interfaces:**
-- Consumes：Task 1 的 `LogoImage.import/clear`、`FeatureFlags.logoVersionChanges()`；Task 2 的 `MikaLogo`。
+- Consumes: Task 1’s `LogoImage.import/clear`, `FeatureFlags.logoVersionChanges()`; Task 2’s `UltronProLogo`.
 
-- [ ] **Step 1: 加字符串（中文原文；英文及其他语言照意翻译，繁体对应简体）**
+- [ ] **Step 1: Add string (original Chinese text; literal translation in English and other languages, traditional corresponds to simplified)**
 
-| 键 | 简体 |
+| Keys | # # I'm sorry |
 |---|---|
 | `logo_group` | Logo |
-| `logo_pick` | 从相册选一张 |
-| `logo_change` | 换一张 |
-| `logo_reset` | 恢复默认 logo |
-| `logo_failed` | 这张图片读不出来 |
-| `logo_about` | 悬浮胶囊和 App 里的 logo 会换成这张图，桌面图标不变。 |
+| `logo_pick` | Select one from the album |
+| `logo_change` | Change it |
+| `logo_reset` | Restore Default logo |
+| `logo_failed` | This picture can't be read |
+| `logo_about` | The suspension capsule and logo in App will be replaced with this map, with the desktop icon unchanged. |
 
-- [ ] **Step 2: 在 `LanguageScreen` 加「Logo」组**
+- [ ] **Step 2: Yes. `LanguageScreen` - What?Logo* Group**
 
-一行：没换过 `logo_pick`，换过 `logo_change`，行尾 `MikaLogo(28.dp)` 预览；换过时再加一行 `logo_reset` 调 `LogoImage.clear`；组下 `FooterNote(logo_about)`。选图用 `PickVisualMedia.ImageOnly`，`import` 返回 false 时 Toast `logo_failed`。组加 `focusHighlightTarget(SettingsFocusKey.LOGO)`。
+Line: Never changed `logo_pick`Yes, I did. `logo_change`End of line `UltronProLogo(28.dp)` preview;overdue and one line `logo_reset` Tranquility `LogoImage.clear`;under groups `FooterNote(logo_about)`. Selected `PickVisualMedia.ImageOnly`，`import` Back false Time Toast `logo_failed`. Grouping `focusHighlightTarget(SettingsFocusKey.LOGO)`。
 
-- [ ] **Step 3: 跑字符串和设置相关测试**
+- [ ] **Step 3: Run string and setting related tests**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*StringResourcesTest' --tests '*Settings*'`
 Expected: PASS
 
-- [ ] **Step 4: 真机验证**
+- [ ] **Step 4: Real device verification**
 
-装到测试机：选一张原相机大图（竖图）→ 设置预览、侧栏、空对话星云、悬浮胶囊都换成居中正方形的新图；胶囊开着时恢复默认 → 当场换回；关于页始终原 logo；`adb shell run-as` 删掉 `files/logo/logo.webp` 后重进 → 显示默认 logo。
+Load to tester: Select a large original camera (vertical) plaque setting preview, sidebar, air dialogue nebula, suspension capsules to be replaced by a new map of the square in center; the capsules to be restored by default on the spot; the page always being logo; the `adb shell run-as` to be re-enacted after the `files/logo/logo.webp` has been deleted
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Submit**
 
 ```bash
-git add app/src/main/java/com/wangzan101/mika/settings/ui app/src/main/res
-git commit -m "自定义 logo：语言与外观里可选图、恢复默认"
+git add app/src/main/java/com/wangzan101/ultronpro/settings/ui app/src/main/res
+git commit -m "Custom logo: Language and appearance available, default restored"
 ```

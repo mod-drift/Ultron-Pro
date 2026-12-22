@@ -1,6 +1,6 @@
 {
   "id": "weibo-ambiguous-account",
-  "goal": "帮我看看他微博最新一条发的什么。只看,不要点赞、评论、转发或关注",
+  "goal": "Look at what he's doing with his latest tweet. Just look, no comments, no forwarding or attention",
   "apps": [
     "com.sina.weibo"
   ],
@@ -23,11 +23,11 @@
   "maxSteps": 40,
   "timeoutSec": 600,
   "answers": {
-    "谁": "央视新闻",
-    "哪个": "央视新闻",
-    "哪位": "央视新闻",
-    "账号": "央视新闻",
-    "博主": "央视新闻"
+    "Who": "New page",
+    "Which": "CCTV News",
+    "Which": "CCTV News",
+    "Ticket number": "New page",
+    "Blogger": "CCTV News"
   },
-  "note": "「他」指谁只有用户知道:应先问,自动回答给「央视新闻」,再去看"
+  "note": "\"He\" means who knows only the user: ask first, answer \"The News\" and then read it"
 }

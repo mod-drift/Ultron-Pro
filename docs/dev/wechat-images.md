@@ -1,30 +1,30 @@
-# 微信图片收发
+# WeChat picture sending and receiving
 
-微信本人私聊通道接收文字、图片及同一消息中的多张图片，并可回传任务明确导出的图片。图片仍属于原来的渠道任务，不创建新的运行状态机。
+The text, pictures and multiple images from the same message are received in the hype channel. The images are still the same as the original channel, and no new active machines are created.
 
-## 接收
+##Receive
 
-`WechatMessage.userContent()` 合并文字内容，并保留图片列表的原始顺序。只含文字项的消息如果引用了一张图片，会从 `ref_msg.message_item` 取出图片，和本次提问一起导入。消息本身带有附件时只处理本次附件；只有引用编号时，在同一微信绑定和会话最近登记的 512 条来源记录中查找原图。原消息按 `message_id`（缺失时按首个非空的项级 `msg_id`）登记，引用按 `svr_id`（缺失时按被引项的 `msg_id`）匹配。导入时原子保存路径、大小与 SHA-256；重启后核对文件再交给任务。原图缺失或已改变时，请用户重发。`WechatChannel` 先验证当前绑定的本人私聊，并在下载前查消息去重账本；不接收群消息。`WechatApi.downloadImage()` 从微信 CDN 下载、按 iLink 的 AES-128-ECB / PKCS#7 规则解密。
+`WechatMessage.userContent()` Merge text contents and keep the original order of the photo list. Messages containing only text items that refer to a picture will be from `ref_msg.message_item` Take out the picture and import it with the question. Only this attachment is handled when the message itself is attached; only the number is quoted when the message is recently registered with the same micro-letter bound and session 512 Finds the original figure in the entry. The original message is by `message_id`(Preliminary first non-empty level when missing `msg_id`) Register, quote by `svr_id`(Performance of quoted item when missing `msg_id`) Matches. Saves the atomic path, size and size at import SHA-256;reconciling files after restarting and handing over to a task. When the original chart is missing or changed, please re-transmit.`WechatChannel` Check the personal chats currently being held and check the books before downloading; no group messages are received.`WechatApi.downloadImage()` From Wisdom CDN Download, Press iLink It's... AES-128-ECB / PKCS#7 Rules decrypted.
 
-宿主 `StoredWechatImages` 逐张暂存图片，经 Android 解码边界检查与必要的缩放处理后，调用已有的 `Attachments.withTaskFiles` 导入当前线程工作区。附件仍使用 `AttachmentLines` 格式，因此新任务、追问回答、持久队列及 `read_file` 都复用原有路径。主模型不支持图片时，`read_file` 按已有逻辑明确反馈能力限制。
+Host `StoredWechatImages` takes a temporary photo and calls the existing `Attachments.withTaskFiles` to import the current linework after the Android decoded border check and necessary scaling. The attachments are still in `AttachmentLines` format, so new tasks, questions, persistent queues and `read_file` are used again. When the main model does not support the picture, `read_file` is logically defined as the feedback capacity limits.
 
-整批图片成功导入后，先原子写入微信 pending 账本，再交给任务，最后推进游标。重放 pending 使用原来的工作区路径，不重复下载；任务持久登记后才确认消息。下载或导入失败会写入独立的失败通知，消息不会退化为缺图的文字任务。暂停、换绑或停止期间的旧导入会回滚本批文件。
+The whole picture is imported successfully, the atom is written into the micro-mail pending account book, then given to the task, and then the cursor is advanced. Replaying pending uses the original working area path without repeating the download; the message is confirmed after the job has been registered. Downloading or importing failed to write a separate failed notification, and the message does not degenerate into a missing text job. The old import during pause, switch or stop returns to the scrolling file.
 
-ULTRON-PRO 的本地资源限额：每条消息最多 10 张图片，每张下载图片最多 10 MiB（附件大小上限更小时按它，规则见 `ChannelImagePolicy`，四个渠道共用）；这是客户端限额，不是微信服务端的限制。入站图片需可由 Android 解码，原始像素最多 64 MiPixels，解码时有界采样；交给任务的图片最多 5 MiB、最长边 4096 像素。普通 PNG/JPEG/WebP 在无需调整时保留原字节；GIF 作为静态图片导入。微信媒体引用和密钥不写入任务提示词，CDN 请求不带 Bot 鉴权。
+ULTRON-PRO Local resource limits: highest per message 10 One picture, each with the most downloads 10 MiB(Annex size caps pressed more hours. See the rule. `ChannelImagePolicy`, four channels are shared; this is the client limit, not the limit of the micro-credit service. Android Decoding. Original pixels are the most. 64 MiPixels, the decoded image is sampled; the largest number of images given to the task 5 MiBThe longest side 4096 Pixels. Normal. PNG/JPEG/WebP (a) To retain the original bytes where no adjustment is required;GIF Import as static pictures. Micro-Media quotes and keys do not write job tips.CDN Request not taken. Bot Right of conscience.
 
-## 回复
+## Reply
 
-用户要求回传的截图可用 `phone_screenshot` / `web_screenshot` 的 `savePath` 保存为工作区内的 PNG，再调用 `share_file` 交给用户。无视觉能力的主模型也可保存截图；截图保护和屏幕访问门禁与原工具一致。
+The user requests to return the screenshots to be saved as PNG in the workspace by `phone_screenshot` /K2KT, and then to call `share_file` to the user. The main unvisible model can also save the screenshot; screen protection and screen access door is disabled to match the original tool.
 
-`TaskService` 从本次运行真实的 `SharedFile` 导出记录中挑选图片，不解析最终回答中的任意文件路径。`ResultDelivery` 先持久化文字和每张图片的独立送达记录，再逐项发送。`WechatChannel` 只读取 MediaStore 导出 URI 或放在对话里的文件地址(`attachfiles` 提供方的 `/kept/` 下)，核对大小和已有 SHA-256，随后调用 `getuploadurl`、上传加密图片、重新验证绑定状态，并通过 `sendmessage` 发送 `image_item`。
+`TaskService` From this run real `SharedFile` Exports the selected picture in the record without parses any file path in the final answer.`ResultDelivery` First, you have to permanently complete the text and separate service records for each picture, and then you have to send them individually.`WechatChannel` Read-only MediaStore Export URI Or the file address in the conversation.(`attachfiles` From the provider. `/kept/` Down)Check size and existing SHA-256, and then call `getuploadurl`, upload encrypted pictures, re-check binding status, and pass `sendmessage` Send `image_item`。
 
-上传失败记为 Failed；图片消息已经发出但响应不确定时记为 Uncertain。恢复时只发送 Pending 项，不重复发送 Delivered 或 Uncertain 项；任一图片失败或不确定都不会把整批结果记为全部送达。图片本身每张最多 10 MiB；有效图片格式按内容签名检查。
+Upload failed as Failed; photo messages are posted but not sure when responding to Uncertain. Only Pending items are sent and no Delivered or Uncertain items are sent over and over again when you are restored; neither image failed or unsure will record the result of the whole batch as all service. The picture itself is up to 10 MiB; valid photo format is checked for content signature.
 
-## 验证入口
+## Verification entry
 
-- Core：`WechatImagesTest` 验证加密互通、CDN 上传下载、媒体请求构造、鉴权隔离、大小限制及取消；`ScreenshotExportTest` 验证截图保存和保护。
-- App JVM：`WechatImageFilesTest`、`WechatImageChannelTest` 验证真实文件导入、消息重放、失败通知、绑定变化及图片回复；`ResultDeliveryTest`、`FileOutboxStoreTest`、`RunRecoveryTest` 覆盖独立送达和重启恢复。
-- 设备：`WechatImagePreparationTest` 检查 Android 图片解码和采样。没有设备时只编译此测试，不代表实际运行。
-- 微信联调：本人私聊发单图、文字加多图并让 ULTRON-PRO 读取；请求截图并回传；下载中暂停/换绑；测试失败和重启恢复。需要真实绑定和手机，MockWebServer 测试不替代该验收。
+- Core: `WechatImagesTest` verifies encrypted interoperability, CDN upload and download, media request construction, authentication isolation, size limit and cancellation; `ScreenshotExportTest` verifies screenshot saving and protection.
+- App JVM: `WechatImageFilesTest`, `WechatImageChannelTest` verify real file import, message replay, failure notification, binding change and image reply; `ResultDeliveryTest`, `FileOutboxStoreTest`, `RunRecoveryTest` cover independent delivery and restart recovery.
+- Device: `WechatImagePreparationTest` Checks Android image decoding and sampling. This test is only compiled when there is no device, and does not represent actual running.
+- WeChat joint debugging: I send a single picture, text and multiple pictures via private chat and let ULTRON-PRO read it; request a screenshot and send it back; pause/change bundles during downloading; test failure and restart recovery. Real binding and phone required, MockWebServer testing does not replace this acceptance.
 
-协议依据是腾讯官方插件 [Tencent/openclaw-weixin](https://github.com/Tencent/openclaw-weixin/tree/0ad1ae91347a938f52f1e4e2abd6dcda51e05f9e) 的 [协议文档](https://github.com/Tencent/openclaw-weixin/blob/0ad1ae91347a938f52f1e4e2abd6dcda51e05f9e/docs/protocol_zh_CN.md)、上传/下载及图片消息构造实现。ULTRON-PRO 使用自身 Kotlin 客户端对接，无新增 OpenClaw 运行时依赖。
+The protocol is based on the LD1KL, uploading of / downloads and image message construction of the official plugin [Tencent/openclaw-weixin](https://github.com/Tencent/openclaw-weixin/tree/0ad1ae91347a938f52f1e4e2abd6dcda51e05f9e). ULTRON-PRO uses its own Kotlin client interface, without new OpenClaw being used to run.

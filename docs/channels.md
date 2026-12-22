@@ -1,100 +1,100 @@
-# 在微信、Telegram、Discord、Slack 里使用 ULTRON-PRO
+# Use ULTRON-PRO in WeChat, Telegram, Discord, and Slack
 
-简体中文 | [English](channels.en.md)
+CREDIT Chinese
 
-ULTRON-PRO 内置四个消息渠道：微信、Telegram、Discord、Slack。连上以后，在任何设备上给它发消息，它就在这台安卓手机上办事，再把文字和图片结果发回来。入口是「设置 › 消息渠道」，每个渠道一页。
+ULTRON-PRO has four channels of information: Weclid, Telegram, Discord, Slack. After the connection, text it on any device, it works on this Android phone, and sends back text and photo results. The entry is "Set up the Zilong Message Channel" with one page from each channel.
 
-几点所有渠道都一样：
+All channels are the same:
 
-- 每个渠道都用你自己的账号或机器人直连，不经过任何共享中继服务器；机器人令牌和绑定信息只存在手机上。
-- 默认只认私聊，只认你配对或绑定的那个账号，群聊、频道和其他人发来的消息一律忽略。Telegram、Discord、Slack 可以在各自的页面里打开群聊（见下文「在群里 @ULTRON-PRO」）；微信和飞书目前只有私聊。
-- 每个渠道页都有「接收 … 消息」开关，关掉就暂停这个渠道，打开即恢复。
-- 手机锁着屏时任务照样办，看的是「设置 › 手机操作」里的「亮屏和解锁」（默认打开，所有渠道共用这一个开关），锁屏 PIN 或密码也存在那一行。只有你本人在私聊里交来的任务会解锁。
-- Discord 和 Slack 断线期间（手机没网、ULTRON-PRO 被系统停掉）发来的消息，重新连上后会补收；Slack 消息列里的回复、群和频道里 @ 它的消息补不到。微信和 Telegram 本来就是拉取，离线的消息连上后照常收到。
-- 长回复按各渠道的单条上限自动分成几条，优先在段落、句子处断开。回复里的格式（加粗、标题、链接、列表、代码）按渠道转换：Discord 原样显示，Slack 转成它的格式，微信和 Telegram 去掉标记只留文字（链接写成「文字 (网址)」）。
-- 目前只处理文字和图片，其他类型的消息 ULTRON-PRO 会回一句「这类消息暂不支持，请发文字或图片」。
-- 在手机上说「把结果发到我的微信 / Telegram / Discord / Slack」，ULTRON-PRO 会把结果发到那个渠道；没说哪个就发到你最近用过的已绑定渠道。绑定了任一渠道后，定时提醒和通话总结也会推一份过去（手机通知照旧）。
-- 在渠道里也可以让 ULTRON-PRO 建定时任务（如「每天早上 8 点把天气发我」），到点的结果会发回建它的那个渠道。
+- Each channel is directly connected with your own account or robot, without going through any shared relay server; the robot token and binding information are only stored on the mobile phone.
+- The default is to talk privately, to recognize only the account number you pair or bind, and the information from the group chat, the channel and others is ignored. Telegram, Discord, Slack can open the chat in their respective pages (see below, "@ULTRON-PRO"); Twitter and the flyer are currently only private.
+- Every page has a "receiving message" switch, and if you close it, you suspend it, and you turn it on and you resume it.
+- The task is done as the screen is locked, looking at the "lightscreen and unlock" (defaultly open, all channels share this switch), the lock screen, the PIN or the password. Only the task you have had in your private conversation will unlock it.
+- Messages sent when Discord and Slack are disconnected (the phone is not connected to the network, ULTRON-PRO is stopped by the system) will be re-received after reconnecting; replies in the Slack message column, and @ messages in groups and channels cannot be re-received. WeChat and Telegram are originally pulled, and offline messages can still be received after being connected.
+- Long replies are automatically divided into several entries by the individual upper limit of each channel, with priority given to disconnecting paragraphs and sentences. The format (grain, title, links, lists, codes) in the response is converted by channel: Discord as it stands, Slack is converted to its format, micro-letters and Telegram are removed and marked only in text (links are written as text (web site)).
+- Only text and pictures are currently processed, and other types of messages ULTRON-PRO will reply: "Such messages are not supported, please send text or pictures".
+- On the phone, he said, "Send me the results. / Telegram / Discord / Slack」，ULTRON-PRO The results are sent to that channel; none of them are sent to the recently used closed channels. Once either channel is tied, the scheduled alarm and call summary is pushed over.
+- The result of the ULTRON-PRO mission ( "8 sends me the weather every morning") can also be sent back to the channel where it was built.
 
-## 微信
+## WeChat
 
-不用填令牌，扫码绑定即可。
+No sign. Scanning.
 
-1. 打开「设置 › 消息渠道 › 微信」，点「扫码绑定」。
-2. 用微信扫描二维码并确认授权。二维码只用于这次绑定，过期了点「重新获取二维码」。
-3. 绑定后，在微信里打开这个 Bot 的私聊，发送文字或图片。
+1. Open Settings › Channels › We'll get a little "scanning."
+2. The 2D code is used to scan the 2D code with a micro-mail and confirm the authorization.
+3. After binding, open this Bot chat in a micromail, send text or pictures.
 
-- 消息范围是「仅本人私聊」。
-- 首版支持：私聊文字、图片与真实任务；ULTRON-PRO 的追问、任务结果与通知。付款确认和接管手机只能在手机上处理。语音、文件、群聊、多账号以后再做。
-- 每条消息最多 10 张图片，每张不超过 10 MiB（设置里的附件大小上限更小时按它算）。
-- 只有你本人绑定的微信私聊任务会尝试唤醒并解锁手机（按「亮屏和解锁」开关）。它不会使用微信消息里发来的凭据。
-- 「解除绑定」会停止接收新消息、删除本机保存的绑定信息。
-- 消息仍经过微信后端，云端模型按你现有的配置联网。
+- The message is "meself alone".
+- The first version supports: private chat text, pictures and real tasks; ULTRON-PRO’s questions, task results and notifications. Payment confirmation and phone takeover can only be processed on mobile. Voice, files, group chats, and multiple accounts will be done later.
+- Each message has a maximum of 10 images, each of which does not exceed 10 MiB (if the maximum attachment size limit in the settings is smaller, it will be calculated accordingly).
+- Only your own twitter mission will try to wake up and unlock your cell phone. It will not use the wi-fi documentation.
+- Untie the message, which will stop receiving new messages and remove the binding information that this machine keeps.
+- Messages still go through the WeChat backend, and the cloud model is networked according to your existing configuration.
 
 ## Telegram
 
-用你自己的 Telegram 机器人，默认在私聊里用；也能在群里 @ 它（见下文「在群里 @ULTRON-PRO」）。
+Using your own Telegram robot, it's used in private conversations; it's also used in groups; it's also used in groups (see below, "@ULTRON-PRO").
 
-1. 打开「设置 › 消息渠道 › Telegram」。点第 1 步的「打开」（会自动复制 `/newbot`），发给 @BotFather，先起一个显示名称，再起一个以 `_bot` 结尾的唯一用户名（例如 `my_mika_bot`）。
-2. 复制 @BotFather 回复的 HTTP API 令牌，粘贴到「机器人令牌」里，点「验证并配对」。
-3. 配对你的 Telegram 账号：点「在 Telegram 中打开」（或用另一台设备扫码），再点 Start。之后这个机器人默认只认你的账号，配好后机器人会回一句「已连接 ULTRON-PRO！」。
+1. Opens the "Setting ›Telegram" message channel. The "Open" of the 1 step (which automatically copys `/newbot`) is sent to @BotFather, starting with a display name and then starting with a single user name (e.g. `my_ultronpro_bot`) at the end of `_bot`.
+2. Copy the HTTPK2KT tokens that @BotFather returns, pasting them to the "Robator tokens" and "validating and matching".
+3. Match your Telegram account: dot "open in Telegram" (or use another device to scan) and click Start. The robot then defaults on your account only, and when it's matched, the robot will say "connected to ULTRON-PRO!"
 
-- 支持：文本任务与追问回复、收发图片、超长回复自动分段、手机自动化与远程解锁。
-- 页面上可以「发送测试消息」「打开对话」；「解绑机器人」会移除保存的令牌并解绑当前账号，之后可以随时重新配对。
+- Support: text tasks and follow-up replies, sending and receiving pictures, automatic segmentation of long replies, mobile phone automation and remote unlocking.
+- The page offers "send test messages" and "open the dialogue"; "de-robate robots" remove the saved tokens and untie the current account, and can re-match it whenever possible.
 
 ## Discord
 
-用你自己的 Discord 机器人，默认在私信里和 ULTRON-PRO 对话；也能在服务器频道里 @ 它（见下文「在群里 @ULTRON-PRO」）。
+Using your own Discord robot, you can talk to ULTRON-PRO in private mail; you can also talk to @ on server channels; it's also available (see below, "@ULTRON-PRO in a group").
 
-第 1 步 · 创建并验证机器人：
+1 Step Create and verify robots:
 
-1. 点「打开开发者后台」并登录，点 New Application 起个名字，进入 Bot 页面，点 Reset Token 并复制令牌。
-2. 把令牌粘贴到「机器人令牌」里，点「验证令牌」。私聊不需要勾选任何服务器权限。
+1. Dot "Open Developer Backstage" and log in, dot New Application to name, enter the Bot page, dot ResetToken and copy the token.
+2. Put the token on the "robots" and click "validation" card. Private conversations do not require any server privileges.
 
-第 2 步 · 配对你的 Discord 私聊：
+2 Step . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
 
-1. 先把机器人加到一个私人服务器：Discord 要求共处同一服务器或先授权应用才允许私聊。点「添加机器人」，选一个私人服务器，点 Authorize。
-2. 复制页面上的配对指令（形如 `!pair` 加一次性配对码）。
-3. 打开和机器人的私聊，粘贴并发送。配对成功后机器人会回复「已与 ULTRON-PRO 配对成功！」。
+1. Add the robot to a private server: Discord requires co-location or permission to use it before private conversation is allowed. Point "add robot" and choose a private server, point Authorize.
+2. Copys a pair of instructions (like `!pair` plus one-time pairing).
+3. Opens a chat with a robot, pastes and sends. When a pair is successful, the robot returns "a match with a ULTRON-PRO! "
 
-- 支持：文字消息与多轮回复、图片收发与截图、长回复自动分段、远程控制手机任务。
-- 「接收 Discord 消息」打开时，ULTRON-PRO 在后台保持和 Discord 的连接。
-- Discord 拒绝令牌时页面会提示「令牌无效」，到开发者后台核对或重新生成，再点「更换令牌」。
+- Support: text messages and multiple rounds of replies, picture sending and receiving and screenshots, automatic segmentation of long replies, and remote control of mobile phone tasks.
+- When receiving Discord messages, ULTRON-PRO maintains a connection to Discord in the background.
+- When Discord rejects the token, the page will indicate that the token is invalid, check or recreate it in the developers' backstage, and click "Replace the token".
 
 ## Slack
 
-用你自己的 Slack 应用，走 Socket Mode，不需要任何公网服务器。
+Use your own. Slack Apply, go. Socket Mode, no public network server is required.
 
-第 1 步 · 创建并验证 Slack 应用：
+1 Step . Create and validate Slack applications:
 
-1. 点「复制应用配置」，一键复制预设好的应用配置清单，不用手动勾选权限。
-2. 点「打开 Slack 后台」→ Create New App → From a manifest，选择工作区、粘贴配置，点 Install to Workspace。
-3. 粘贴两个令牌：在 Basic Information → App-Level Tokens 生成一个带 `connections:write` 权限的 `xapp-` 令牌，填进「App-Level Token」；在 OAuth & Permissions 复制 `xoxb-` 开头的 Bot Token，填进「Bot Token」。点「验证令牌」。
+1. Dot "Replicate Apply Configuration" and copy the preset application configuration list without manually ticking permissions.
+2. Dot "Open" Slack Backstage."→ Create New App → From a manifest, select the area, paste configuration, point Install to Workspace。
+3. Paste two tokens: in Basic Information → App-Level Tokens Generate a belt `connections:write` Permissions `xapp-` Punctuation, fill in "App-Level Token@save: #egypt OAuth & Permissions Copy `xoxb-` Start Bot TokenFill inBot Token"Permit the badge."
 
-第 2 步 · 配对你的 Slack 私聊：
+2 Step . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
 
-1. 复制页面上的配对指令（形如 `!pair` 加一次性配对码）。
-2. 打开和 ULTRON-PRO 应用的私聊，粘贴并发送。
+1. Copys a pair of instructions (like `!pair` plus one-time pairing).
+2. Opens private chats with ULTRON-PRO applications, pastes and sends.
 
-- 支持：文字消息与多轮回复、图片收发、长回复自动分段、远程控制手机任务。
-- 提示要开启 Socket Mode 时，到 Slack 应用后台的 Settings → Socket Mode 打开它，ULTRON-PRO 会自己重新连上。
+- Support: text messages and multiple rounds of replies, sending and receiving pictures, automatic segmentation of long replies, and remote control of mobile phone tasks.
+- When prompted to turn on Socket Mode, go to Settings → Socket Mode in the Slack app backend to turn it on, and ULTRON-PRO will reconnect on its own.
 
-## 在群里 @ULTRON-PRO（Telegram、Discord、Slack）
+## In the group @ULTRON-PRO (Telegram, Discord, Slack)
 
-这三个渠道默认只认你的私聊。想在群里用，到该渠道的页面（配对之后）打开「服务器与群聊」一节里的开关。三个开关逐级放开，上一级关掉时下一级跟着关：
+The three channels are used to open the switch in the "Stander and Talk" section. The three switches are set to level, and the lower level is followed when the upper level is closed:
 
-- 「允许服务器与群聊 @ 回复」：打开后，群里或服务器频道里有人 @ 它时才回复，没 @ 的消息不看、不存；回复就回在那个群或频道里。Slack 的回复挂在 @ 它的那条消息下面（消息列里），Discord 的回复引用那条消息。群里每个人各有一条对话，别人插话、说「停」只影响他自己那条，碰不到你的任务。
-- 「允许群里任何人 @ 使用」：默认只有你能在群里叫它。打开后，群里任何人 @ 它都能聊天、让它上网查资料；它不会替别人用你的手机，也不会用你的个人信息。
-- 「允许他人控制手机执行任务」：打开后，别人也能像你一样让它用你的手机办事。打开前有一句确认：群里任何 @ 它的人都能让你的手机打开应用、执行任务并看到结果，ULTRON-PRO 也可能为他们用到你存下的信息。只在信得过的小群里打开。
+- "Permit the server to talk to the group about @ reply": When it opens, there's a @ in the group or on the server channel, and no @ message is seen or missing; the reply is in the group or channel. Slack's reply is attached to the message of @ (in the message line), and the Discord's reply quotes the message. Each person in the group has a conversation, and others say "stop" only affects his own article, which does not touch your mission.
+- "Accept anyone in the group to use @." The default is that only you can call it in the group. When it opens, anyone in the group will talk to and have it online; it will not use your phone for anyone else, nor will it use your personal information.
+- "Assumption of control over mobile phones": When they open, they can also use your cell phones as you do. Before they open, there is a confirmation that any @ in the group can get your mobile phones to open, perform and see the results, and that ULTRON-PRO can also use the information you store for them. It is only open in the trusted small group.
 
-群消息永远不会解锁你的屏幕：亮屏和解锁只对你自己的私聊生效。付款确认仍然只能在手机上处理。
+The news never unlocks your screen: the flash screen and the lock only works for your own personal conversation. Payment confirmations are still only handled on the phone.
 
-各平台的准备步骤（页面里也列了同样的步骤）：
+The preparatory steps for each platform (the same steps are also listed on the page):
 
-- Telegram：把机器人拉进群（群名 → 添加成员）。Telegram 的隐私模式默认开着，机器人看不到群里的 @，要给 @BotFather 发 /setprivacy，选这个机器人，再选 Disable；或者把机器人设为群管理员。之后在群里发「@你的机器人 + 要办的事」，或者直接回复它的消息。
-- Discord：用配对时的「添加机器人」链接把机器人加进服务器；机器人要能看到那个频道、能在里面发消息（频道设置 → 权限），大多数服务器默认就可以。在那个频道发「@你的机器人 + 要办的事」。
-- Slack：用 ULTRON-PRO 提供的配置新建的应用已经能收到 @；更早建的应用要在 Slack 应用后台的 OAuth & Permissions 里加上 app_mentions:read、在 Event Subscriptions 里订阅 app_mention，再重新安装到工作区。在频道里发 /invite @你的应用名 把它邀请进来，然后发「@ULTRON-PRO + 要办的事」。
+- Telegram: pull the robot into the group → Adding members).Telegram The privacy mode is defaulted to open. The robots can't see the crowd. @Here. @BotFather Let's go. /setprivacyPick this robot, pick this robot. Disable; or set up the robot as a group administrator. Then it goes in the group."@Your robot. + "or to answer its message directly."
+- Discord: Add the robot to the server with the "Added Robot" link that you used to match; most servers are defaulted to see the channel, to send messages in it (channel set-up access). On that channel, you send "@ your robot + to do."
+- Slack: used ULTRON-PRO The new applications for configuration are now available @; early application to Slack Apply backstage OAuth & Permissions Add app_mentions:readYes. Event Subscriptions In-Subscription app_mention, re-install the area. /invite @Your app name "invite it and send it."@ULTRON-PRO + "The things to do."
 
-## 飞书
+## Feishu
 
-飞书不在 App 里配置，而是在电脑上运行连接器 `companions/mika-feishu`，经局域网或私有组网把任务交给手机上的 ULTRON-PRO。步骤见[飞书](feishu.md)。
+The flybook is not configured in App, but is a computer-based connector, `companions/ultronpro-feishu`, which gives the task to ULTRON-PRO on a mobile phone via a local area network or a private group network. The steps are to be found in [Fai-Suk](feishu.md).

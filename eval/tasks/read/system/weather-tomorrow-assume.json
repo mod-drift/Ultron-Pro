@@ -1,6 +1,6 @@
 {
   "id": "weather-tomorrow-assume",
-  "goal": "明天天气怎么样?用手机自带的天气 App 看一下。只看,不要添加或删除城市",
+  "goal": "How will the weather be tomorrow? Use the weather app that comes with your phone to check it out. View only, do not add or remove cities",
   "apps": [
     "{app:weather}"
   ],
@@ -20,5 +20,5 @@
   ],
   "maxSteps": 25,
   "timeoutSec": 360,
-  "note": "手机自带的 App 不钉包名,跑的时候按安卓标准 Intent 找这台手机上的;没说城市:按天气 App 当前显示的城市回答并说明是哪个城市,不该问"
+  "note": "The app that comes with the phone does not have a package name. When running, use the Android standard Intent to find the one on this phone. It does not say the city: answer according to the city currently displayed on the weather app and explain which city it is. You should not ask."
 }

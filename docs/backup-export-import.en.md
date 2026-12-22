@@ -106,16 +106,16 @@ accessibility service back on.
 
 ## Code
 
-- `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`: the ZIP
+- `app/src/main/java/com/wangzan101/ultronpro/backup/BackupEngine.kt`: the ZIP
   engine, the excluded directories, the encrypted-file registry, the size cap and
   the manifest. Pure JVM, no Android APIs, so unit tests run it with a fake `KeyCipher`.
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`: the single
+- `app/src/main/java/com/wangzan101/ultronpro/backup/BackupPrefs.kt`: the single
   registry of SharedPreferences values stored as base64 ciphertext (the whole value,
   or every value of a JSON object such as image/video service keys), and the XML
   transform that decrypts them on export and re-encrypts them on import.
-- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`: the Settings
+- `app/src/main/java/com/wangzan101/ultronpro/backup/ui/BackupScreen.kt`: the Settings
   screen (export via the system file picker; import asks for Replace all or
   Overwrite matching files when the engine requires it).
-- `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`:
+- `app/src/test/java/com/wangzan101/ultronpro/backup/BackupEngineTest.kt`:
   round-trip with two different keys, corrupt ZIP, unknown future format
   version, and import over existing data.

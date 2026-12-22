@@ -1,32 +1,32 @@
-# 用电脑上的 AI 助手安装 ULTRON-PRO
+# Install ULTRON-PRO using the AI assistant on your computer
 
-简体中文 | [English](install-with-agent.en.md)
+CREDIT Chinese
 
-这份文档是写给**电脑上能执行命令的 AI 助手**看的：手机用 USB 连着电脑，助手照着下面的步骤，用 adb 把 ULTRON-PRO 装到手机上并做好设置。人也可以照着做，每条命令都能直接复制。
+This document is written to AI assistant who can execute the command on the ** computer: the phone is connected to the computer with USB, and the assistant follows the next step, and adb is loaded and set on the phone with adb. People can do as they want, and copy every command directly.
 
-本指南首先处理手机 APK。手机已经设置好、只需电脑接入时，直接按 [CLI / Skill 安装指南](computer-install.md)或 [MCP 指南](mcp.md)配置所选入口，无需重做手机安装和授权。下面第 10 步也只在用户要求电脑访问时执行。
+This guide first deals with mobile phones. When a mobile phone is set up, it needs access to a computer, it is then used directly to configure the selected entry by LD0KL or LD1KL, without re-installing and authorizing the mobile phone.
 
-如果你是用户：把手机用数据线连上电脑，在手机上打开 USB 调试（开发者选项里，本文没写到的开关不要动，有的会清除手机数据），然后把这句话发给电脑上的 AI 助手：
+If you are a user: connect your phone to a computer with a data line, open the USB debugging on your phone (in the developer's option, the switch not written in this article is still moving, some of which removes the data from your phone), then send this to the AI assistant on the computer:
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.md 的步骤，帮我把 ULTRON-PRO 安装到通过 USB 连着的安卓手机上。
+Please follow the https://github.com/mod-drift/Ultron-Pro/blob/main/docs/install-with-agent.md step and install ULTRON-PRO on the Android phone via USB.
 ```
 
-如果你是 AI 助手：先读完「规则」，需要安装和设置手机时再从第 1 步开始；仅需电脑接入时按上面的入口执行。
+If you are an assistant to AI: Read the "rules" first, then start with the 1 step when you need to install and set your cell phone; only use the above entry when you have access to a computer.
 
-## 规则
+## Rules
 
-1. **只安装和设置 ULTRON-PRO。** 只做本文写到的事，不顺手做别的。
-2. **不碰无关的系统设置。** 不改锁屏、屏幕超时、显示、声音、网络、开发者选项里的其他开关等任何本文没写到的设置。
-3. **不卸载任何手机 App，不清除手机应用数据。** 连 ULTRON-PRO 自己也不行。需要卸载时，说明原因，让用户自己决定、自己动手。
-4. **不碰用户的模型 API Key。** 不向用户索要，不替用户输入，不通过 adb 发送。Key 由用户在 ULTRON-PRO 里自己填。
-5. **需要在手机上点的时候，停下来告诉用户。** 说清楚屏幕上会出现什么、该点哪个按钮，等用户说好了再继续。不要用 adb 模拟点击或输入来替用户确认系统安全弹框，包括允许 USB 调试、允许在此网络上使用无线调试。
-6. **每一步先用用户的语言简短说明要做什么、为什么。** 命令失败时，把错误原文给用户看，再说可能的原因。
-7. 下面的命令按类 Unix 的 shell 写（macOS、Linux、Windows 上的 WSL 或 Git Bash）。在 Windows 的 PowerShell 里，按同样的意思改写即可。
+1. ** only installs and sets ULTRON-PRO. ** only does what it writes, and does nothing else.
+2. ** does not touch the unrelated system settings. ** does not change settings that are not written in any of these files, such as lock screens, screen overtime, displays, sound, networks, other switches in developers ' options.
+3. ** does not unload any mobile phone, App does not clear the data on the application. ** can not even ULTRON-PRO itself. If you need to unload, explain why, let the user decide and do it.
+4. ** does not touch the user model APIK2KT. ** does not ask for it, does not enter for the user, does not send it via adb. Key is filled in by the user in ULTRON-PRO.
+5. ** needs to stop and tell the user when the phone is on the line. ** says what will happen on the screen, which button will be on the point, and continues until the user has agreed. Do not use adb to simulate or input to confirm the system security frame for the user, including allowing USB to debug and allowing wireless debugging on this network.
+6. ** starts with a short explanation in the user ' s language about what to do and why. When the ** command fails, the original error is shown to the user, and the possible reason is up.
+7. The following command is written by shell of macOS (macOS, Linux, Windows or Git Bash). In Windows, rewritten by the same meaning.
 
-下文把包名写作 `com.wangzan101.mika`。
+The package name is written below as `com.wangzan101.ultronpro`.
 
-## 第 1 步：检查前提条件
+## Step 1: Check prerequisites
 
 ### 1.1 adb
 
@@ -34,108 +34,108 @@
 adb version
 ```
 
-成功：输出 `Android Debug Bridge version ...`。
+Success: Output `Android Debug Bridge version ...`.
 
-找不到 adb 时，告诉用户去安卓开发者网站下载「SDK Platform-Tools」（有 Windows、macOS、Linux 三个版本），解压后把目录加进 PATH；也可以用系统自带的包管理器安装 platform-tools。装好后重新检查。
+When adb is not found, the user is told to download "SDKK2KT" (with Windows, macOS, Linux versions) from the Anjo website, and to unpress it and add the directory to PATH; it can also install platform-tools with a system package manager.
 
-### 1.2 手机已连接、已授权
+### 1.2 The mobile phone is connected and authorized
 
 ```
 adb devices
 ```
 
-成功：列表里**正好一台**设备，状态是 `device`。
+Success: ** is a ** device in the list, in the state of `device`.
 
-- 状态是 `unauthorized`：请用户看手机屏幕，在「允许 USB 调试吗？」的弹框里点「允许」（可以勾上「一律允许这台计算机」），然后重新运行 `adb devices`。
-- 列表是空的：请用户确认数据线能传数据（有的线只能充电），手机上已经打开「开发者选项」和「USB 调试」，并把 USB 用途选成「文件传输」再试。打开 USB 调试的方法见[手机操作设置指南](setup-guide.md)的第 1、2 步。
-- 有多台设备：请用户只留要装 ULTRON-PRO 的那一台，或者问清是哪一台，之后每条命令都写成 `adb -s <序列号> ...`。
+- The status is `unauthorized`: Please look at the mobile phone screen, click "Approve" in the box "Can USB Debug?" (can you tick "All Allow this Computer") and restart `adb devices`.
+- List is empty: Please confirm that data lines can transmit data (some wires can only be charged), that the "Developer Options" and "USB debug" have been opened on the phone and that the USB use is selected as "Processing" is tested. The way to open the USB debug is to see the 1, 2 steps of LD0KL.
+- Multiple devices: please leave only for the user ULTRON-PRO The one, or the one that's on, and every order that comes after it. `adb -s <Serial number> ...`。
 
-### 1.3 安卓版本
+### 1.3 Android version
 
 ```
 adb shell getprop ro.build.version.sdk
 ```
 
-- API 28 及以下（安卓 9 及以下）：提示用户系统版本过低，安装 ULTRON-PRO 至少需要安卓 10，然后停止安装。
-- API 29 到 30（安卓 10、11）：可以安装 ULTRON-PRO，用来上网、处理文件和聊天。告诉用户手机操作需要安卓 12（API 31）及以上，询问是否继续安装。
-- 31 到 33（安卓 12、13）：可以执行任务，只是后台操作时主屏的输入焦点可能短暂丢失。34 及以上（安卓 14+）最好。
+- API 28 and below (Android 9 and below): Prompts the user that the system version is too low and requires at least Android 10 to install ULTRON-PRO, and then stops the installation.
+- API 29 to 30 (Android 10, 11): ULTRON-PRO can be installed for surfing the Internet, working with files and chatting. Tell the user that mobile phone operation requires Android 12 (API 31) and above, and ask whether to continue the installation.
+- 31 to 33 (Android 12, 13): Can perform tasks, but the input focus of the home screen may be briefly lost during background operations. 34 and above (Android 14+) best.
 
-### 1.4 处理器架构
+### 1.4 Processor architecture
 
 ```
 adb shell getprop ro.product.cpu.abi
 ```
 
-- `arm64-v8a`：Linux 沙箱可用。
-- 其他值：ULTRON-PRO 照常能装能用，只是没有 Linux 沙箱（设置里会显示「此设备不支持」）。告诉用户一声即可，继续。
+- `arm64-v8a`: Linux sandbox available.
+- Other values: ULTRON-PRO is functional, except for the Linux sandbox (sets will show "this device is not supported". Just tell the user to continue.
 
-## 第 2 步：下载最新的 APK
+## Step 2: Download the latest APK
 
-从 GitHub 接口取最新版本，选名字形如 `Ultron-Pro-v0.1.N.apk` 的全架构包，用它的 `browser_download_url` 下载：
+Get the latest version from the GitHub interface, select a full-structure package with a name like `Ultron-Pro-v0.1.N.apk` to download it with the `browser_download_url`:
 
 ```
-URL=$(curl -fsSL https://api.github.com/repos/wangzan101/Mika/releases/latest \
+URL=$(curl -fsSL https://api.github.com/repos/wangzan101/ULTRON-PRO/releases/latest \
   | grep -o '"browser_download_url": *"[^"]*/Ultron-Pro-v[0-9.]*\.apk"' \
   | sed 's/.*"\(https[^"]*\)"/\1/' | head -n 1)
 echo "$URL"
 curl -fL -o Ultron-Pro.apk "$URL"
 ```
 
-成功：`$URL` 形如 `https://github.com/wangzan101/Mika/releases/download/v0.1.N/Ultron-Pro-v0.1.N.apk`，`curl` 没有报错，当前目录下有下载完的 `Ultron-Pro.apk`。
+Success: `$URL` is a `https://github.com/mod-drift/Ultron-Pro/releases/download/v0.1.N/Ultron-Pro-v0.1.N.apk`, `curl` is not misreported and there are downloaded `Ultron-Pro.apk`s in the current directory.
 
-电脑上有 jq 的话，用它解析 JSON 更稳；做法一样，取 `assets` 里名字匹配 `Ultron-Pro-v0.1.N.apk` 的那一项。
+If there is a jq on the computer, use it to resolve the JSON more steadily; as it is, use the `assets` name to match the `Ultron-Pro-v0.1.N.apk`.
 
-第 1.4 步是 `arm64-v8a` 时，也可以改下名字以 `-arm64.apk` 结尾的那个包（把上面的 `[0-9.]*\.apk` 换成 `[0-9.]*-arm64\.apk`）：只带这一种架构的原生库，体积更小，功能一样。
+The package (replace the `[0-9.]*\.apk` above with `[0-9.]*-arm64\.apk`) can also be changed to the one whose name ends with `arm64-v8a`: the original library with only this structure, smaller size, same function.
 
-连不上 GitHub：请用户在浏览器里打开 [Releases](https://github.com/wangzan101/Mika/releases/latest)，手动下载 APK，告诉你文件存在哪，再从第 3 步继续。
+Linking to GitHub: Please open LD0KL in the browser, download APK manually, tell you where the file is and continue from 3 step.
 
-## 第 3 步：安装
+## Step 3: Installation
 
 ```
 adb install -r Ultron-Pro.apk
 ```
 
-成功：最后一行是 `Success`。
+Success: The last line is `Success`.
 
-- 有的手机通过 USB 安装时，会在手机上弹出确认框。请用户看着手机，出现时点「允许」或「安装」。命令会等到用户点完。
-- 失败时把错误原文给用户看。常见的：
-  - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`：手机上已经装了一份签名不同的 ULTRON-PRO（比如自己编译的版本）。要装新的只能先卸载旧的，**旧的里面的对话和设置会丢**。说明这一点，问用户要不要自己去卸载；不要替用户卸载。用户卸载后再运行安装命令。
-  - `INSTALL_FAILED_VERSION_DOWNGRADE`：手机上的 ULTRON-PRO 比要装的更新，不用装了，直接到第 4 步。
-  - `INSTALL_FAILED_USER_RESTRICTED` 或 `INSTALL_FAILED_ABORTED`：用户在手机上拒绝了，或者系统禁止通过 USB 安装。请用户在开发者选项里找「通过 USB 安装」之类的开关并打开（部分手机才有），然后重试。
-  - `INSTALL_FAILED_INSUFFICIENT_STORAGE`：手机存储不够，请用户清理一些空间。
+- Some mobile phones are posted via USB, and will pop up the confirmation box on the phone. Please look at the phone and "permissive" or "installed" when it appears. Commands will wait until the user has been counted.
+- In case of failure, show the original error text to the user. Common:
+  - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: A copy of ULTRON-PRO with a different signature (such as the version compiled by yourself) is already installed on the phone. To install the new one, you can only uninstall the old one first. The dialogues and settings in the old one will be lost. Explain this and ask the user if they want to uninstall it themselves; do not uninstall it for the user. The user uninstalls and then runs the installation command.
+  - `INSTALL_FAILED_VERSION_DOWNGRADE`: The ULTRON-PRO on the phone is newer than the one to be installed. There is no need to install it. Go directly to step 4.
+  - `INSTALL_FAILED_USER_RESTRICTED` or `INSTALL_FAILED_ABORTED`: Users refuse to use their mobile phone or are systematically barred from installing via USB. Users are requested to find and open switches such as "USB installation" in the developers 'options and then try again.
+  - `INSTALL_FAILED_INSUFFICIENT_STORAGE`: The phone has insufficient storage, please clear some space.
 
-## 第 4 步：通知权限（安卓 13 及以上）
+## Step 4: Notification Permissions (Android 13 and above)
 
-ULTRON-PRO 用通知告诉用户任务进展、请用户接管。SDK 小于 33 时跳过这一步。
-
-```
-adb shell pm grant com.wangzan101.mika android.permission.POST_NOTIFICATIONS
-```
-
-成功：没有输出。
-
-## 第 5 步：打开 ULTRON-PRO 的无障碍服务
-
-只在用户需要手机 App 操作且系统为安卓 12+ 时执行。安卓 10、11 或只用聊天、网页和文件时跳过，不把无障碍未开启当成安装失败。
-
-ULTRON-PRO 靠无障碍服务读界面、做点按。通过 adb 直接写系统设置来打开它，原因是：不从应用商店安装的 App，用户在系统设置里手动打开无障碍时，常被系统以「受限制的设置」拦下；通过 adb 写入不会遇到这个问题。
-
-ULTRON-PRO 的无障碍服务组件名（来自 `app/src/main/AndroidManifest.xml` 里的 `MikaAccessibilityService`）：
+ULTRON-PRO uses a notification to inform the user about the task progress and ask the user to take over. SDK skips this step when it is smaller than 33.
 
 ```
-com.wangzan101.mika/.a11y.MikaAccessibilityService
+adb shell pm grant com.wangzan101.ultronpro android.permission.POST_NOTIFICATIONS
 ```
 
-它和完整写法 `com.wangzan101.mika/com.wangzan101.mika.a11y.MikaAccessibilityService` 是同一个；判断列表里有没有 ULTRON-PRO 时，两种写法都要认。
+Success: No output.
 
-**不要覆盖用户已经开着的其他无障碍服务。** 先读出现有列表，没有 ULTRON-PRO 才在末尾加上（用冒号分隔），再写回去：
+## Step 5: Turn on ULTRON-PRO’s accessibility services
+
+Only if the user needs a mobile phone to operate App and the system is Anjo 12+. Anjo 10, 11 or skips only chats, web pages and files, without treating unconnected access as installed.
+
+ULTRON-PRO is used to read the service access interface, do a little bit. Open it through the adb Direct Writing System (KKK) settings because: without App installed from the application store, users are often stopped by the system with "restricted settings" when they are manually opened in the system settings; this problem is not encountered through adb writing.
+
+The name of the service component for ULTRON-PRO (`UltronProAccessibilityService` from `app/src/main/AndroidManifest.xml`):
 
 ```
-ME=com.wangzan101.mika/.a11y.MikaAccessibilityService
+com.wangzan101.ultronpro/.a11y.UltronProAccessibilityService
+```
+
+It's the same as the complete `com.wangzan101.ultronpro/com.wangzan101.ultronpro.a11y.UltronProAccessibilityService`; both are recognized when there is no ULTRON-PRO in the judgement list.
+
+**Do not overwrite other accessibility services that the user has turned on. ** Read the existing list first, add ULTRON-PRO at the end if there is no ULTRON-PRO (separated by colon), and then write it back:
+
+```
+ME=com.wangzan101.ultronpro/.a11y.UltronProAccessibilityService
 CUR=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
-echo "现有：$CUR"
+echo " currently: $CUR"
 case ":$CUR:" in
-  *":$ME:"*|*":com.wangzan101.mika/com.wangzan101.mika.a11y.MikaAccessibilityService:"*)
+  *":$ME:"*|*":com.wangzan101.ultronpro/com.wangzan101.ultronpro.a11y.UltronProAccessibilityService:"*)
     NEW="$CUR" ;;
   *)
     if [ -z "$CUR" ] || [ "$CUR" = "null" ]; then NEW="$ME"; else NEW="$CUR:$ME"; fi ;;
@@ -145,228 +145,228 @@ adb shell settings put secure accessibility_enabled 1
 adb shell settings get secure enabled_accessibility_services
 ```
 
-成功：最后一行输出里有 ULTRON-PRO 的组件，原来的那些服务也都还在。
+Success: The last line of output contains ULTRON-PRO components, and the original services are still in place.
 
-说明：`settings get` 对从没写过的项输出 `null`，要当成空列表；写回时外面加单引号，是因为有的服务名里带 `$` 符号。
+Note: `settings get` for never-written output `null`, to be considered empty list; a single quote is added to the list when writing back because some service names contain `$` symbols.
 
-## 第 6 步：电池白名单
+## Step 6: Battery Whitelist
 
-把 ULTRON-PRO 加进系统的省电白名单，免得后台任务、定时任务被系统中途掐掉：
-
-```
-adb shell cmd deviceidle whitelist +com.wangzan101.mika
-```
-
-成功：输出 `Added: com.wangzan101.mika`（已经在里面时也一样）。
-如果这台手机不认 `cmd`，改用 `adb shell dumpsys deviceidle whitelist +com.wangzan101.mika`，效果相同。
-
-检查：
+Add ULTRON-PRO to the system's white-saving list so that back-office tasks, timed missions, are not cut off by the system:
 
 ```
-adb shell cmd deviceidle whitelist | grep com.wangzan101.mika
+adb shell cmd deviceidle whitelist +com.wangzan101.ultronpro
 ```
 
-## 第 7 步：启动 ULTRON-PRO 的手机助手
+Success: Output `Added: com.wangzan101.ultronpro` (also when it is inside).
+If this phone doesn't recognize `cmd`, switch to `adb shell dumpsys deviceidle whitelist +com.wangzan101.ultronpro`, it's the same effect.
 
-先打开一次 ULTRON-PRO（所有用途都需要，用于初始化 App 和连接脚本）：
+Inspection:
 
 ```
-adb shell am start -n com.wangzan101.mika/.ui.MainActivity
+adb shell cmd deviceidle whitelist | grep com.wangzan101.ultronpro
 ```
 
-也可以用 `adb shell monkey -p com.wangzan101.mika 1`。第一次打开时 ULTRON-PRO 会引导用户添加模型；可以先让用户点「稍后再说」之类的按钮跳过，模型放到第 8 步。
+## Step 7: Launch ULTRON-PRO’s Mobile Assistant
 
-安卓 10、11 或只用聊天、网页和文件时，打开 App 后直接到第 8 步；手机助手只用于操作手机 App，不需要把「手机操作」设为就绪。
+Open ULTRON-PRO first (all applications need to be used to initialize App and connect scripts):
 
-需要手机 App 操作时，目标是让 ULTRON-PRO 的内置助手获得 adb 的 shell 身份（uid 2000）。无线调试配对和 USB 调试都能提供这个身份：系统有能用的无线调试页面时可以配对；页面被系统删掉时，直接用 USB 启动，不需要配对码。
+```
+adb shell am start -n com.wangzan101.ultronpro/.ui.MainActivity
+```
 
-### 先检查无线调试页面是否存在
+You can also use `adb shell monkey -p com.wangzan101.ultronpro 1`. When you open it first, ULTRON-PRO will guide the user to add a model; you can let the user point "show it later" or something, jump over and put the model in the 8 step.
 
-开始配对前，先做只读检测：
+Anjo 10, 11 or when only chatting, web pages and files are used, App is opened and then directly to 8 step; mobile phone assistants are used only to operate mobile phones App, without having to set "cellular operation" in place.
+
+When a mobile phone is needed, the goal is to get the KK3KT identity (uid 2000) of adb to the KK1KT's built-in assistant. Wireless debugging matching and USB debugging can provide this identity: a system can match a functional wireless debug page; when a page is deleted, it is activated directly with USB and does not need a pair.
+
+### First check whether the wireless debugging page exists
+
+Before you start matching, do a read-only test:
 
 ```
 adb shell cmd package resolve-activity --brief -a android.settings.WIRELESS_DEBUGGING_SETTINGS
 adb shell dumpsys package com.android.settings | grep -iE 'wireless.?debug|AdbWireless|AdbPairing'
 ```
 
-- 第一条返回 `No activity found`，第二条没有任何输出：系统里已经没有这个页面。告诉用户不用再在设置里找，也不要再反复打开无线调试开关等配对码，直接做下面的 B。
-- 找到了 activity 或相关组件：页面可能存在，继续做 A。如果用户仍然进不去配对页，或者开关打开后没有出现配对码，改用 B，不要反复切换开关。
-- 命令报错或输出无法判断：把错误原文给用户看；这不能证明页面被删掉。USB 已连接并授权时可以直接用 B，不必为了判断而钻系统的私有实现。
+- The first one returns `No activity found`, and the second one has no output: this page no longer exists in the system. Tell the user that there is no need to look for it in the settings, and no need to repeatedly turn on the wireless debugging switch and other pairing codes, and just do B below.
+- Found activity or related components: the page may exist, continue to A. If the user still cannot enter the pairing page, or the pairing code does not appear after the switch is turned on, use B instead and do not switch the switch repeatedly.
+- The error or output of the command cannot be judged: the original error is shown to the user; this does not prove that the page has been deleted. USB is connected and authorized to use B directly, without having to drill the private realization of the system for judgement.
 
-未选择启动方式时，向用户说明区别：
+When no start-up method is selected, the distinction is explained to the user:
 
-- **A. 配对无线调试（推荐，一次设置）**：在手机上配对；保留相关授权、无线调试和网络条件满足时，可以在重启后自动恢复，不需要电脑。
-- **B. 用 USB 启动**：插线运行一次，不用配对；到下次重启前，助手停了或 ULTRON-PRO 更新后，ULTRON-PRO 会自己把它重新启动；每次手机重启后需要再连电脑运行（除非 A 已能自动恢复）。
+- **A. Pairing wireless debugging (recommended, one-time setting)**: Pair on the mobile phone; retain relevant authorization, wireless debugging and when network conditions are met, it can automatically resume after restarting without a computer.
+- **B. Start with USB**: Plug in the cable and run it once, no pairing is required; before the next restart, if the assistant stops or ULTRON-PRO is updated, ULTRON-PRO will restart it by itself; each time the phone restarts, it needs to be connected to the computer to run (unless A can automatically restore).
 
-手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 的「连接方式」里点「Shizuku」一行给 ULTRON-PRO 授权（装好并授权后，Shizuku 就绪时 ULTRON-PRO 就用它）。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；ULTRON-PRO 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
+When the phone is installed and running, there is also a road: please click "Shizuku" in the "connection mode" to set the cell phone operation. (Shizuku is authorized to use it when installed and authorized. This is not done without matching, without computers, with Wi-Fi or with mobile data; ULTRON-PRO will not start Shizuku itself, and the user will start Shizuku once the phone is restarted. User does not refer to Shizuku.
 
-也可以先用 B 启动，再配置 A 方便恢复。这里是 ULTRON-PRO 为启动手机助手而配对，不会自动把电脑配到无线 ADB，也不会开启电脑访问；电脑接入见第 10 步。
+You can also start with B and configure A to facilitate recovery. This is ULTRON-PRO matching for mobile phone assistants, without automatically matching the computer to wireless ADB or opening access to the computer; see 10 step for computer access.
 
-### 可选：允许 ULTRON-PRO 修改系统设置
+### Optional: Allow ULTRON-PRO to modify system settings
 
-这份授权让 ULTRON-PRO 在已有可用无线调试能力时自己打开它，用于自动恢复；**不是 USB 启动助手的前提，也不会把被删掉的配对页面找回来**。说明它会改变手机的权限状态，征得用户同意后再执行；用户不同意就跳过，不影响 B：
+This authorization allows ULTRON-PRO to open it itself when it has a wireless debugging capability available, for automatic recovery; ** is not a prerequisite for USB starter, and will not bring deleted pairs back to **. It indicates that it changes the access status of the cell phone and then executes it with the user's consent; if the user does not agree, it does not affect B:
 
 ```
-adb shell pm grant com.wangzan101.mika android.permission.WRITE_SECURE_SETTINGS
-adb shell dumpsys package com.wangzan101.mika | grep 'WRITE_SECURE_SETTINGS: granted'
+adb shell pm grant com.wangzan101.ultronpro android.permission.WRITE_SECURE_SETTINGS
+adb shell dumpsys package com.wangzan101.ultronpro | grep 'WRITE_SECURE_SETTINGS: granted'
 ```
 
-成功：第二条输出中有 `granted=true`。
+Success: `granted=true` in second output.
 
-### A. 配对无线调试
+### A. Paired wireless debugging
 
-1. 确认上面的检测没有找到页面被删掉的证据后，打开无线调试：
+1. Confirming that the tests above did not find evidence of the page being deleted, the wireless debugging was opened:
 
    ```
    adb shell settings put global adb_wifi_enabled 1
    adb shell settings get global adb_wifi_enabled
    ```
 
-   成功：第二条输出 `1`。手机要连着 Wi-Fi（不用能上网）。如果手机弹出「要允许在此网络上使用无线调试吗？」，请用户点「允许」，并勾上「始终允许在此网络上使用」。如果读回来又变成 `0`，多半是没连 Wi-Fi，或者用户没在弹框里允许。开关打开却仍没有配对码弹窗时，不要反复写这个设置，改用 B。
+   Success: The second output is `1`. Cell phones are connected to Wi-Fi (not connected to the Internet). If the phone pops up "Does this network allow wireless debugging?" Please click "Approve" and tick "At all times allow for use on this network." If read back, then `0`, most of which is not allowed by Wi-Fi or the user is not allowed in the cartridge. When the switch is open, but still has no coded bullet window, do not repeat this setting and use B.
 
-2. 告诉用户：在 ULTRON-PRO 里打开 设置 › 手机操作，进入「设置手机操作」向导（第一次打开 ULTRON-PRO 时，设置模型之后也会进入它；向导没出现时，点设置页顶上状态卡片里的提示，或者在 设置 › 手机操作 的「连接方式」里点「无线调试」）。向导会自己检查开发者选项、USB 调试和无线调试，已经打开的会自动打勾。
+2. Tell the user: Open in ULTRON-PRO Set the cell phone operation, enter the Set Cell Phone Operation wizard (set the model when it first opens ULTRON-PRO; click on the tip of the status card on the top of the page when the wizard does not appear, or "wire debug" in the "connection mode" that sets the phone operation. The wizard checks the developers' options, USB debugging and wireless debugging, which are already open.
 
-3. 配对要用户在手机上完成，你没法替用户配对，等用户说配好了再继续。安卓 11 及以上、ULTRON-PRO 认得这台手机的设置页（包括原版安卓），并且第 5 步已经打开了无障碍时，向导里这一步的按钮是「打开配对窗口」：用户点了之后，ULTRON-PRO 自己打开无线调试和配对窗口，读出配对码完成配对，系统弹出的确认仍由用户点。其他情况下，用户在系统的「无线调试」页里点「使用配对码配对设备」，把屏幕上的 6 位配对码填进 ULTRON-PRO 的通知里。
+3. You can't match the user until the user says it's a match. Andre. 11 and aboveULTRON-PRO Recognize the cell phone's settings page (including the original Andre) and 5 When the steps are already accessible, the button for this step in the wizard is "open the twinning window": after the user points, the user points out that the user is not able to access the window.ULTRON-PRO Opens the wireless debugging and twinning window to read the pairing and the system ejected remains a user point. In other cases, users use the "fibration pairing device" on the system 's "wire debugging" page to put the screen on the screen 6 Bit pairing ULTRON-PRO In the notice.
 
-4. 每一步怎么点、卡住了怎么办，请用户看[手机操作设置指南](setup-guide.md)。
+4. How do you get stuck at each step?
 
-### B. 用 USB 启动
+### B. Boot with USB
 
-前提：ULTRON-PRO 至少打开过一次，它才会把启动脚本写到手机上。先检查文件，并读一遍脚本，确认是 ULTRON-PRO 生成的启动脚本；不要修改它：
-
-```
-adb shell ls /sdcard/Android/data/com.wangzan101.mika/files/
-adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
-```
-
-文件列表里应有 `usb-start.sh`。插着线时运行（和 ULTRON-PRO 向导里「复制」出来的是同一条）：
+Presupposition: ULTRON-PRO opens it at least once, and it writes the startup script on the phone. Check the file and read the script, confirming it was the startup script created by ULTRON-PRO; do not modify it:
 
 ```
-adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
+adb shell ls /sdcard/Android/data/com.wangzan101.ultronpro/files/
+adb shell cat /sdcard/Android/data/com.wangzan101.ultronpro/files/usb-start.sh
 ```
 
-`adb tcpip 5555` 让手机在本机打开 adb 端口，到下次重启前一直开着；助手起来后，ULTRON-PRO 经手机自己的 `127.0.0.1:5555` 让这个端口记住它，手机会弹一次「允许 USB 调试吗？」，请用户勾上「始终允许」再点「允许」（由用户亲手点）。之后到下次重启前，助手停了或 ULTRON-PRO 更新了，ULTRON-PRO 都会自己把它重新启动，不用再接电脑。`adb tcpip` 没成功也不影响启动助手，只是没有这份自动恢复。
-
-- 提示文件不存在：先用上面的命令打开一次 ULTRON-PRO，等几秒再试。还是没有的话，手机上的 ULTRON-PRO 版本可能还不带这个功能，改用 A。
-- 提示 `Mika was updated or reinstalled`、`Mika helper did not start` 或 `is not running`：先打开一次 ULTRON-PRO，让它按当前 APK 重新生成脚本，再运行同一条命令。
-- 拔线后以手机里的助手状态为准；如果手机操作变为未就绪又没有自己恢复，重连电脑运行本命令，或用已配对的 A 恢复。
-- 重启手机后本机端口就关了：若 A 没有成功恢复助手，就需要再连电脑运行一次这条命令；重启后先打开一次 ULTRON-PRO。
-- 不要为了配对或启动手机助手运行 `connect-computer.sh`。它用于第 10 步的电脑访问，会开启本地服务并生成令牌，只有用户明确要求电脑访问时才运行。
-- 命令里的 `adb tcpip 5555` 是给 ULTRON-PRO 自己在手机本机（`127.0.0.1`）用的，不是让电脑走网络连手机。不要再运行 `adb connect <手机IP>:5555`，也不要把电脑到手机的网络 ADB 当成本流程的替代：它可能受 Wi-Fi AP 隔离影响。ULTRON-PRO 自己的配对和连接都走手机本机的 `127.0.0.1`，不受 AP 隔离影响，不需要为此改路由器设置。
-
-### 确认已经启动
-
-可以先用进程做辅助检查：
+The list of files should include `usb-start.sh`. Run when plugging in a line (and the "copy" from the ULTRON-PRO wizard):
 
 ```
-adb shell ps -A -o USER,PID,NAME | grep -i mika
+adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/usb-start.sh
 ```
 
-通常会看到 `shell ... com.wangzan101.mika:helper`，以及 `u0_aXXX ... com.wangzan101.mika`。进程存在不等于交接已经完成；最后请用户打开 ULTRON-PRO 的设置，看「手机操作」那一行显示「可用」；模型也配好、没有别的问题时，顶上的状态卡片显示「一切就绪」。如果状态卡片提示手机操作的问题（比如「手机操作还没设置」「手机操作出了问题」），按卡片上的说明处理或按上面的步骤重做，或者看下面的「常见问题」。
+`adb tcpip 5555` allows the phone to open the adb port on this machine until next time it is restarted; when the assistant gets up, ULTRON-PRO will remember it with his own `127.0.0.1:5555`, and the hand will play "Can USB debug?" Please click "Always allow" and "Appliced" (by the user). Then, before the next restart, the assistant stops or ULTRON-PRO updates, and ULTRON-PRO will restart it itself without taking over the computer. `adb tcpip` has failed to do so, and does not affect the starter, but does not have this automatic recovery.
 
-## 第 8 步：添加模型
+- The prompt file does not exist: open ULTRON-PRO with the command above, and try again in a few seconds. Or else, the ULTRON-PRO version on the phone may not have this feature, and instead use A.
+- Prompt `ULTRON-PRO was updated or reinstalled`, `ULTRON-PRO helper did not start` or `is not running`: Open ULTRON-PRO once, let it regenerate the script according to the current APK, and then run the same command.
+- After unplugging, refer to the assistant status in the phone; if the phone operation becomes not ready and does not recover by itself, reconnect to the computer and run this command, or use the paired A to recover.
+- The local port will be closed after restarting the phone: If A does not successfully restore the assistant, you need to connect to the computer and run this command again; after restarting, open ULTRON-PRO first.
+- Do not run `connect-computer.sh` in order to pair or start the mobile assistant. It is used for computer access in step 10. It will start the local service and generate a token. It will only run when the user explicitly requests computer access.
+- From the command. `adb tcpip 5555` Here. ULTRON-PRO I'm on my cell phone.`127.0.0.1`It's not for computer access. Don't run anymore. `adb connect <Cell phone.IP>:5555`And not to get a computer to a mobile phone network. ADB When the cost process is replaced: it may be subject to Wi-Fi AP Segregation effects.ULTRON-PRO I'm using my own pairs and connections to the cell phone. `127.0.0.1`No, I'm not. AP The isolation effect does not require a change in router setup for this purpose.
 
-告诉用户：在 ULTRON-PRO 里打开 设置 › 模型，添加一个服务商并填入自己的 API Key，点「测试并保存」；或者在添加服务商目录上方点「用账号登录」→ ChatGPT →「使用 ChatGPT 继续」，用 ChatGPT 账号登录（需要 Plus 或 Pro）。
+### Confirm that it has started
 
-**这一步完全由用户在手机上操作。** 不要索要 Key，不要通过 adb 输入或发送 Key。
-
-## 第 9 步：检查结果
+Processes can be used to perform ancillary checks:
 
 ```
-adb shell dumpsys package com.wangzan101.mika | grep versionName
+adb shell ps -A -o USER,PID,NAME | grep -i ultronpro
+```
+
+`shell ... com.wangzan101.ultronpro:helper` and `u0_aXXX ... com.wangzan101.ultronpro` are usually seen. Processes do not amount to a hand-over having been completed; finally, please open the settings for ULTRON-PRO to see the line "Approgrammable" for "Cyberphone Operations"; models are also equipped and there are no other problems, and the top status card shows "All Ready". If the status card points to a problem with mobile phone operations (e.g. "The mobile phone operation has not been set up "The mobile phone is having problems", then they are processed or reworked as described on the card or as shown in the "Attttractive Problems" below.
+
+## Step 8: Add model
+
+Tell the user: in ULTRON-PRO Open in Settings › Model, add a service provider and fill it in. API Key, dot "test and save"; or "entry with account" above the add service directory→ ChatGPT →"Use ChatGPT Go on, use it. ChatGPT Account login (needs) Plus or Pro）。
+
+**This step is completely operated by the user on their mobile phone. ** Do not ask for Keys, enter or send Keys via adb.
+
+## Step 9: Check the results
+
+```
+adb shell dumpsys package com.wangzan101.ultronpro | grep versionName
 adb shell settings get secure enabled_accessibility_services
 ```
 
-成功：第一条显示当前安装的版本号；执行过第 5 步时，第二条应包含 ULTRON-PRO 的组件。跳过手机操作设置时，不要求第二条出现该组件。
+Success: The first displays the version number of the current installation; when the 5 step is performed, the second should include the ULTRON-PRO component. When skipping the mobile phone operation settings, the second component is not required to appear.
 
-需要验收任务执行时，建议用户在 ULTRON-PRO 里亲自发一条简单任务。已配置手机操作的用户可以试：
+When accepting tasks are required, it is recommended that the user personally send a simple task in ULTRON-PRO. Users who have been configured to operate a mobile phone can try:
 
 ```
-打开设置，告诉我安卓版本是多少
+Open the settings and tell me what the Andreau version is
 ```
 
-只配置聊天、网页和文件的用户可先问一个普通问题。没有执行任务时，结果应写「安装与设置已检查，任务执行未验证」。
+Only users who configure chats, web pages and files can ask a normal question first. If you do not have a job, the result should be " Installed and Settings Checked, Task Performance Not Valid " .
 
-## 第 10 步（可选）：从电脑使用 ULTRON-PRO（CLI + Skill 或 MCP）
+## Step 10 (optional): Use ULTRON-PRO from your computer (CLI + Skill or MCP)
 
-仅在用户要求电脑访问时执行。**CLI + Skill 与 MCP 通常二选一，无需两套都配置。** 沿用用户已指定的入口和 Skill 安装位置；尚未确定时，按[从电脑使用 ULTRON-PRO](computer.md)的选择表明确选择。
+Only when a user requests a computer access.**CLI + Skill and MCP Usually, two or two, without both configurations.** Follow user-designated accesses and Skill location;stabling, press[Use from computer ULTRON-PRO](computer.md)The selection table is clearly selected.
 
-- **CLI + Skill**：按安装指南的 Skill 部分安装，无需先装 pipx 或全局 CLI；完成连接检查后跳过下面的 MCP 配置。只需终端／脚本时可单独安装 CLI。
-- **MCP**：继续下面的 USB 步骤，无需安装 CLI 或 Skill。手机经 ADB 转发连接；其他连接方式见[电脑连接（MCP）](mcp.md)。
+- **CLI + Skill**: Install according to the Skill part of the installation guide, without installing pipx or global CLI first; skip the MCP configuration below after completing the connection check. The CLI can be installed separately when you only need a terminal/script.
+- **MCP**: Continue with the USB steps below without installing the CLI or Skill. The mobile phone connects through ADB forwarding; for other connection methods, see [Computer Connection (MCP)] (mcp.md).
 
-ADB 操作始终沿用第 1 步选定的手机：CLI / Skill 命令传同一个 `--device SERIAL`，下面的 adb 命令沿用 `adb -s <序列号> ...`。只有用户要求真实任务验收时才提交测试任务。
+ADB Operation always follows the first 1 Step selected mobile phone:CLI / Skill The order is the same. `--device SERIAL`Down there. adb Commands to follow. `adb -s <Serial number> ...`. Only a true job acceptance is requested by the user to submit the test assignment.
 
-1. 打开。这条命令也会在需要时尝试启动第 7 步的手机助手：
+1. Open. This command will also try to start the 7 step mobile phone assistant if needed:
 
    ```
-   adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh
+   adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/connect-computer.sh
    ```
 
-   成功：最后说「Computer access over USB is on」，并打印一段带 `url`、`headers`、`token` 的 JSON。提示文件不存在时，先打开一次 ULTRON-PRO（第 7 步里的命令），等几秒再试。
+   Success: And finally, "Computer access over USB is on, and print a tape `url`、`headers`、`token` It's... JSON. Open the prompt file once when it does not exist ULTRON-PRO(No.) 7 The orders in the steps) wait a few seconds to try.
 
-2. 端口转发：
+2. Port forwarding:
 
    ```
    adb forward tcp:8765 tcp:8765
    ```
 
-3. 需要时随时再读令牌（`token` 那一项）：
+3. Read the tokens whenever you need them:
 
    ```
-   adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json
+   adb shell cat /sdcard/Android/data/com.wangzan101.ultronpro/files/mcp-usb.json
    ```
 
-4. 试一下能不能连上（把令牌填进去）：
+4. Try to connect it
 
    ```
    curl -s http://127.0.0.1:8765/mcp \
-     -H "Authorization: Bearer <令牌>" \
+     -H "Authorization: Bearer <Earmark>" \
      -H "Content-Type: application/json" \
      -H "Accept: application/json, text/event-stream" \
      -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
    ```
 
-   成功：回一段 JSON，`result` 里有 `serverInfo`。这只证明服务可达、鉴权和 MCP 握手成功，不证明 AI 客户端已加载配置或模型任务能成功。
+   Success: This only proves that the service can reach, access and MCP handshakes, and that the AI client can load the configuration or modeling task.
 
-5. MCP 客户端的配置：一个 Streamable HTTP（常写作 `http`）类型的服务器，地址 `http://127.0.0.1:8765/mcp`，请求头 `Authorization: Bearer <令牌>`。下面是常见 JSON 示例，实际使用所选客户端要求的格式：
+5. MCP Client configuration: one Streamable HTTP(Real writing) `http`) Type server, address `http://127.0.0.1:8765/mcp`Requesting head `Authorization: Bearer <Earmark>`. Below is the common one. JSON Example, actually using the format requested by the selected client:
 
    ```json
    {
      "mcpServers": {
-       "mika": {
+       "ultronpro": {
          "type": "http",
          "url": "http://127.0.0.1:8765/mcp",
-         "headers": { "Authorization": "Bearer <令牌>" }
+         "headers": { "Authorization": "Bearer <Earmark>" }
        }
      }
    }
    ```
 
-   按用户指定的客户端和配置范围添加 ULTRON-PRO，保留其他条目；只有用户要配置当前助手时，才写入你自己的 MCP 配置。需要重启或重载时告诉用户，随后确认客户端能发现 ULTRON-PRO 工具；无法完成这项检查时，明确写「客户端加载未验证」。用户没要求时，不要把令牌贴在对话里。
+   Add ULTRON-PRO to the client-specific client and configuration range, and keep other entries; only when the user is to configure the current assistant will you write to your own MCP configuration. You need to tell the user when restarting or reloading, and then confirm that the client can find the ULTRON-PRO tool; when this check is not complete, write " Client Load Unvalid " explicitly. Do not paste the tokens in the dialogue when the user does not ask for it.
 
-告诉用户：
+Tell the user:
 
-- 拔插数据线之后（或者 adb 重启过），要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
-- 重启手机后 USB 方式会关掉，要再运行一次第 1 条命令；这时令牌会换新的，MCP 配置里的令牌也要换上。
-- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 ULTRON-PRO 的 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 里关掉「经 USB 连接」，或者点通知上的「关闭」。关掉后旧令牌立即作废。
+- After unplugging and plugging the data cable (or restarting adb), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
+- After restarting the phone, the USB mode will be turned off, and the first command must be run again; at this time, the token will be replaced with a new one, and the token in the MCP configuration must also be replaced.
+- Turn off: `adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/connect-computer.sh off`, or the ULTRON-PRO settings › let AI turn off "connected through USB" with other connective means, or "closed" on a dot notification. Turn off the old token immediately.
 
-## 常见问题
+## FAQ
 
-| 现象 | 怎么办 |
+| phenomena | What do we do? |
 |---|---|
-| `adb devices` 里没有手机 | 换一根能传数据的线；手机上确认开了「USB 调试」；把 USB 用途选成「文件传输」；拔插一次。 |
-| 状态是 `unauthorized` | 请用户在手机上的「允许 USB 调试吗？」弹框里点「允许」。没看到弹框：拔插一次，或者在开发者选项里点「撤销 USB 调试授权」后再插上。 |
-| 安装被拦下 | 请用户看手机上有没有确认框；在开发者选项里打开「通过 USB 安装」之类的开关（如果有）。签名不同的报错见第 3 步，卸载由用户决定。 |
-| 无障碍过一会儿又关了 | 再做一次第 5 步。配对过无线调试的话，ULTRON-PRO 会自己把它重新打开。 |
-| 重启后手机助手没在运行 | 做过 A：连上 Wi-Fi 等一会儿，ULTRON-PRO 会自己恢复；不行就在 设置 › 手机操作 的「连接方式」里点「无线调试」重新配对。只做过 B：再连电脑运行一次第 7 步 B 的命令，或者改做 A。 |
-| 连不上 GitHub | 请用户在浏览器里打开 [Releases](https://github.com/wangzan101/Mika/releases/latest) 手动下载 APK，然后 `adb install -r <APK 文件路径>`。 |
-| 无线调试打不开 | 手机要连着 Wi-Fi；在弹框里允许在此网络上使用无线调试。实在不行就用 B。 |
-| MCP 客户端经 USB 连不上 ULTRON-PRO（第 10 步） | 再运行一次 `adb forward tcp:8765 tcp:8765`（每次拔插数据线后都要）。手机重启过的话，再运行一次第 10 步打开的那条命令，并换上新令牌。 |
-| MCP 手工转发报 `cannot bind`，或返回的不是 ULTRON-PRO 的内容（第 10 步） | 电脑上 8765 端口被别的程序占了。换一个空闲端口转发，比如 `adb forward tcp:18765 tcp:8765`，配置里的地址改成 `http://127.0.0.1:18765/mcp`；手机那边不用改。 |
+| There's no cell phone in `adb devices` | Change a line that can transmit data; confirm "USB debug" on the phone; select the use of USB as "file transfer"; and remove it once. |
+| Status is `unauthorized` | Please ask the user to "permisse USB debugging" on the phone. Do you want to "permisse" the bullet box? No bullet frames were found: one time, or insert it after the developer option has "debugging USB" in the list. |
+| Installation stopped | See if there is a confirmation box on your mobile phone; open a switch such as " Install through USB" in the developers 'option (if any). For different signatures, see 3 steps, unmounting is a user-determined decision. |
+| The barrier was turned off again in a while | Do the 5 step again. If you pair it with a wireless debugging, ULTRON-PRO will reopen it itself. |
+| The mobile assistant is not running after restart | A: Connect to Wi-Fi for a while, ULTRON-PRO will recover itself; no way to rebug the "wireless debug" in the "connection" to set the cell phone operation. Only B: Run the first 7 step again with the computer, or change to A. |
+| I can't get it in there. GitHub | Please open in browser [Releases](https://github.com/mod-drift/Ultron-Pro/releases/latest) Manual Download APK, and then `adb install -r <APK File Path>`。 |
+| Wireless debugging won't open | The cell phone is connected to Wi-Fi; it is allowed to be debugged on this network in a frame. It is really not possible to use B. |
+| MCP client is not connected to ULTRON-PRO by USB (step 10) | Run `adb forward tcp:8765 tcp:8765` again (every time after you have pulled out the data line). If your mobile phone is restarted, run the command that was opened at the 10 step and put on a new token. |
+| MCP Manual forwarding `cannot bind`, or not back ULTRON-PRO (b) The right to work (art. 10 Step) | On the computer. 8765 Port is occupied by another program. A free port forwards, for example. `adb forward tcp:18765 tcp:8765`, the configuration address is changed to `http://127.0.0.1:18765/mcp`- No, no, no, no. |
 
-## 最后：给用户一份小结
+## Finally: Give the user a summary
 
-全部做完后，用用户的语言告诉用户：
+After all is done, tell the user in the language:
 
-- **已经做好的**：当前 APK 版本；电脑接入选择了哪一种、实际装了哪些组件，CLI/Skill 的版本 tag 和安装位置，或 MCP 的目标客户端；分别说明安装、连接检查、Agent 的 Skill／MCP 工具加载、真实任务执行的验证结果。通知权限、无障碍、电池白名单和手机助手按实际所需范围报告，跳过或未验证的照实写明。
-- **用户还要做的**：模型还没配置时在手机上添加；需要手机操作且选择 A 时完成配对，只用了 B 时提醒重启后重新启动助手。若要验证真实任务，由用户发送简单任务或按已授权范围验收。做了第 10 步的话：CLI/Skill 用户见[安装维护指南](computer-install.md)，ADB 方式在手机重启后重新运行 `connect`；MCP 用户说明客户端是否已加载、USB 拔插后需重新转发及重启后更新令牌。
+- **: Current APK version; which components are selected for computer access, which are actually installed, which CLI/Skill version of tag and where it is installed, or which MCP target client; the Skill/MCP tool for installation, connection check, Agent, and authentic mission performance, respectively. Notification rights, accessibility, cell white list and mobile phone assistant report to the actual range required, skipping or unverified photo.
+- ** users are also about to do a **: Add a model to a mobile phone when it is not configured; mobile phone operations are required and A is selected to complete matching, only B is used to alert the helper to restart. To verify a real task, the user sends a simple task or accepts it as mandated. If 10 is done: CLI/Skill users see KK0KL, ADB rerun `connect` after the mobile phone is restarted; MCP users indicate whether the client 's client has been loaded, USB has to re-send and update the command card after re-plugging.

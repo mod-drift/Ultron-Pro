@@ -1,6 +1,6 @@
 # Format of built-in knowledge and skills
 
-[简体中文](knowledge-format.md) | English
+[CREDIT Chinese](knowledge-format.md) | English
 
 Knowledge and skills ship with the app, under `knowledge/apps/`, `knowledge/sites/` and `skills/` in `core/src/main/resources/`. A user's own personal skills are drafted by ULTRON-PRO on the phone as it learns. App knowledge is also extended on the phone as ULTRON-PRO learns: the addition is a facts-only list (each line starts with `- `), likewise only facts and no methods or rules, appended after the built-in APP.md (see "Knowledge and skills" in `docs/dev/architecture.md`).
 
@@ -15,7 +15,7 @@ Three kinds of file, each with one job:
 ## Common requirements
 
 - **Facts only.** Rules such as authorization, confirmation, stop conditions, "don't make things up" or "hand over to the user" belong to the general guidelines and the approval layer, not to knowledge.
-- **Write it in ULTRON-PRO's own words.** Avoid format jargon such as 「本批」 ("this batch"), 「证据」 ("evidence"), 「总则」 ("general rules"), 「通道」 ("channel") and "scope/stops/features".
+- **Write it in ULTRON-PRO's own words.** Avoid format jargon such as "this batch", "evidence", "general rules", "channel" and "scope/stops/features".
 - **Descriptions don't cite skills.** A skill may name an app or website (`app:<id>`, `site:<domain>`); an app or website description never says "follow skill XX".
 - **Describe what happens as what happens.** Write "the 'Delivery' tile in the home grid and the 'Delivery' tab at the bottom are two different entry points; the first opens the delivery channel", not "don't tap the bottom tab".
 - When describing UI, say "screen", "page", "entry point", "button"; don't say "look at the screen".
@@ -29,29 +29,29 @@ Existing knowledge is written in Chinese; new files can be written in English. T
 ```markdown
 ---
 name: bilibili                     # directory name: lowercase letters, digits, hyphens
-display: 哔哩哔哩
-description: 视频、直播与动态(at most 60 characters: what this app can do)
+display:, KITT
+description: Video, live and dynamic(at most 60 characters: what this app can do)
 packages: ["tv.danmaku.bili", "com.bilibili.app.in"]
-package_aliases: ["国际版 | com.bilibili.app.in"]     # optional: which package a given name refers to
-aliases: ["B站", "哔哩哔哩"]
+package_aliases: ["International edition | com.bilibili.app.in"]     # optional: which package a given name refers to
+aliases: 2KTB station ", " Beep-kick "]
 sites: ["bilibili.com"]            # optional: matching website knowledge
-open: 哔哩哔哩                       # name used to open the app
+open: Beep-Ey-Ey-Ey, # name used to open the app
 pace: careful                      # optional: this app limits how fast it can be used (acting too fast or viewing too much gets blocked, asks for verification or logs you out)
-links: ["首页 | bilibili://... | tv.danmaku.bili"]       # optional
+links: ["Home Page | bilibili://... | tv.danmaku.bili"]       # optional
 ---
-## 是什么 (What it is)
+##What it is
 One or two sentences: what service the app provides; if it has several separate packages, what each one is.
 
-## 界面 (UI)
+## Interface (UI)
 Main pages, bottom tabs, the search entry point, where common features are.
 
-## 功能 (Features)
+## Features
 - **Feature name**: how to get there; whether sign-in is needed; what information it shows (prices, status, fields).
 
-## 常用流程 (Common flows)
+## Common flows
 Optional: something that is asked for often and takes only a few steps (post a Moments, send money, search for a kind of content). If the steps are few, write them in the body; if there are many and they must be matched against specific menu names, put the steps in a `references/` attachment and say in the body when to read which one. Leave this section out if there is nothing to say.
 
-## 已知现象 (Known behavior)
+## Known behavior
 Entry points that are easy to confuse, common pop-ups, quirks in loading or refreshing. Leave this section out if there is nothing to say.
 ```
 
@@ -60,28 +60,28 @@ Entry points that are easy to confuse, common pop-ups, quirks in loading or refr
 ```markdown
 ---
 name: bilibili.com                  # main domain
-display: 哔哩哔哩
-description: 视频、搜索与用户主页
+display:, KITT
+description: Video, Search and User Home Page
 domains: ["bilibili.com", "b23.tv"]
-aliases: ["B站", "bilibili"]
+aliases: ["BStop!", "bilibili"]
 apps: ["bilibili"]                   # optional: matching app knowledge
 open: bilibili.com                  # URL used to open it
 mode: desktop                      # desktop / mobile: which version of the pages to use
 pace: careful                      # optional: this website limits how fast it can be browsed (viewing too fast or too much gets blocked)
 links: ["..."]                     # optional
 ---
-## 是什么 (What it is)
+##What it is
 
-## 页面与网址 (Pages and URLs)
+## Pages and URLs
 Main pages, how URLs are written (formats with parameters), the search entry point.
 
-## 功能 (Features)
+## Features
 - **Feature name**: on which page; whether sign-in is needed; what information it shows.
 
-## 接口 (APIs)
+## Interfaces (APIs)
 Optional: addresses, parameters and response formats of public APIs.
 
-## 已知现象 (Known behavior)
+## Known behavior
 Optional.
 ```
 
@@ -89,7 +89,7 @@ Optional.
 
 `pace` on an app is the same kind of fact: an app marked `careful` limits how fast one account can act (tapping too fast or scrolling too much gets blocked, asks for verification, or even logs you out). ULTRON-PRO recognizes the app by package name (any of those in `packages`) and waits longer before each step (about 2.5–5 seconds on a new screen, plus reading time based on how much text the screen has, at most 15 seconds; about 1–2 seconds when continuing on the same screen), now and then scrolls down a little while waiting, and types more slowly. By default there is no cap on how many times it moves to a new screen in that app in one task (the cap mechanism is still there and only applies when `AppPacing.screenCap` is set). None of this applies when the operation pace in Settings is set to "Fast".
 
-A website directory can have `scripts/`: site commands (.js files with a `/* mika-command` header) or sandbox scripts (listed in `scripts/manifest.json`).
+A website directory can have `scripts/`: site commands (.js files with a `/* ultronpro-command` header) or sandbox scripts (listed in `scripts/manifest.json`).
 
 ## SKILL.md
 
@@ -98,17 +98,17 @@ Same format as the personal skills ULTRON-PRO drafts as it learns (see `prompts/
 ```markdown
 ---
 name: pdf-text
-display: 取 PDF 文字
+display: for PDF text
 description: one sentence: when to use this skill
-aliases: ["读 PDF", "PDF 转文字"]
+aliases: ["Read it. PDF", "PDF Translating"]
 apps: []                           # optional: app knowledge names it uses
 sites: []                          # optional: website knowledge names it uses
 ---
-## 入口 (Entry point)
-## 步骤 (Steps)
-## 容易出错的地方 (Common mistakes)
-## 怎样算办成(核实证据) (What counts as done, and how to check)
-## 什么时候停下交给用户 (When to stop and hand over to the user)
+## Entry point
+## Steps
+## Common mistakes
+## What counts as done, and how to check)
+## When to stop and hand over to the user (When to stop and hand over to the user)
 ```
 
 A skill describes how to do "this kind of task", regardless of industry or product category. It can come with `references/` attachments and `scripts/`.

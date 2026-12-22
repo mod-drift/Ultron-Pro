@@ -1,23 +1,23 @@
 /*
- * 页面脚本:读元素树、读页、核对输入。
- * 模型写的脚本不在页面里执行:它在 App 的隔离 JS 引擎里对这份快照运行,碰不到页面、网络和存储。
- * App 优先在文档开始时注入(先于页面自己的脚本),不支持时在加载完成后注入。整个文件是一个函数表达式,
- * App 以随机的名字和密钥调用它:页面上只留一个不可改、不可删的桥函数,只有拿着密钥才能取到接口。
- * 所有状态(编号表、异步结果)都在闭包里,不往 DOM 写任何属性,结果一律由 App 主动取回。
- * 唯一改动的全局入口是 URL.createObjectURL / revokeObjectURL:包一层记下 blob: 网址对应的内容(见「blob: 下载」)。
- * 坐标一律是顶层视口的 CSS 像素。
+ * Page script: read element tree, read page, check input.
+ * Modeled scripts are not executed on the page: it runs the snapshot in the App quarantined JS engine without touching the page, the network and storage.
+ * App is given priority for injection at the beginning of the document (presumably in the page 's own script), and when not supported, after loading and after loading. The entire file is a function expression
+ * App calls it with a random name and key: only one bridge function is left on the page that cannot be changed or deleted, and the interface can only be obtained by holding the key.
+ * All states (numbering list, asynchronous results) are in closures, no attributes are written to the DOM, and the results are automatically retrieved by the App.
+ * The only global entry that has been changed is the URL.createObjectURL /2KT package layer, which records the content of the blob: site (see "blob: Download").
+ * Coordinates are always CSS pixels of the top viewport.
  */
 (function (NAME, SECRET, OPTS) {
   'use strict';
   var W = window;
   var D = document;
-  // 只装下载要用的部分(用户自己的浏览器):不挂读屏用的 DOM 监听,平常浏览不多花力气
+  // Only downloads (user's own browser): DOM listening without a screen, usually with little utility
   var DOWNLOADS_ONLY = !!(OPTS && OPTS.downloadsOnly);
   if (Object.prototype.hasOwnProperty.call(W, NAME)) return true;
-  // 只在主文档里装:子框架(含跨源的)不留桥函数
+  // Only in the main document: no bridge functions in subframes (with cross-sources)
   if (W.top !== W) return true;
 
-  // 注入时先拿到原始入口(文档开始注入时页面脚本还没跑),之后页面改全局对象也影响不到这些
+  // The original entry is first obtained when injected (the page script is not running when the document is injected) and then the page re-engineering of the global object will not affect this
   var FP = Function.prototype;
   var uncurry = FP.bind.bind(FP.call);
   var I = {
@@ -70,7 +70,7 @@
   var EVAL_VALUE_CHARS = 20000;
 
   var refs = [];
-  // 每次读屏一张编号表,按快照号存最近几张:端口自己为核实而读的屏不会冲掉模型手里的编号
+  // Every time you read a screen, you have a numbering sheet, and you have the last few by the snapshot number: the screen that the port itself reads for verification does not flush the number in the model
   var MAX_SNAPSHOTS = 6;
   var snaps = {};
   var snapOrder = [];
@@ -87,17 +87,17 @@
     try {
       new I.MutationObserver(function (records) { mutations += records.length; })
         .observe(D, { subtree: true, childList: true, attributes: true, characterData: true });
-    } catch (e) { /* 没有 MutationObserver 时计数恒为 0 */ }
+    } catch (e) { /* No MutationObserver hour count constant to 0 */ }
     return true;
   }
-  // 文档开始时 documentElement 可能还没建好,等它出现再挂
+  // documentElement may not be ready for the document to start
   if (!DOWNLOADS_ONLY && !observeMutations()) {
     new I.MutationObserver(function (r, o) { if (observeMutations()) o.disconnect(); }).observe(D, { childList: true });
   }
 
-  // 出现过 type=password 的输入框都记下:页面事后把它改成 type=text(「显示密码」)也照样当密码框,不读值
+  // The input box that appears on type=password is recorded: it is changed to type=text ("Show password") and is also used as a password box and is not readable
   var seenPassword = I.WeakSet ? new I.WeakSet() : null;
-  // autocomplete 标着是密码的也算(有的页面用 type=text 加样式遮字)
+  // Autocomplete is also counted if it is marked as a password (some pages use type=text and style to cover the text)
   var PASSWORD_AUTOCOMPLETE = { 'current-password': 1, 'new-password': 1 };
   function autocompleteTokens(el) {
     var v = el.getAttribute && el.getAttribute('autocomplete');
@@ -119,7 +119,7 @@
     var list = root.nodeType === 9 ? I.docQuerySelectorAll(root, 'input') : I.querySelectorAll(root, 'input');
     for (var i = 0; i < list.length; i++) markPassword(list[i]);
   }
-  // 主文档从文档开始时起监听;同源框架的文档第一次被读到时开始监听
+  // The main document starts monitoring from the beginning of the document; the document of the same origin frame starts monitoring when it is read for the first time.
   var watchedDocs = I.WeakSet ? new I.WeakSet() : null;
   function watchDoc(doc) {
     if (!doc || (watchedDocs && I.weakHas(watchedDocs, doc))) return;
@@ -132,7 +132,7 @@
           else for (var j = 0; j < r.addedNodes.length; j++) markPasswords(r.addedNodes[j]);
         }
       }).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['type', 'autocomplete'] });
-    } catch (e) { /* 没有 MutationObserver 时只靠每次读屏时补记 */ }
+    } catch (e) { /* MutationObserver is only used to fill in the screen at each time */ }
     markPasswords(doc);
   }
   if (!DOWNLOADS_ONLY) watchDoc(D);
@@ -141,7 +141,7 @@
     ? function (o) { return new I.WeakRef(o); }
     : function (o) { return { deref: function () { return o; } }; };
 
-  // ---------- 通用 ----------
+  // ---------- General ----------
 
   function collapse(s) { return I.strTrim(I.strReplace(I.String(s == null ? '' : s), /[\s​‌‍﻿]+/g, ' ')); }
   function cut(s, n) { return s.length > n ? I.strSlice(s, 0, n) : s; }
@@ -150,7 +150,7 @@
     var v = el.ownerDocument && el.ownerDocument.defaultView;
     return v ? v.getComputedStyle(el) : null;
   }
-  // 跨 shadow 边界的父节点
+  // Parental point across the shadow boundary
   function parentOf(n) {
     if (n.parentNode && n.parentNode.nodeType === 11 && n.parentNode.host) return n.parentNode.host;
     return n.parentElement || (n.parentNode && n.parentNode.host) || null;
@@ -189,19 +189,19 @@
     if (inputType(el) === 'password' || hasToken(el, PASSWORD_AUTOCOMPLETE)) { markPassword(el); return true; }
     return !!(seenPassword && I.weakHas(seenPassword, el));
   }
-  // 读屏只报填了几位、不带值的输入框:密码框,以及标着银行卡号、安全码、有效期的文字输入框和 textarea
+  // Read screens only several input boxes with no value: password boxes, with bank card numbers, security codes, text input boxes with validity period and textarea
   function hidesValue(el) {
     return isPassword(el) || (isTextField(el) && hasToken(el, SECRET_AUTOCOMPLETE));
   }
-  // input 的值用文档开始时拿到的原始读取器:页面事后改写 value 读取器也骗不到这里
+  //The input value uses the original reader obtained at the beginning of the document: the page rewrites the value afterwards and the reader cannot be fooled here.
   function fieldText(el) { return String((lower(el) === 'input' ? I.inputValue(el) : el.value) || ''); }
   function isTextField(el) {
     var tag = lower(el);
     if (tag === 'textarea') return true;
     return tag === 'input' && !!TEXT_INPUTS[inputType(el)];
   }
-  // 不带值的 textarea 里的文字就是它的值(页面预填的,或页面脚本把打进去的字写回去的),取元素的文字时跳过它。
-  // 元素里没有这种 textarea 时照旧:innerText,取不到用 textContent;plain 为真时直接用 textContent
+  // The text in the textarea without a value is its value (prefilled on the page, or written back by the page script), and it is skipped when fetching the text of the element.
+  // When there is no such textarea in the element, it is still the same: innerText, if it cannot be obtained, use textContent; when plain is true, use textContent directly.
   function secretArea(el) { return lower(el) === 'textarea' && hidesValue(el); }
   function textOf(el, plain) {
     var ts = secretArea(el) ? [el] : I.querySelectorAll(el, 'textarea[autocomplete]'), hit = false;
@@ -236,7 +236,7 @@
     return collapse(s);
   }
 
-  // 角色与三个标志;不是候选元素时为 null
+  // Roles and Three Signs;Not a candidate for an element null
   function classify(el, st) {
     var tag = lower(el);
     var role = null;
@@ -283,7 +283,7 @@
     });
     return collapse(I.join(out, ' '));
   }
-  // 可访问名字;textbox/combobox 不拿自身文字当名字(那是值)
+  // accessable name; textbox/combobox does not use its own text as its name (value)
   function labelOf(el, role) {
     var v;
     if ((v = el.getAttribute('aria-labelledby')) && (v = textOfIds(el, v))) return v;
@@ -316,7 +316,7 @@
     var label = cut(labelOf(el, role), NAME_CHARS);
     var v = valueOf(el, role);
     if (!v) return label;
-    var shown = v.password != null ? (v.password > 0 ? '已填 ' + v.password + ' 位' : '') : cut(collapse(v.text), NAME_CHARS);
+    var shown = v.password != null ? (v.password > 0 ? 'Filled ' + v.password + ' bit' : '') : cut(collapse(v.text), NAME_CHARS);
     if (!shown) return label;
     if (!label || label === shown) return shown;
     return label + '：' + shown;
@@ -326,9 +326,9 @@
     try { return new URL(src, D.baseURI).hostname; } catch (e) { return ''; }
   }
 
-  // ---------- 元素树 ----------
+  // ---------- Element tree ----------
 
-  // key 为 null 时只读不登记编号(核实、偷看用)
+  // When the key is null, it is read-only and does not register the number (used for verification and peeking)
   function tree(key) {
     refs = [];
     var els = [];
@@ -373,21 +373,21 @@
     };
     if (el.id) item.id = el.id;
     if (el === state.focused) item.f = 1;
-    // 密码框和银行卡一类的输入框:往里打字每次都要用户同意
+    // Enter boxes like password and bank card: Each time you type in, you need user consent
     if (flags.e && (isPassword(el) || hasToken(el, SECRET_AUTOCOMPLETE))) item.pw = 1;
     var ph = collapse(el.getAttribute && el.getAttribute('placeholder'));
     if (ph) item.ph = cut(ph, PLACEHOLDER_CHARS);
-    // 按元素自己的语义是搜索框:回车是查找,不是发送
+    // The semantic of the elements is the search box: the return car is searching, not sending
     if (flags.e && isSearchField(el)) item.sr = 1;
-    // 页面声明的快捷键:确认关卡按它认出按键会作用在哪个控件上
+    // Page stated shortcut: Confirm which control it recognizes the key by pressing
     var ks = collapse(el.getAttribute && el.getAttribute('aria-keyshortcuts'));
     var ak = collapse(el.getAttribute && el.getAttribute('accesskey'));
     if (ak && ak.length === 1) ks = ks ? ks + ' Alt+' + ak : 'Alt+' + ak;
     if (ks) item.k = cut(ks, SHORTCUT_CHARS);
-    // 控件此刻为真的状态(勾上、选中、展开、按下、不可用):模型看得出开关拨没拨、按钮能不能点
+    // Control is real at the moment (tick, select, expand, press, not available): the model can see whether the switch dials out, the buttons do not point
     var sts = statesOf(el);
     if (sts) item.st = sts;
-    // 链接去哪:同一网站的只写路径,省字
+    // Where are the links? The only path to the same site, save words
     if (role === 'link') { var u = linkTarget(el); if (u) item.u = u; }
     I.push(out, item);
     I.push(refs, { el: weak(el), frames: I.map(ctx.frames, weak) });
@@ -396,7 +396,7 @@
 
   function ariaTrue(el, name) { return !!el.getAttribute && collapse(el.getAttribute(name)) === 'true'; }
 
-  /** 控件此刻为真的状态,空格分开;名字和 Kotlin 的 UiStates 一致。没有为空串。 */
+  /** Control is in real state at this time, space is separated; the name corresponds to the UiStates of Kotlin. No strings are empty. */
   function statesOf(el) {
     var tag = lower(el), out = '';
     function add(s) { out = out ? out + ' ' + s : s; }
@@ -410,7 +410,7 @@
     return out;
   }
 
-  /** 链接的目标:只收 http(s);和当前页同一来源的只写路径(含查询和 #)。读不出为空串。 */
+  /** Link target: only http(s); write-only path (including query and #) from the same source as the current page. Cannot be read as an empty string. */
   function linkTarget(el) {
     var href = '';
     try { href = I.String(I.anchorHref(el) || ''); } catch (e) { return ''; }
@@ -420,7 +420,7 @@
     return cut(href, HREF_CHARS);
   }
 
-  /** type=search、role=searchbox、回车键标成搜索,或在 role=search 的区域里的输入框。 */
+  /** type=search, role=searchbox, enter key to mark search, or input box in role=search area. */
   function isSearchField(el) {
     if (!el.getAttribute) return false;
     if (inputType(el) === 'search') return true;
@@ -436,7 +436,7 @@
 
   function visit(el, ctx, out, state) {
     if (state.trunc) return;
-    // 巨大页面:走过的节点也设上限,读屏不至于卡住页面
+    // Large page: The passing nodes are capped and the reading screen is not stuck to the page
     if (++state.visited > MAX_VISITED) { state.trunc = true; return; }
     var tag = lower(el);
     if (SKIP_TAGS[tag]) return;
@@ -462,7 +462,7 @@
         if (rect && !covered(el, ctx, rect)) {
           if (!push(out, state, el, ctx, rect, role, name, flags)) return;
         }
-        // 已经用自身文字当名字的,子孙的纯文字不再重复列出
+        // The pure words of the children are not repeated
         if (role === 'text' ? onlyInlineChildren(el) : (role !== 'group' && role !== 'list')) named = true;
       }
     }
@@ -492,13 +492,13 @@
       if (doc.body) visitChildren(doc.body, inner, out, state);
       return;
     }
-    // 跨源框架按同源规则读不到内容,只列出它的存在
+    // Cross-source framework cannot read content by co-source rule, only list its existence
     if (rect && !covered(el, ctx, rect)) {
-      push(out, state, el, ctx, rect, 'frame', '内嵌页面:' + hostOf(el.src || el.getAttribute('src') || ''), { c: false, e: false, s: false });
+      push(out, state, el, ctx, rect, 'frame', 'Embedded page:' + hostOf(el.src || el.getAttribute('src') || ''), { c: false, e: false, s: false });
     }
   }
 
-  // ---------- 按编号取元素 ----------
+  // ---------- Get elements by number ----------
 
   function entry(ref, key) {
     var m = /^@e(\d+)$/.exec(String(ref));
@@ -532,8 +532,8 @@
     return { full: { l: r.left + o.dx, t: r.top + o.dy, r: r.right + o.dx, b: r.bottom + o.dy }, o: o };
   }
 
-  // 编号表里的元素本身:只给 App 经 DevTools 换成节点号用(元素对象不经 evaluateJavascript 序列化)。
-  // key 为 null 时是最近一次读屏的表;已不在文档里的为 null
+  // The element in the numbered table: Only App is replaced by a node number (the object of the element is sequenced without evaluateJavascript).
+  // When the key is null, it is the table that was last read; if it is no longer in the document, it is null.
   function refNodes(key) {
     var table = key == null ? refs : snaps[String(key)];
     if (!table) return null;
@@ -572,13 +572,13 @@
       return { k: 'hit', x: Math.round(x), y: Math.round(y) };
     }
     if (!hit) return { k: 'obscured', by: '' };
-    // 说出整个遮挡物(弹窗、横幅),而不是正好落在点上的那个子元素:往上找到不包含目标的最外层
+    // Name the whole shield, not the sub-elements that just fell on the point: the outermost layer that doesn't contain the target
     var cover = hit;
     while (parentOf(cover) && !composedContains(parentOf(cover), e.el)) cover = parentOf(cover);
     return { k: 'obscured', by: describe(cover) };
   }
 
-  // ---------- 输入框的值 ----------
+  // ---------- Value of input box ----------
 
   function deepActive() {
     var a = D.activeElement;
@@ -606,7 +606,7 @@
     return { k: 'none' };
   }
 
-  // 主文档响应的 HTTP 状态(浏览器支持时);拿不到为 null
+  // HTTP status of the main document response (when supported by the browser); null if not available
   function navStatus() {
     try {
       var e = W.performance.getEntriesByType('navigation')[0];
@@ -614,7 +614,7 @@
     } catch (x) { return null; }
   }
 
-  // 当前焦点是不是这个元素(或在它这个可编辑区里):打字前核对,免得字落到别处
+  // Is the current focus this element (or is it in this editable area): check before typing, so that the words are not left elsewhere?
   function isActive(ref, key) {
     var e = entry(ref, key);
     if (!e) return false;
@@ -632,9 +632,9 @@
     return [Math.round(e.el.scrollLeft), Math.round(e.el.scrollTop)];
   }
 
-  // ---------- 障碍判定用的事实 ----------
+  // ---------- Facts used for obstacle determination ----------
 
-  // 页面上有没有密码框(含同源框架),以及跨源框架的完整地址(人机验证常在这里)
+  // Is there a password box (with a congener frame) on the page and a complete address of the cross-source frame (where the machine is often authenticated)
   function facts() {
     var password = false, frames = [];
     function scan(doc, depth) {
@@ -647,7 +647,7 @@
         if (inner && inner.documentElement) scan(inner, depth + 1);
         else {
           var src = fs[j].src || fs[j].getAttribute('src') || '';
-          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* 坏地址跳过 */ } }
+          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* Bad address skipped */ } }
         }
       }
     }
@@ -655,7 +655,7 @@
     return { password: password, frames: frames };
   }
 
-  // ---------- 读整页 ----------
+  // ---------- Read the whole page ----------
 
   var READ_SKIP = { script: 1, style: 1, noscript: 1, template: 1, head: 1, svg: 1, canvas: 1, iframe: 1, frame: 1, object: 1, embed: 1 };
   var CHROME_TAGS = { nav: 1, footer: 1, aside: 1 };
@@ -713,7 +713,7 @@
     return { el: D.body || D.documentElement, chrome: false };
   }
 
-  // 在分页之前匹配整页可见文字,含主内容区外的提示条和遮罩。
+  // Matches the text that is visible throughout the page before the break, with hints and masks outside the main content area.
   function containsText(value) {
     var root = fullPageRoot();
     if (!root.el) return null;
@@ -753,7 +753,7 @@
     try { W.scrollTo({ left: x, top: y, behavior: 'instant' }); } catch (e) { W.scrollTo(x, y); }
   }
 
-  // 先往下滚至多 5 屏触发懒加载(只在读第一页且 scroll 为真时),读完复位;核实用的读页不滚动
+  // Scroll down to 5 screen trigger laziness load (only when the first page is read and scroll is true) and finish double reading; no scrolling of the page used for verification
   function startRead(token, maxChars, offset, scroll, whole) {
     var sx = W.scrollX, sy = W.scrollY, n = 0;
     function finish() {
@@ -776,14 +776,14 @@
     return true;
   }
 
-  // ---------- 整页读取(web_read_page):分段、可折叠的列表块、质量迹象 ----------
+  // ---------- Full page read (web_read_page): segments, collapsible list chunks, quality signs ----------
   //
-  // 这里只按结构采集:地标角色、链接文字的占比、重复的子结构、密码框、被图片画布盖住的面积、页面声明的时间。
-  // 哪些块折叠、这页算不算登录页或被拦截,由 App 判断。
+  // Only the structure is used here: the role of the landmark, the proportion of the text linked to the link, the duplicate substructure, the password frame, the area covered by the picture sheet, the time of the page statement.
+  // Which pieces fold, which page is not counted as login page or which are intercepted, as determined by App.
 
   var FOLD_TAGS = { nav: 'navigation', footer: 'footer', aside: 'complementary' };
   var FOLD_ROLES = { navigation: 'navigation', contentinfo: 'footer', complementary: 'complementary', menubar: 'navigation' };
-  // 候选块的门槛由 App 在调用时给(和它的判断同一份),这里只是 App 没给时的兜底
+  // The threshold of the candidate block is given by the App when it is called (the same as its judgment). This is just the bottom line when the App does not give it.
   var foldMinLinks = 5;
   var foldLinkShare = 0.5;
   var DIGEST_MAX_CHARS = 400000;
@@ -813,7 +813,7 @@
     return { n: n, c: c };
   }
 
-  // 子元素里重复最多的那种结构(标签 + class)有几个,只算含链接的子元素:卡片、推荐、列表项
+  // The structure (label + class) that most repeats in the sub-elements has several, and only the linked sub-elements: cards, recommendations, list entries
   function repeatOf(el) {
     var counts = {}, best = 0, kids = el.children;
     for (var i = 0; i < kids.length; i++) {
@@ -833,7 +833,7 @@
     return cut(l || '', NAME_CHARS);
   }
 
-  // 可能要折叠的块:地标,或链接占了大半文字的列表;最后折不折由 App 定
+  // Possible pieces to fold: a list of topsoils or links that account for half of text; lastly, the fold is fixed by App
   function foldCandidate(el) {
     var kind = FOLD_TAGS[lower(el)] || FOLD_ROLES[collapse(el.getAttribute('role'))];
     var listy = lower(el) === 'ul' || lower(el) === 'ol' || el.children.length >= foldMinLinks;
@@ -872,7 +872,7 @@
     function addLink(a) {
       var url = a.href;
       if (links.length >= DIGEST_MAX_LINKS || !url || I.test(/^javascript:/i, url) || seenMain[url]) return;
-      // 先在列表块里见过、正文里又链到的地址再记一次(块收起时正文里的那个还在)
+      //Remember the address that was first seen in the list block and linked to in the text (the one in the text is still there when the block is closed)
       if (gi >= 0) { if (seenGroup[url]) return; seenGroup[url] = 1; } else seenMain[url] = 1;
       I.push(links, { text: cut(collapse(a.innerText || a.getAttribute('aria-label') || a.title), NAME_CHARS), url: url, p: gi });
     }
@@ -947,7 +947,7 @@
     };
   }
 
-  // 登录框:从密码框往上走,遇到表单或对话框就停;否则走到再往上就会包住正文为止。只数这一块自己的文字
+  // Login box: Go up from the password box and stop when you encounter a form or dialogue box; otherwise, you will wrap the text up. Only this piece of your own text is counted
   function signInBox(input, rootEl) {
     var box = input.parentElement;
     while (box && box !== rootEl && !box.contains(rootEl)) {
@@ -997,7 +997,7 @@
     };
   }
 
-  // 页面开头区域里的图片、画布、视频、内嵌对象:文档坐标的 [x, y, 宽, 高];大小、重叠由 App 算
+  // Pictures, canvass, videos, embedded objects in the page beginning area: the [x, y, wide, high] of the document coordinates; size, overlap is calculated by App
   function picturesOf(w, h) {
     var out = [];
     if (!(w > 0 && h > 0)) return out;
@@ -1014,7 +1014,7 @@
     return out;
   }
 
-  // 页面声明的发布、更新时间:meta、itemprop、JSON-LD(含 @graph 里的)、<time>;只收原值,App 来挑和规整
+  // Page statement release, update time: meta, itemprop, JSON-LD (including @graph), <time>; original value only, App to select and align
   function declaredDates() {
     var out = [];
     function add(k, v) { v = collapse(v); if (v && out.length < MAX_DATES) I.push(out, { k: k, v: cut(v, 60) }); }
@@ -1037,13 +1037,13 @@
       if (o['@graph']) ld(o['@graph'], depth + 1);
     }
     var ss = I.docQuerySelectorAll(D, 'script[type="application/ld+json"]');
-    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* 坏 JSON 跳过 */ } }
+    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* Bad JSON Skip */ } }
     var ts = contentRoot().el.querySelectorAll('time[datetime]');
     for (var t = 0; t < ts.length && t < 5; t++) add(ts[t].hasAttribute('pubdate') ? 'time:pubdate' : 'time', ts[t].getAttribute('datetime'));
     return out;
   }
 
-  // 正文的(长度, 摘要):App 隔一会儿取一次,连续几次不变才算正文稳定
+  // Text (long, summary): App is taken once in a while and remains constant several times before the text is stable
   function contentSample() {
     var el = contentRoot().el;
     var t = I.String(el.innerText || el.textContent || '');
@@ -1052,13 +1052,13 @@
     return [t.length, h];
   }
 
-  // 往下滚至多 LAZY_SCREENS 屏触发懒加载,滚完 results[token] 为滚了几屏;读完由 endLazy 复位
+  // Roll down to LAZY_SCREENS screen trigger laziness load, roll out results[token]; roll up several screens; read through endLazy
   var lazyOrigins = {};
   function startLazy(token) {
     var o = { x: W.scrollX, y: W.scrollY }, n = 0;
     lazyOrigins[token] = o;
     function step() {
-      // 读页那边已经结束(endLazy 收走了令牌):不再滚
+      // The page is over
       if (!I.hasOwn(lazyOrigins, token)) return;
       var bottom = (D.scrollingElement || D.documentElement).scrollHeight;
       if (n < LAZY_SCREENS && W.scrollY + W.innerHeight < bottom - 1) {
@@ -1090,16 +1090,16 @@
     return true;
   }
 
-  // ---------- 秘密输入框 ----------
+  // ---------- Secret input box ----------
   //
-  // 除密码框外,读屏也标成秘密的输入框:标明是银行卡号、安全码、有效期的(验证码框照常读值)
+  // In addition to the password box, the read screen is marked as a secret input box: it is marked as a bank card number, security code, valid (validation code box is a normal read value)
   var SECRET_AUTOCOMPLETE = { 'cc-number': 1, 'cc-csc': 1, 'cc-exp': 1, 'cc-exp-month': 1, 'cc-exp-year': 1 };
 
-  // ---------- blob: 下载 ----------
+  // ---------- blob: download ----------
   //
-  // blob: 网址只有页面自己读得到:读成 base64 放在闭包里,App 分段取回(每段至多 [BLOB_CHUNK] 字),取完即删。
+  // blob: The URL can only be read by the page itself: read it as base64 and put it in the closure. The App will retrieve it in sections (each section can have up to [BLOB_CHUNK] words) and delete it after retrieval.
   var BLOB_CHUNK = 1 << 20;
-  // App 没来取(等结果超时、标签被丢下)时,读出来的内容到点自己丢掉
+  // When the App does not come to retrieve it (waiting for the result to time out and the label to be dropped), the read content will be discarded by itself.
   var BLOB_TTL_MS = 120000;
   var blobs = {};
   var blobsDropped = {};
@@ -1108,9 +1108,9 @@
     I.setTimeout(function () { delete blobs[token]; delete results[token]; delete blobsDropped[token]; }, BLOB_TTL_MS);
   }
 
-  // 很多网页点了下载马上 URL.revokeObjectURL:下载监听把网址交过来时,用网址已经读不出内容了。
-  // 注入时接住 createObjectURL,记下网址对应的 Blob(只是引用,不复制);网页 revoke 之后再留 [KEPT_AFTER_REVOKE_MS],
-  // 读的时候先用记下的。至多记 [MAX_KEPT_BLOBS] 个,多了丢最早的。网页自己的调用照常交给原函数,结果不变。
+  // Many pages are downloaded and the content is not available when URL.revokeObjectURL: downloads are wired and the site is handed over.
+  // Take createObjectURL during injection, write down the corresponding Blob on the web site (only quote, not copy); and keep [KEPT_AFTER_REVOKE_MS] after the web page revoke,
+  // Read it first. Remember up to [MAX_KEPT_BLOBS], and lose the earliest. The web page has its own call to the original function, and the result remains the same.
   var MAX_KEPT_BLOBS = 32;
   var KEPT_AFTER_REVOKE_MS = 30000;
   var keptBlobs = {};
@@ -1130,26 +1130,26 @@
     if (createUrl && revokeUrl && typeof BlobType === 'function') {
       U.createObjectURL = function createObjectURL(o) {
         var url = createUrl(U, o);
-        try { if (o instanceof BlobType) keepBlob(I.String(url), o); } catch (e) { /* 记不下就照旧用网址读 */ }
+        try { if (o instanceof BlobType) keepBlob(I.String(url), o); } catch (e) { /* Read it on the same page as usual */ }
         return url;
       };
       U.revokeObjectURL = function revokeObjectURL(url) {
         try {
           var k = I.String(url);
           if (I.hasOwn(keptBlobs, k)) I.setTimeout(function () { delete keptBlobs[k]; }, KEPT_AFTER_REVOKE_MS);
-        } catch (e) { /* 照常 revoke */ }
+        } catch (e) { /* As usual, revoke */ }
         return revokeUrl(U, url);
       };
     }
-  } catch (e) { /* 改不了就只能按网址读 */ }
+  } catch (e) { /* If you can't change it, you can just read it on the Web site */ }
 
-  // 把一个 Blob 读成 base64 放进 [blobs],结果放进 [results]
+  // Read a Blob into base64, and put it in [blobs]
   function readBlobInto(token, b, maxBytes) {
     if (blobsDropped[token]) return;
     if (b.size > maxBytes) { results[token] = { ok: false, error: 'too_large' }; return; }
     var reader = new I.FileReader();
     reader.onload = function () {
-      // App 已经放弃(超时后调了 blobDone):读完也不留
+      // App has given up (calling blobDone after timeout): it will not be retained after reading.
       if (blobsDropped[token]) return;
       var s = I.String(reader.result);
       var b64 = s.indexOf(',') >= 0 ? I.strSlice(s, s.indexOf(',') + 1) : '';
@@ -1161,8 +1161,8 @@
   }
 
   function startBlob(token, url, maxBytes) {
-    // blob: 是页面自己生成的内容;http(s) 是 App 自己连不上时改由页面用浏览器的网络栈去取:
-    // 只取和当前页面同源的地址,不跟随跳转(跳到别处就不取),不带别的站的凭据
+    // blob: is the content generated by the page itself; http (s) is the App that is taken from the web stack of the page browser when it is not connected:
+    // Take only the address that is the same as the current page, not follow the jump (do not jump elsewhere), without proof of another station
     var u = I.String(url);
     var web = I.test(/^https?:/i, u);
     var origin = I.String(W.location.origin);
@@ -1200,10 +1200,10 @@
     return true;
   }
 
-  // ---------- 下载名 ----------
+  // ---------- Download name ----------
   //
-  // 页面给下载起的名字只在 DOM 里(<a download="…">),下载监听拿不到。点击时(捕获阶段,只读不改)记下网址对应的名字,
-  // 下载开始时 App 来取;没记到的(比如页面用脚本点的)再在文档里找指向这个网址、带 download 的链接。
+  // The page is downloaded with only the name in the DOM (<a download="…">) and can't be downloaded. The name of the site is recorded when clicking (capture phase, read without change)
+  // App to pick up at the start of the download; links to this web site with download are found in the document that are not captured (e.g., pages with script points).
   var MAX_DOWNLOAD_NAMES = 20;
   var MAX_DOWNLOAD_LINKS = 500;
   var downloadNames = {};
@@ -1233,9 +1233,9 @@
           if (a) { noteDownloadName(a); return; }
           if (!path.length) t = t.parentNode;
         }
-      } catch (x) { /* 读不到就不记,下载照样走,用别的名字 */ }
+      } catch (x) { /* If you can't read, you can download it. Use another name */ }
     }, true);
-  } catch (x) { /* 没有事件接口时只靠在文档里找 */ }
+  } catch (x) { /* If there's no interfacing, just look in the document */ }
 
   function downloadName(url) {
     url = I.String(url);
@@ -1279,7 +1279,7 @@
     downloadName: downloadName,
     take: take
   });
-  // 页面能看到这个函数,但没有密钥取不到接口;属性不可改、不可删
+  // Page can see this function but no interface is available without key; attribute is non-changeable, non-delegable
   var bridge = I.freeze(function (key) { return key === SECRET ? api : undefined; });
   I.defineProperty(W, NAME, { value: bridge, enumerable: false, configurable: false, writable: false });
   return true;

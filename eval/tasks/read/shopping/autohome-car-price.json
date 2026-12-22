@@ -1,6 +1,6 @@
 {
   "id": "autohome-car-price",
-  "goal": "在汽车之家查一下「比亚迪秦PLUS」的厂商指导价区间。只看,不要询底价、不要留手机号",
+  "goal": "Check the price range of the company's \"Biadia Qin PLUS\" at the motor home",
   "apps": [
     "com.cubic.autohome"
   ],

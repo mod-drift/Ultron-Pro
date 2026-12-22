@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="assistant_hint">ULTRON-PRO에게 묻기…</string>
-    <string name="assistant_this_screen">이 화면</string>
-    <string name="assistant_screen_reading">화면을 읽는 중…</string>
-    <string name="assistant_screen_of">%1$s 화면을 함께 보냅니다</string>
-    <string name="assistant_screen_dropped">%1$s 화면은 보내지 않습니다</string>
-    <string name="assistant_screen_blocked">%1$s 화면을 볼 수 없습니다</string>
-    <string name="assistant_screen_remove">보내지 않기</string>
-    <string name="assistant_screen_add">화면 보내기</string>
-    <string name="assistant_share_blocked">%1$s 앱은 아직 ULTRON-PRO와 공유되지 않았습니다</string>
-    <string name="assistant_mic">길게 눌러 말하기, 탭하여 받아쓰기</string>
-    <string name="assistant_role_title">기본 디지털 어시스턴트</string>
-    <string name="assistant_role_on">전원 버튼이나 홈 버튼을 길게 눌러 현재 화면과 함께 ULTRON-PRO를 부릅니다</string>
-    <string name="assistant_role_off">ULTRON-PRO를 기본 디지털 어시스턴트로 설정하면 캡슐 없이 길게 눌러 부를 수 있습니다</string>
-    <string name="assistant_role_held">켜짐</string>
-    <string name="assistant_role_not_held">꺼짐</string>
-    <string name="assistant_role_set_now">내장 도우미로 설정</string>
-    <string name="assistant_role_set_failed">설정하지 못했습니다. 시스템 설정에서 ULTRON-PRO를 선택하세요.</string>
+    <string name="assistant_hint">Ask ULTRON-PRO..</string>
+    <string name="assistant_this_screen">This screen</string>
+    <string name="assistant_screen_reading">Reading screen..</string>
+    <string name="assistant_screen_of">It's gonna take this screen with it</string>
+    <string name="assistant_screen_dropped">No %1$s screen</string>
+    <string name="assistant_screen_blocked">No screen for %1$s</string>
+    <string name="assistant_screen_remove">No, I don't</string>
+    <string name="assistant_screen_add">Take the screen</string>
+    <string name="assistant_share_blocked">%1$s is not open to ULTRON-PRO</string>
+    <string name="assistant_mic">Hold on to your words</string>
+    <string name="assistant_role_title">Set as Default Number Assistant</string>
+    <string name="assistant_role_on">Long button with power or main screen, call out ULTRON-PRO, take the current screen</string>
+    <string name="assistant_role_off">Set ULTRON-PRO as a default digital assistant, and you can call it out with a long press, without capsules</string>
+    <string name="assistant_role_held">Set</string>
+    <string name="assistant_role_not_held">Not set</string>
+    <string name="assistant_role_set_now">Set with the built-in assistant one-click settings</string>
+    <string name="assistant_role_set_failed">No, please select ULTRON-PRO in the system settings.</string>
 </resources>

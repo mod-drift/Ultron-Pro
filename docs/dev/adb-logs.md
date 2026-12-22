@@ -1,27 +1,27 @@
-# 在 USB 连接的手机上读取完整运行日志
+# Read the complete running log on the USB-connected mobile phone
 
-`./gradlew :app:assembleLogs` 生成本地检查包 `app-logs.apk`，显示名称为
-**ULTRON-PRO Logs**，包名为 `com.wangzan101.mika.logs`。它使用本机调试签名，
-与官方 ULTRON-PRO 并排安装，不覆盖原应用的对话、密钥和设置。
+`./gradlew :app:assembleLogs` Generate Local Checker Package `app-logs.apk`, displaying name as
+**ULTRON-PRO Logs**, the package name is `com.wangzan101.ultronpro.logs`. It uses native debug signatures,
+Installs the official ULTRON-PRO side by side without overwhelming the dialogue, key and settings of the original application.
 
-该构建开启 Android `debuggable`，所以已获 USB 调试授权的电脑可以通过
-`adb run-as` 读取此应用的私有目录；它不改变其他应用的访问权限。
-详细 Trace 默认开启，也可在 ULTRON-PRO 的设置中关闭。运行结束后，现有的调试包
-逻辑还会把 `run.json`、`events.jsonl` 和截图镜像到外部文件目录 `runs/`。
+This build opens Android `debuggable`, so the computer that has been debugged by USB can be accessed
+`adb run-as` reads the private directory for this application; it does not change access rights for other applications.
+Detailed Trace default opens, or can be closed in the settings of ULTRON-PRO. After running, the existing debugging package is available
+Logic also transfers `run.json`, `events.jsonl` and amplification mirrors to an external file directory, `runs/`.
 
-安装并配置模型、手机助手后，执行一次任务，再拉取记录：
+Once the model is installed and configured, the mobile phone assistant is assigned a mission to retrieve the records:
 
 ```sh
 adb -s SERIAL install -r app/build/outputs/apk/logs/app-logs.apk
-adb -s SERIAL shell run-as com.wangzan101.mika.logs ls files/runs
-python3 tools/pull-logs.py --device SERIAL --output mika-logs.tar
+adb -s SERIAL shell run-as com.wangzan101.ultronpro.logs ls files/runs
+python3 tools/pull-logs.py --device SERIAL --output ultronpro-logs.tar
 ```
 
-非 PATH 中的 adb 可通过 `--adb /absolute/path/to/adb` 指定。
-归档只包含 `files/runs`（概要、工具参数及结果、截图）和
-`no_backup/harness-traces`（已记录的详细 Trace），不导出模型密钥或整个应用数据。
-为得到一致的记录，请在任务完成后导出。Trace 沿用现有脱敏、长度限制及存储配额，
-不会包含模型的隐藏思考；运行前未记录的请求和响应不能事后恢复。
+Non-PATH adb can be specified by `--adb /absolute/path/to/adb`.
+Archive only `files/runs` (summary, tool parameters and results, screenshot) and
+`no_backup/harness-traces` (details recorded Trace) does not export model keys or entire application data.
+To get a consistent record, export after the mission has been completed
+No hidden reflections of the model will be included; unrecorded requests and responses before running cannot be recovered after.
 
-官方版与本地包签名不同，无法直接覆盖安装。此包也不能读取官方版私有目录中的旧任务。
-其他构建类型的调试标记、Trace 默认值和包名保持原有配置。
+The official version is different from the local package signature and cannot directly cover the installation.
+Other build type debug marks, Trace defaults and package names are maintained in the configuration.

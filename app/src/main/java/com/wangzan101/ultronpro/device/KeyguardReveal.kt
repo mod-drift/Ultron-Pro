@@ -1,0 +1,38 @@
+package com.wangzan101.ultronpro.device
+
+/** The biometric priority lock page (no password box or digital keyboard) requires a back click " unlocked with a password " . */
+internal object KeyguardReveal {
+    data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        val width get() = right - left
+        val height get() = bottom - top
+        val area get() = width.toLong() * height.toLong()
+    }
+
+    data class Candidate(val bounds: Bounds, val clickable: Boolean, val digit: Boolean)
+
+    /**
+     * Picking a large area click target from the SystemUI window that is most likely to be "toggle to documented input":
+     * Exclude numeric keys and non-clickable nodes, leaving only large targets covering the window [minAreaFraction] and above, and choose the one with the largest area.
+     * The big buttons like "Use password" are selected, while the small text link "Close Call" is excluded.
+     * Return null when there is no target that meets the conditions - it is better to stay still than to mess around.
+     */
+    fun fallbackTarget(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Bounds? =
+        fallbackIndex(candidates, window, minAreaFraction)?.let { candidates[it].bounds }
+
+    /** Same as [fallbackTarget], returns the subscript of the selected candidate, which facilitates the caller to switch to barrier-free clicking on the same node. */
+    fun fallbackIndex(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Int? {
+        if (!valid(window)) return null
+        val minArea = window.area * minAreaFraction
+        return candidates.indices
+            .filter { candidates[it].let { c -> c.clickable && !c.digit && valid(c.bounds) && inside(c.bounds, window) } }
+            .filter { candidates[it].bounds.area >= minArea }
+            .maxByOrNull { candidates[it].bounds.area }
+    }
+
+    fun center(bounds: Bounds): Pair<Int, Int> = (bounds.left + bounds.right) / 2 to (bounds.top + bounds.bottom) / 2
+
+    private fun valid(b: Bounds): Boolean = b.right > b.left && b.bottom > b.top
+
+    private fun inside(b: Bounds, w: Bounds): Boolean = b.left >= w.left && b.top >= w.top &&
+        b.right <= w.right && b.bottom <= w.bottom
+}

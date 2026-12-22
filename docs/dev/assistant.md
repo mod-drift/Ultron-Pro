@@ -1,55 +1,55 @@
-# 默认数字助理
+#Default digital assistant
 
-用户可以在安卓系统设置里把 ULTRON-PRO 选成「默认数字助理」。之后长按电源键 / 主屏幕键(或各家的角落上滑等手势)就叫出 ULTRON-PRO,系统同时把当前这一屏交过来,不用悬浮胶囊。这是**额外的入口**:胶囊、胶囊扇形里的「问这一屏」、按住说话、手机自带的语音识别,不管 ULTRON-PRO 是不是默认数字助理都和原来一样。
+Users can select ULTRON-PRO as the "default digital assistant" in the Anjo system settings. Then, long-duration power key / (or hand gestures like slides in the corner of the house) calls ULTRON-PRO, and the system also turns the current screen over without suspension capsules. This is the ** additional entry for **: capsule, "question this screen" in the capsule sector, hold on to the speech, and voice recognition on the cell phone belt, regardless of whether ULTRON-PRO is the default digital assistant.
 
-## 组件
+## Components
 
-- **入口**(`app/assist/`,清单里登记的全名不能改):
-  - `MikaVoiceInteractionService`:系统认的那个助理服务,本身什么都不做,只是声明(`res/xml/voice_interaction.xml`:会话服务、识别服务、`supportsAssist`;锁屏上不叫出)。
-  - `MikaVoiceSessionService`:每次叫出新建一个 `AssistantSession`。
-  - `MikaRecognitionService`:占位的识别服务。安卓要求助理同时带一个识别服务,选成助理时系统会把「默认语音识别」一起换成它。它不识别,直接回客户端错误。
-- **功能**(`app/assistant/`):
-  - `AssistantSession`:会话本身,画在系统给的会话窗口里(不要悬浮窗权限);界面在 `assistant/ui/AssistantPanel.kt`。
-  - `AssistScreen`:把系统交来的屏幕变成和胶囊一样的 `CapturedScreen`。
-  - `AssistantRole` / `ui/AssistantRoleRow.kt`:设置里那一行。
+- **Entrance**(`app/assist/`, the full name registered in the list cannot be changed):
+  - `UltronProVoiceInteractionService`: The assistant service recognized by the system does nothing but declares (`res/xml/voice_interaction.xml`: session service, identification service, `supportsAssist`; not called on the lock screen).
+  - `UltronProVoiceSessionService`: Create a new `AssistantSession` every time it is called.
+  - `UltronProRecognitionService`: Placed recognition service. Andre requires the assistant to carry an identification service. The system replaces the default voice recognition with it when he selects him. It does not recognize, and goes straight back to the client.
+- **Function**(`app/assistant/`):
+  - `AssistantSession`: The session itself is drawn in the session window provided by the system (no floating window permission is required); the interface is in `assistant/ui/AssistantPanel.kt`.
+  - `AssistScreen`: Turn the screen handed over by the system into `CapturedScreen`, which is the same as the capsule.
+  - `AssistantRole` / `ui/AssistantRoleRow.kt`: The row in the settings.
 
-## 叫出之后
+## After calling out
 
-1. `onPrepareShow` 看系统这次给不给屏幕结构(`SHOW_WITH_ASSIST`)和截图(`SHOW_WITH_SCREENSHOT`),两样都到了(或最多等 2.5 秒)就开始整理这一屏。用户在系统设置里关了「使用屏幕上的文字 / 截图」时,这两样不会给。
-2. 整理(`AssistScreen.build`):
-   - App:前台那个窗口的 `activityComponent`,没有就用系统给的包名;是 ULTRON-PRO 自己就不带屏幕。
-   - 截图:系统没给,或几乎全黑(被保护的页面),按「看不到这一屏」处理,和胶囊截不到时一样。图存成 JPEG。
-   - 文字:先从 `AssistStructure` 一层层取文字和说明,算成屏幕上的绝对位置(窗口偏移 + 节点位置 − 父节点滚动),中心点换成 0–999,密码框(输入类型或自动填充提示是密码)只标「密码」不取字。纯逻辑在 `core/screen/user/AssistScreenText.kt`,和胶囊共用 `UserScreenText.lines`。
-   - 取不到字(很多 App 不往结构里填)时,无障碍服务开着就照胶囊的办法读界面树(`MainScreenCapture.build`),没开就对截图做本机文字识别(最多 4 秒)。
-   - 这个 App 没开放给 ULTRON-PRO(应用访问规则)时,面板上直接问允许不允许,和胶囊同一套选择。
-3. 面板:一张缩略图写着「会带上 X 这一屏」,可以点「不带」。下面是输入框、话筒和发送。话筒点一下是听写进输入框,按住约 300 毫秒是按住说话、松开就发;听写和胶囊同一个 `CapsuleTalk`,权限、识别服务不响应等的提示也是胶囊那几句。
-4. 发送(`CapsuleController.handIn`,在 `capsule/CapsuleHandIn.kt`):发到 `expand()` 会展开的那张卡片里的对话(扇形里的状态入口、有急事时点胶囊打开的就是这张),和在这张卡片里用截屏按钮带上屏幕发一句一样(在跑时插话、ULTRON-PRO 问你时作为回答、空闲时接着最近的对话或开新的)。这和扇形里的「问这一屏」不同:那个在有任务还没结束时另开新对话,不插进那件事。助手这一路在卡片此刻不收输入(接管、确认中)时发到空闲时会用的那个对话。带屏幕时经 `chat/UserScreenSend.kt` 存图、复查开放、拼消息,这一段胶囊也改成调它。在学一个技能时照胶囊的提示拦下。发出后关掉面板,轻提示一句发到了哪。
+1. `onPrepareShow`, this time the system does not give screen structure (`SHOW_WITH_ASSIST`) and screenshot (`SHOW_WITH_SCREENSHOT`), both of which (or at most 2.5 seconds) start to organize the screen. Users turn off "/ with text on screen" in the system settings, and neither of them is given.
+2. Collapse (`AssistScreen.build`):
+   - App: If there is no `activityComponent` in the front window, use the package name given by the system; ULTRON-PRO itself does not have a screen.
+   - Screenshot: The system is not given, or almost completely black (protected page), and is treated as if it was not visible, as if the capsule could not be intercepted. The image is stored as JPEG.
+   - Text: First, take text and description from the `AssistStructure` layer and calculate it as an absolute position on the screen (window offset + node position - parent node scroll), replace it with a center point with 0 - 999, password box (type of input or automatic filling hint is password) only "cipher" not word. Pure logic is `core/screen/user/AssistScreenText.kt`, shared with capsule `UserScreenText.lines`.
+   - When the text cannot be retrieved (many apps do not fill in the structure), if the accessibility service is turned on, it will read the interface tree in the capsule way (`MainScreenCapture.build`), and if it is not turned on, it will perform native text recognition on the screenshot (up to 4 seconds).
+   - When this App is not open to ULTRON-PRO (application access rules), the panel directly asks whether it is allowed or not, which is the same set of options as the capsule.
+3. Panel: A thumbnail says "X will be on this screen" and can be "not with". The following is an input box, a microphone and a sending. The microphone is a listening box, and the 300 is pressed and the milliseconds are released; the sounding and capsule are the same `CapsuleTalk`, and the hint of the privileges, the recognition service is not responding is the capsule.
+4. Send(`CapsuleController.handIn`,Yes. `capsule/CapsuleHandIn.kt`):Send to `expand()` The conversation in the card that will be started.(This is the one that opens the capsule in the shape of the state entrance.),Same thing with the screen on the screen in this card.(Interrupting while running.ULTRON-PRO Ask you as an answer, and when you're free, follow up on the latest conversation or start a new one.). This is not the same as the "Question this Screen" in the fan:The one who started a new conversation before the end of the mission.,No, not that. The assistant's on the way to the card.(Taking over, confirmation in progress)The dialogue you use when you are free to send. You can use the screen. `chat/UserScreenSend.kt` Deposit, review, open, spell-out.,This capsule is also adjusted. When you learn a skill, stop it with the instructions of the capsule.,A little hint to the point.
 
-## 和语音识别的关系
+## Relationship with speech recognition
 
-选成助理后,系统的「默认语音识别」变成 ULTRON-PRO 的占位服务。为了不影响 ULTRON-PRO 自己的听写:
+After selecting an assistant, the system 's default voice recognition 'is a space service for ULTRON-PRO. To avoid ULTRON-PRO's own hearing:
 
-- `SystemSpeech.services` 和 `SpeechServiceMic` 都不算 ULTRON-PRO 自己的服务。
-- 默认识别是 ULTRON-PRO 自己时(`SystemSpeech.defaultIsSelf`,读 `Settings.Secure` 的 `voice_recognition_service`),`SystemSpeech.attempts` 不试默认入口,直接点名试手机上登记的其余服务(只有一个也试),所以手机自带的识别照常可用。
-- 已知限制:**别的 App** 用系统默认识别时会直接失败,直到用户把助理换回去或在系统里另选默认识别。
+- `SystemSpeech.services` and `SpeechServiceMic` do not count ULTRON-PRO service.
+- When the default recognition is ULTRON-PRO itself (`SystemSpeech.defaultIsSelf`, read `voice_recognition_service` of `Settings.Secure`), `SystemSpeech.attempts` does not try the default entry, but directly tries other services registered on the phone (only one is tried), so the recognition that comes with the phone is still available.
+- Known limits: ** Other App** will fail directly when the system default recognition is used until the user has replaced the assistant or selected the default recognition in the system.
 
-## 设置
+## Settings
 
-悬浮胶囊设置页底部一组「设为默认数字助理」:显示 ULTRON-PRO 此刻是不是(`RoleManager.isRoleHeld(ROLE_ASSISTANT)`,回到页面时重看),点了打开系统的「辅助与语音输入」,没有就「默认应用」,再没有打开设置首页。普通 App 不能自己申请这个角色;内置助手(shell)连着、还没设时多一行「用内置助手一键设置」,执行 `cmd role add-role-holder android.app.role.ASSISTANT <包名>`,和用户在系统里选效果一样。
+Set a "Default Number Assistant" at the bottom of the suspended capsule:Show ULTRON-PRO Right now, isn't it?(`RoleManager.isRoleHeld(ROLE_ASSISTANT)`,Look up when returning to page),I ordered the "Auxiliary and Voice Input" that opened the system.,"Affordable" if not,No more settings are open for the front page. App You can't apply for this role yourself.;Internal Assistant(shell)Linked, and then line "Put one key on the embedded assistant",Implementation `cmd role add-role-holder android.app.role.ASSISTANT <Package Name>`,The same effect as the user selects in the system.
 
-## 没做的
+## Nothing done
 
-- 没用 App 主动交给助理的内容(网址、结构化数据)。
-- 不在锁屏上叫出;没有热词唤醒。
-- 清单里的 `voice-interaction-service` 没有单独开关「要不要屏幕结构 / 截图」的属性,给不给由叫出方式和系统设置决定。
+- Don’t use the content (web addresses, structured data) actively handed over to the assistant by the app.
+- No shouting on the lock screen; no hot words to wake up.
+- The list does not contain a single switch attribute for "Whether Screen Structure / Interception" that is not determined by how or how the name is called.
 
-## 验证
+## Verify
 
 ```sh
-adb shell cmd role add-role-holder android.app.role.ASSISTANT com.wangzan101.mika
+adb shell cmd role add-role-holder android.app.role.ASSISTANT com.wangzan101.ultronpro
 adb shell cmd role get-role-holders android.app.role.ASSISTANT
-adb shell cmd voiceinteraction show      # 或长按电源键 / 主屏幕键
-adb shell cmd role remove-role-holder android.app.role.ASSISTANT com.wangzan101.mika
+adb shell cmd voiceinteraction show      # Or long-press power key. / Main Screen Keys
+adb shell cmd role remove-role-holder android.app.role.ASSISTANT com.wangzan101.ultronpro
 ```
 
-取消后系统的默认语音识别不一定自动换回原来的,需要时在系统设置里重选。
+Default voice recognition of the cancelled system does not automatically change back to the original system and is re-selected in the system settings when necessary.

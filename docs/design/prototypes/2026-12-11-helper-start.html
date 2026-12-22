@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>手机操作 › 连接 demo：无线调试是主路，其他启动方式收进子页</title>
+<title>Cellular operation Connect demo: Wireless debugging is the main route, other start-up mode is the sub-page</title>
 <!--
-  内置助手有四种启动方式:无线调试(主路,向导配好)、电脑 USB 命令、root、Shizuku。
-  现在页面把「自动 / 无线调试 / Shizuku」做成并排三选一,USB 和 root 又不在这里。
-  改后:连接组只留无线调试、解除配对、「其他启动方式 ›」;子页列三条备用路,各说清给谁用。
+  The built-in assistant has four start-up modes: wireless debugging (main route, guide set), computer USB command, root, and Shizuku.
+  Now the page has the "Auto / Wireless Debug /K2KT" in a row, and there is no USB and root.
+  Changed: Connecting groups will only be debugged without wire, decomposing, "other start-up" ; subpages will be used in three alternative routes, each of which will be used.
 -->
 <style>
 :root{--bg:#F2F2F6;--card:#fff;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--fill:rgba(0,0,0,.045);
@@ -70,35 +70,35 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>手机操作 › 连接：无线调试是主路，其他启动方式收进子页</h1>
-  <p class="lead">内置助手平时用无线调试启动，向导已经配好，绝大多数人只用这一条。用电脑 USB、root、Shizuku 是给特殊情况准备的备用路，收进「其他启动方式」，各自写清给谁用。原来那个「自动 / 无线调试 / Shizuku」三选一去掉，改成 Shizuku 自己的开关。蓝框是改动的地方。</p>
+  <h1>Cellular operation Connectivity: Wireless debugging is the main route, other start-up methods are included in the subpage</h1>
+  <p class="lead">The built-in assistant is set to be started with a wireless debugging, and the wizard is prepared for most people. Using a computer, USB, root, Shizuku, is a backup route for special cases, received in "other start-up" and each one is written to. The original "Auto / Wire debug /K5KT" was removed and replaced with a switch for Shizuku. The blue frame is the changer.</p>
   <div class="ctl">
-    <span>第三台手机：Shizuku <span class="seg2" id="shz"><button class="on" data-v="installed">装了，没运行</button><button data-v="ready">装了，就绪</button><button data-v="none">没装</button></span></span>
-    <span>root <span class="seg2" id="root"><button data-v="1">有</button><button class="on" data-v="0">没有</button></span></span>
+    <span>Third cell phone: Shizuku <span class="seg2" id="shz"><button class="on" data-v="installed">It's loaded. It's not running</button><button data-v="ready">It's loaded. It's ready</button><button data-v="none">It's not</button></span></span>
+    <span>root <span class="seg2" id="root"><button data-v="1">Yes</button><button class="on" data-v="0">No, I'm not</button></span></span>
   </div>
   <div class="row">
-    <div class="col"><div class="cap">现在 · <em>手机操作页最下面</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>手机操作页最下面</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>点「其他启动方式」进来</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
+    <div class="col"><div class="cap">Now.. <em>Cellular Operations Page Bottom</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Cellular Operations Page Bottom</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Get in here with "other starters."</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
   </div>
   <div class="notes">
-    <h3>手机操作页的「连接」</h3>
+    <h3>Connecting on the mobile phone operating page</h3>
     <ul>
-      <li><b>无线调试</b>一行写配对状态（已配对 / 没配对 / 无线调试关着），点进去就是现在的「重新配对」。原来「重新配对」单独一行，和它说的是同一件事。</li>
-      <li><b>解除配对</b>照旧，红字。</li>
-      <li><b>其他启动方式 ›</b>：右边写此刻在用的备用路（如「Shizuku」），没在用就空着。</li>
-      <li>「USB 调试要一直开着」的说明照旧跟在后面。</li>
+      <li><b>Wireless debugging</b>One-line writing pairing state (twinning) / It's not a match. / The "reset" is now the "reset" that's going to be the same thing that it says.</li>
+      <li><b>Disable the pair</b>As usual, red.</li>
+      <li><b>Other start-up mode</b>: The right side of the road (e.g. "Shizuku") is now used, and it is empty.</li>
+      <li>The "USB debugging is always on" is always behind.</li>
     </ul>
-    <h3>「其他启动方式」子页</h3>
+    <h3>Subpage "Other Startup"</h3>
     <ul>
-      <li>顶上一句话：平时用无线调试，下面这些是给特殊情况准备的，用不上就不用管。</li>
-      <li><b>用电脑启动（USB）</b>：没有无线调试的手机用。点开是现在向导里「用电脑启动」那一页（启动命令和说明）。</li>
-      <li><b>Shizuku</b>：已经装着 Shizuku 的手机用。一行状态（点了照旧：要授权就授权、装了就打开、没装就看教程），下面一个开关「优先用 Shizuku 启动」（原来的「自动」= 开，「无线调试」= 关；默认开，和现在一样），开着时再多一个小开关「不打开无线调试」（原来的「Shizuku」那一档）。没装时开关灰掉。</li>
-      <li><b>root</b>：手机有 root 时才出现，点了跳到原来的 设置 › 高级 › root 页。那一页还有「允许执行 root 命令」，不是启动方式，所以不整个挪过来。</li>
+      <li>At the top of the sentence: normally debugged with wireless, the following are prepared for special circumstances, and are not used.</li>
+      <li><b>Start with a computer (USB)</b>: no wireless debugging cell phones. Click on the page "Putting on a computer" in the wizard now (start command and description).</li>
+      <li><b>Shizuku</b>: already equipped with a Shizuku mobile phone. One line (business as usual: mandate, load, open, read the tutorial) is used with the following switch: "Put Shizuku on first" (formerly "automatic" = open, "wire debug" = off; default, as is now), with one little switch "not open "wire debug" (formerly "Shizuku" in the same box). Turn off when it is not installed.</li>
+      <li><b>root</b>: Cell phones appear only when there is a root, and they click into the original Settings › ›  T KK1KT page. The page also has the "Approve to execute the root command" and is not a starter, so they are not moved.</li>
     </ul>
-    <h3>不变的</h3>
+    <h3>No change</h3>
     <ul>
-      <li>每种启动方式背后的行为都不变，只是换了摆法；设置搜索搜「Shizuku」「连接方式」直接到子页里对应的那一行。</li>
+      <li>The behavior behind each start-up mode is unchanged, but is simply stymied; the line that sets the search for "Shizuku" "connection" directly to the subpage.</li>
     </ul>
   </div>
 </div>
@@ -121,26 +121,26 @@ const row=(icon,t,sub,right='',cls='',icls='')=>`<div class="r ${cls}">${ic(icon
 const v=(t,c='')=>`<span class="v ${c}">${t}</span>`;
 const gl=t=>`<div class="gl">${t}</div>`;
 const shell=(title,body)=>`<div class="sb"><span>01:40</span><span>100</span></div><div class="top">${ic('back')}${title}</div><div class="body">${body}</div><div class="navh"></div>`;
-const usb='<div class="outnote">「USB 调试」要一直开着；重启后 Mika 会自动重连<a>› 详情</a></div>';
-const above=gl('操作时')+`<div class="card">${row('phone','自动跳过开屏广告','你打开 App 时出现开屏广告，自动点「跳过」','<span class="sw on"></span>')}</div>`;
+const usb='<div class="outnote"> "USB debugging" is to be kept on; when restarted, ULTRON-PRO will automatically reconnect <a>› for details </a></div>';
+const above=gl('On Operations')+`<div class="card">${row('phone','Automatically skips the open screen ad','You open it. App There's an ad on the screen, and it's a "jumping" thing.','<span class="sw on"></span>')}</div>`;
 
 let shz='installed', root=false, prefer=true, only=false;
 function render(){
-  document.getElementById('a').innerHTML=shell('手机操作',above+gl('连接')+`<div class="card">${row('route','连接方式','自动：Shizuku 就绪时用它，否则用无线调试')}<div class="seg"><span class="on">自动</span><span>无线调试</span><span>Shizuku</span></div>${row('shield','Shizuku','已安装 · 未运行',chev)}${row('link','重新配对','',chev)}${row('close','解除配对','','','red','ico-bad')}</div>`+usb);
+  document.getElementById('a').innerHTML=shell('Cellular Operations',above+gl('Connection')+`<div class="card">${row('route','Connection','Automatic:Shizuku Use it when ready or debug it.')}<div class="seg"><span class="on">Automatic</span><span>Wireless debugging</span><span>Shizuku</span></div>${row('shield','Shizuku','Installed · Not Run',chev)}${row('link','Rematch','',chev)}${row('close','Disable the pair.','','','red','ico-bad')}</div>`+usb);
   const via = shz==='ready'&&prefer ? 'Shizuku' : '';
-  document.getElementById('b').innerHTML=shell('手机操作',above+gl('连接')+`<div class="card">${row('wifi','无线调试','',v('已配对')+chev,'mark')}${row('close','解除配对','','','red','ico-bad')}${row('more','其他启动方式','用电脑、Shizuku'+(root?'、root':''),v(via)+chev,'mark')}</div>`+usb);
-  const st={installed:['已安装 · 未运行',''],ready:['运行中 · 已授权','ok'],none:['未安装 · 点这里看怎么装','']}[shz];
+  document.getElementById('b').innerHTML=shell('Cellular Operations',above+gl('Connection')+`<div class="card">${row('wifi','Wireless debugging','',v('Matched')+chev,'mark')}${row('close','Disable the pair.','','','red','ico-bad')}${row('more','Other start-up mode','With computers,Shizuku'+(root?'、root':''),v(via)+chev,'mark')}</div>`+usb);
+  const st={installed:['Installed. Not running',''],ready:['Running . Mandated','ok'],none:['No, no, no, no, no','']}[shz];
   const can=shz!=='none';
-  const shzCard=`<div class="card mark">${row('shield','Shizuku','已经装着 Shizuku 的手机用：不用再配对无线调试',chev,'',shz==='ready'?'ico-ok':'')}
-    <div class="sub"><div class="t">状态<i></i></div>${v(st[0],st[1])}</div>
-    <div class="sub ${can?'':'dim'}"><div class="t">优先用 Shizuku 启动<i>Shizuku 就绪时用它，没就绪时照旧用无线调试</i></div><span class="sw ${prefer&&can?'on':''} ${can?'':'off-dis'}" id="swPrefer"></span></div>
-    ${prefer&&can?`<div class="sub"><div class="t">不打开无线调试<i>只用 Shizuku；它没运行时 Mika 就停着，不自己打开无线调试</i></div><span class="sw ${only?'on':''}" id="swOnly"></span></div>`:''}
+  const shzCard=`<div class="card mark">${row('shield','Shizuku','It's already in. Shizuku The cell phone is for: no more wireless debugging',chev,'',shz==='ready'?'ico-ok':'')}
+    <div class="sub"><div class="t"> Status <i></i></div>K5KT</div>KTK
+    <div class="sub ${can?'':'dim'}"><div class="t">Priority Shizuku Start<i>Shizuku Use it when it's ready. Use the wireless debugging when it's not ready.</i></div><span class="sw ${prefer&&can?'on':''} ${can?'':'off-dis'}" id="swPrefer"></span></div>
+    ${prefer&&can?`<div class="sub"><div class="t">Do not open wireless debugging<i>Only Shizuku;it does not run ULTRON-PRO Just stop. You can't open the wireless debug.</i></div><span class="sw ${only?'on':''}" id="swOnly"></span></div>`:''}
   </div>`;
-  document.getElementById('c').innerHTML=shell('其他启动方式',
-    `<div class="intro">Mika 平时用无线调试启动内置助手。下面几种是给特殊情况准备的，用不上就不用管。</div>`+
-    gl('没有无线调试的手机')+`<div class="card mark">${row('desktop','用电脑启动（USB）','插上数据线，在电脑上运行一条命令',chev)}</div>`+
-    gl('已经装着 Shizuku')+shzCard+
-    (root?gl('手机有 root')+`<div class="card mark">${row('key','用 root 启动','在 高级 › root 里设置',chev)}</div>`:''));
+  document.getElementById('c').innerHTML=shell('Other start-up mode',
+    `<div class="intro">ULTRON-PRO The following are for special cases.</div>`+
+    gl('No wireless debugging cell phone.')+`<div class="card mark">${row('desktop','Start with computer (%2)USB）','Plug in the data line and run an order on the computer',chev)}</div>`+
+    gl('It\'s already loaded with Shizuku')+shzCard+
+    (root?gl('I got a phone. root')+`<div class="card mark">${row('key','Use root Start','Yes. Advanced › root Inner Settings',chev)}</div>`:''));
   const sp=document.getElementById('swPrefer'); if(sp&&can) sp.onclick=()=>{prefer=!prefer; if(!prefer) only=false; render()};
   const so=document.getElementById('swOnly'); if(so) so.onclick=()=>{only=!only; render()};
 }

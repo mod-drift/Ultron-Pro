@@ -1,54 +1,54 @@
-# 语音配置改版 实现计划
+# Voice configuration revision implementation plan
 
-原型：`docs/design/prototypes/2026-11-23-voice-config.html`（用户 11-23 认可）。
+Prototype: `docs/design/prototypes/2026-11-23-voice-config.html` (user 11-23 accredited).
 
-目标：模型页「语音」一组三行（语音输入 / 朗读回答 / 语音通话）+「语音服务」；聊天账号能做的语音自动出现；接入走预设；协议只在「高级 → 自定义」出现；电话页只管电话自己的事，语音默认跟随「语音通话」。
+Target: Model page "voice" in three rows (spoken input / reading answers / voice calls) + "voice service"; voice that can be made by a chat account automatically appears; access to go-off presets; protocol only appears "high-level custom"; telephone page only concerns the telephone itself, and voice is defaulted to follow voice calls.
 
-只改迁移后的路径（`legacyMigrationComplete`）。迁移失败时旧页面原样保留。
+Only the migration path (`legacyMigrationComplete`) is changed. The old page remains as it is when the migration fails.
 
-## 现状要点
+## Key points of current situation
 
-- 应用内语音通话和 AI 接打电话都读 `selections.realtime`：「跟随」本来就是现状，缺的是「电话单独指定」。
-- 音色存两份：`RealtimeBinding.speaker` 和 `CallConfig.speaker`，在 `CallRuntime` 里双向同步。
-- 聊天账号不会自动进目录，要在目录页手动登记一遍。
-- 入口分散：`RolesSection` 的朗读卡片、`SpeechSection`、`VoiceCatalogSection`、电话页的「语音服务」/「通话配置」。
+- The user's voice calls and the AI phone call read: "Following" is the status quo, and what is missing is "the phone is designated alone."
+- The sound is saved in two copies: `RealtimeBinding.speaker` and `CallConfig.speaker`, which are synchronized in both directions in `CallRuntime`.
+- The chat account will not be automatically entered into the directory and must be registered manually on the directory page.
+- The portal is scattered: `RolesSection`'s read cards, `SpeechSection`, `VoiceCatalogSection`, and /'s voice service, on the telephone page.
 
-## A 数据层（纯 Kotlin，先写测试）
+## A data layer (pure Kotlin, write tests first)
 
-1. **`voice/model/ProviderVoiceOffers.kt`**：从聊天服务商推出它能提供的语音模型（只认官方地址）。
-   - OpenAI（`api.openai.com`）：转写、合成、实时语音。
-   - Gemini：内联识别、TTS。
-   - 匹配不上的不推，用户可以走「自定义」。
-   - `adopt(offer)`：按需 upsert `provider:<id>` 服务和对应模型，然后返回 ref。服务 id 和迁移用的那套保持一致。
-2. **`voice/model/VoiceVoices.kt`**：每种协议可选的音色列表（TTS + 实时）。已存的自定义值保留，显示成「自定义：xxx」。
-3. **电话单独指定**：`VoiceSelections` 加 `callRealtime: VoiceModelRef? = null`，为 null 时表示跟随。`RealtimeSelectionController` 加 `callCurrent()` 和 `selectForCalls()`。`CallRuntime` 改读 `callCurrent()`；应用内语音通话仍读 `current()`。
+1. **`voice/model/ProviderVoiceOffers.kt`**: Presentation of the voice model (official address only) that it can provide from a chat service provider.
+   - OpenAI (`api.openai.com`): Transcription, synthesis, real-time speech.
+   - Gemini: Inline recognition, TTS.
+   - If you can't match it, you can go "auto-defined"
+   - `adopt(offer)`: upsert `provider:<id>` service and corresponding model on demand, and then return ref. The service ID must be consistent with the one used for migration.
+2. **`voice/model/VoiceVoices.kt`**: List of selected sound (TTS+ real time) for each protocol. The stored custom value is retained and shown as "Custom: xxx " .
+3. ** calls are individually designated **: `VoiceSelections` plus `callRealtime: VoiceModelRef? = null` as a follower for null. `RealtimeSelectionController` plus `callCurrent()` and `selectForCalls()`. `CallRuntime` read `callCurrent()`; still read `current()` in the voice call.
 
-## B 语音组 + 三个用途页
+## B Voice Group + Three Purpose Pages
 
-1. `ModelSetupScreen`：迁移后把朗读 RoleCard、`SpeechSection` 和 `VoiceCatalogSection` 换成一个 `VoiceHubSection`，内容是三行 + 语音服务。每行写当前选择和状态（可用 / 去设置）。
-2. 语音输入页：可选项 = 手机自带 + 目录里的 STT + 聊天账号推出的 offer。每项带标签（边说边出字 / 说完再转、免费 / 计费），旁边有「试一句」。下面一组是「还能接入」的预设。
-3. 朗读页：TTS 选项同上，旁边是「试听」。音色改成下拉（来自 A2），语速、流式朗读、自动朗读归到「什么时候读」。
-4. 新增语音通话页：实时语音选项 + 音色下拉 + 「也在用这个选择：AI 接打电话」。
+1. `ModelSetupScreen`: Change the speaking of RoleCard, `SpeechSection` and `VoiceCatalogSection` to a `VoiceHubSection` with three rows + voice service after migration. Current selection and status of each line of writing (available for / to set).
+2. Voice input page: Options = Take your cell phone. + In the directory STT + The chat account was launched. offer. Each with a label (speaks and writes) / I'll tell you what. It's free. / The next set is a "accessible" scenario.
+3. Read: TTS option is the same as above. The sound is drawn down to the lower level (from A2), which is speed, flow, and automatically read to read "when."
+4. Add a new voice call page: Real-time voice options + sound drop-down + "At this option: AI to call."
 
-## C 语音服务 + 预设接入
+## C Voice Service + Default Access
 
-1. 语音服务页分两组：
-   - 「来自聊天账号」：只读，按 offer 列出能力。
-   - 「语音专用」：手机自带 + 目录里的 VoiceOwned / None 服务。
-2. 添加页预设：火山引擎（识别和实时两栏）、阿里云百炼（1 个 Key + 地域）、OpenAI 兼容、自建识别服务。现在的目录表单挪到「高级 → 自定义」。
-3. 保存后逐项测试，测试结果页每项带「用于…」按钮。
+1. Voice service pages are divided into two groups:
+   - "From Chat Account": read-only, with ability listed by offer.
+   - "Voice specific": cell phone. + In the directory VoiceOwned / None Services.
+2. Add pages preset: Volcanic engines (both in the fields of identification and real time), Ali Yunpung (1 for Key+ territory), OpenAI compatible, self-defined identification services. The current table of contents is moved to "Advanced `Definite'.
+3. Save and then test item by item, and each of the result pages is shown with the " For... " button.
 
-## D 电话页
+## D Phone Page
 
-1. 「语音与模型」组换成「用谁来说」一行，点进去是电话语音页：跟随 / 单独指定 + 音色。
-2. 「通话配置」对话框只留开场白、默认说明、时长；音色编号和音频通道从里面移走。
-3. 「这台手机」组：手机通话音频页（通道 + 双向实测），自动接听被挡住时点它直达实测。
-4. 去掉电话页的密钥对话框（凭据归语音服务）。单次拨打的「这一通的语音」保留。
+1. The voice and model group is replaced by the line "Who for whom" and the click is the phone voice page: follow / and assigns a separate + sound color.
+2. The call configuration dialogue box only leaves opening remarks, default statements, duration; the sound numbering and audio channels are removed from the inside.
+3. The cell phone group: the mobile phone phone audio page (channel + two-way measurement), which is blocked at a point when it is visible.
+4. Removes the key dialogue box (based on the document to voice service) from the telephone page.
 
-## E 收尾
+## E Ending
 
-- 新字符串补齐 12 个 values 目录。
-- 单测：`./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.*' ... ui.*`。
-- 编 `compileDebugAndroidTestKotlin`，装真机走一遍，用 perf 包。
+- New strings to complete 12 values directories.
+- Unit test: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.ultronpro.voice.*' ... ui.*`.
+- Compile `compileDebugAndroidTestKotlin`, install it on a real machine and use the perf package.
 
-每个阶段单独提交。
+Each stage is presented separately.

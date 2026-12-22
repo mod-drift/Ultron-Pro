@@ -1,21 +1,21 @@
 <!doctype html>
 <!--
-  组件库开发用页面：在这个目录跑 python3 -m http.server，用浏览器打开 test.html 目测每个组件。
-  桥是假的，数据在内存里两张表（entries 花销、todos 待办）。查询按 SQL 原文认（下面 QUERIES），不是真的 SQL。
-  地址参数：
-    ?wire=1      假的是原生的 MikaBridge（经 __mikaReply、__mikaChanged），组件库自己定义 window.mika；不带时直接给假的 window.mika
-    ?host=zh     像宿主那样注入中文 mikaStrings 和主题变量；不带时看组件库的缺省值
-    ?selftest=1  打开后自己提交表单、勾清单、撤销、删除，检查列表、数字、图都跟着刷新；结果写进 #selftest 和控制台
-  不进 APK：app/build.gradle.kts 的 androidResources.ignoreAssetsPatterns 把它排除了（小应用只引用 mika-ui.js、mika-ui.css）。
-  无界面自检：在这个目录 python3 -m http.server 8000，再
+  (b) The assembly library development page: Run python3 - m http.server in this directory, opening with a browser for test.html to see each component.
+  The bridge is fake, and two tables are in the memory (entries expense, todos to do). The query is in the original SQL (hereinafter QUERIES), not the real SQL.
+  Address parameters:
+    ~wire=1 falsely born UltronProBridge (via __ultronproReply, __ultronproChanged) and the assembly library defines window.ultronpro; free-time direct fake window.ultronpro
+    =host=zh injects Chinese ultronproStrings and theme variables like hosts; default values for the assembly library without time looking
+    =selftest=1 opens and then presents its own forms, ticklists, unchecks, deletes, checks lists, numbers, diagrams, and refreshs; results are written in #selftest and console
+  APK: app/build.gradle.kts excludes it (small applications only refer to ultronpro-ui.js, ultronpro-ui.css).
+  No interface self-checking: in this directory python3 -m http.server 8000Again.
     chrome --headless=new --dump-dom 'http://localhost:8000/test.html?wire=1&host=zh&selftest=1' --virtual-time-budget=5000
-  （macOS 上 chrome 是 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"）输出里的 #selftest 写着 SELFTEST PASS 或失败项。
+  （macOS Go, go, go! chrome Yes. "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") In the output #selftest It says, SELFTEST PASS Or fail.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>mika-ui test</title>
+  <title>ultronpro-ui test</title>
   <script>
   (function () {
     'use strict';
@@ -23,7 +23,7 @@
     var DAY = 86400000;
     var now = Date.now();
     var today = new Date();
-    // 本月第 n 天（n 为 0 时是今天），日历测试不跨月
+    // This month's n Day (n is 0 is today) calendar tests are not month-to-month
     function day(n) {
       var d = n ? new Date(today.getFullYear(), today.getMonth(), n) : today;
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -50,26 +50,26 @@
         recent: { title: 'Recent', kind: 'query', table: 'entries', orderBy: 'at desc', limit: 3 },
         add_todo: { title: 'Add to-do', kind: 'insert', table: 'todos' },
         check: { title: 'Done', kind: 'update', table: 'todos', params: ['done'] },
-        check_now: { title: 'Check prices now', kind: 'ask_mika', goal: 'Look up today\'s prices' },
-        // 脚本动作：tidy 能跑；sort_out 像没有沙箱的手机那样带着 unavailable（原生的 schema 这样给）
+        check_now: { title: 'Check prices now', kind: 'ask_ultronpro', goal: 'Look up today\'s prices' },
+        // Script action: tidy can run; sort_out carries unavailable like a cell phone without sandboxes
         tidy: { title: 'Tidy up', kind: 'script', file: 'scripts/tidy.py', writes: ['check'] },
         sort_out: { title: 'Sort out', kind: 'script', file: 'scripts/sort.py', writes: ['check'], unavailable: 'no_sandbox' },
         summarize: { title: 'Summarize', kind: 'ai', prompt: 'Summarize this month' },
       },
     };
 
-    // 每张表的行；_source 有用户、Mika、数据来源三种；有一条备注里是 HTML，必须原样当文字显示
+    // Lines per table; _source has three types of user, ULTRON-PRO, data source; one comment is HTML, must be displayed as text
     var DB = {
       entries: [
         { _id: 1, _created: now - 9 * DAY, _updated: now - 9 * DAY, _source: 'user', amount: 3200, category: 'Food', note: 'Lunch', at: now - 9 * DAY },
         { _id: 2, _created: now - 6 * DAY, _updated: now - 6 * DAY, _source: 'user', amount: 600, category: 'Transport', note: 'Metro', at: now - 6 * DAY },
-        { _id: 3, _created: now - 4 * DAY, _updated: now - 4 * DAY, _source: 'mika:r42', amount: 12999, category: 'Shopping', note: 'Headphones', at: now - 4 * DAY },
+        { _id: 3, _created: now - 4 * DAY, _updated: now - 4 * DAY, _source: 'ultronpro:r42', amount: 12999, category: 'Shopping', note: 'Headphones', at: now - 4 * DAY },
         { _id: 4, _created: now - 2 * DAY, _updated: now - 2 * DAY, _source: 'feed:bank', amount: 4550, category: 'Other', note: '<img src=x onerror="document.title=\'XSS\'"><b>bank</b>', at: now - 2 * DAY },
         { _id: 5, _created: now - DAY, _updated: now - DAY, _source: 'user', amount: 1880, category: 'Food', note: 'Dinner', at: now - DAY },
       ],
       todos: [
         { _id: 1, _created: now, _updated: now, _source: 'user', title: 'Pay rent', due: day(0), urgent: 1, done: 0 },
-        { _id: 2, _created: now, _updated: now, _source: 'mika:r43', title: 'Pick up parcel 4-2-1180', due: day(12), urgent: 0, done: 0 },
+        { _id: 2, _created: now, _updated: now, _source: 'ultronpro:r43', title: 'Pick up parcel 4-2-1180', due: day(12), urgent: 0, done: 0 },
         { _id: 3, _created: now, _updated: now, _source: 'user', title: 'Call mom', due: day(3), urgent: 0, done: 1 },
         { _id: 4, _created: now, _updated: now, _source: 'user', title: 'Dentist', due: day(12), urgent: 0, done: 0 },
         { _id: 5, _created: now, _updated: now, _source: 'user', title: 'Renew passport', due: day(12), urgent: 0, done: 0 },
@@ -87,12 +87,12 @@
     function sum(rows, f) { return rows.reduce(function (s, r) { return s + f(r); }, 0); }
     function changed() {
       setTimeout(function () {
-        if (params.has('wire')) window.__mikaChanged();
+        if (params.has('wire')) window.__ultronproChanged();
         else listeners.forEach(function (cb) { cb(); });
       }, 10);
     }
 
-    // 页面上用到的每条 SQL（原文）→ 结果；组件自己拼的清单查询按正则认
+    // Results of each SQL (original) page; list query of component spelling is recognized as normal
     var QUERIES = {
       'SELECT coalesce(sum(amount), 0) / 100.0 FROM entries': function () {
         return [{ 'coalesce(sum(amount), 0) / 100.0': sum(DB.entries, function (r) { return r.amount; }) / 100 }];
@@ -179,7 +179,7 @@
     function undo(a) {
       var target = a.batch;
       if (target === undefined) {
-        // 按行撤销：插入这一行的那一批
+        // Undo by line: the batch inserted in this line
         var ins = log.filter(function (e) { return e.table === a.table && e.row === a.row && e.op === 'insert'; }).pop();
         if (!ins) fail('no_batch', 'no insert of ' + a.table + ' row ' + a.row);
         target = ins.batch;
@@ -202,7 +202,7 @@
       run: function (a) {
         var decl = SCHEMA.actions[a.action];
         if (!decl) fail('no_action', 'no action "' + a.action + '"');
-        if (decl.kind === 'ask_mika') return { asked: true };
+        if (decl.kind === 'ask_ultronpro') return { asked: true };
         if (decl.unavailable) fail(decl.unavailable, 'this phone cannot run script actions');
         if (decl.kind === 'script') return { batch: ++batch, op: 'update', rows: [], note: 'Tidied 2' };
         if (decl.kind === 'query') {
@@ -230,8 +230,8 @@
     }
 
     if (params.has('wire')) {
-      // 假原生：和真桥一样异步回 __mikaReply，回的是 JSON 文字
-      window.MikaBridge = {
+      // Fake native: returns __ultronproReply asynchronously like the real bridge, and returns JSON text
+      window.UltronProBridge = {
         call: function (id, method, argsJson) {
           setTimeout(function () {
             var reply;
@@ -240,7 +240,7 @@
             } catch (e) {
               reply = { ok: false, error: { code: e.code || 'error', detail: e.detail || String(e) } };
             }
-            window.__mikaReply(id, JSON.stringify(reply));
+            window.__ultronproReply(id, JSON.stringify(reply));
           }, 5);
         },
       };
@@ -248,7 +248,7 @@
       var P = function (method, args) {
         return new Promise(function (res) { setTimeout(res, 5); }).then(function () { return invoke(method, args); });
       };
-      window.mika = {
+      window.ultronpro = {
         run: function (action, p) { return P('run', { action: action, params: p || {} }); },
         query: function (sql, args) { return P('query', { sql: sql, args: args || [] }); },
         schema: function () { return P('schema', {}); },
@@ -264,25 +264,25 @@
     }
 
     if (params.get('host') === 'zh') {
-      // 像宿主那样注入：中文文案、主题变量
+      //Inject like the host: Chinese copy, theme variables
       document.documentElement.lang = 'zh';
-      window.mikaStrings = {
-        submit: '提交', saved: '已记下', delete: '删除', confirmDelete: '删除？', deleted: '已删除',
-        undo: '撤销这条', undone: '已撤销', empty: '暂无数据', byMika: 'Mika 记的', auto: '自动记的',
-        imported: '导入的', asked: '已派给 Mika', loadFailed: '读不出来', failed: '没成功', chooseFile: '选文件',
-        other: '其他', prevMonth: '上个月', nextMonth: '下个月', done: '完成了', cannotRun: '这台手机不能跑脚本动作',
+      window.ultronproStrings = {
+        submit: 'Submit', saved: 'Recorded', delete: 'Delete', confirmDelete: 'Delete?', deleted: 'Deleted',
+        undo: 'Undo this', undone: 'Undoed', empty: 'Data not available', byUltronPro: 'ULTRON-PRO', auto: 'Automatically',
+        imported: 'Imported', asked: 'Other Organiser', loadFailed: 'I can\'t read it', failed: 'It didn\'t work', chooseFile: 'Select File',
+        other: 'Other', prevMonth: 'Last month', nextMonth: 'Next month', done: 'Done', cannotRun: 'This phone can\'t run scripts',
       };
       var dark = matchMedia('(prefers-color-scheme: dark)').matches;
       var s = document.documentElement.style;
-      s.setProperty('--mika-bg', dark ? '#141218' : '#fffbfe');
-      s.setProperty('--mika-fg', dark ? '#e6e1e5' : '#1c1b1f');
-      s.setProperty('--mika-accent', dark ? '#d0bcff' : '#6750a4');
-      s.setProperty('--mika-radius', '16px');
+      s.setProperty('--ultronpro-bg', dark ? '#141218' : '#fffbfe');
+      s.setProperty('--ultronpro-fg', dark ? '#e6e1e5' : '#1c1b1f');
+      s.setProperty('--ultronpro-accent', dark ? '#d0bcff' : '#6750a4');
+      s.setProperty('--ultronpro-radius', '16px');
     }
   })();
   </script>
-  <link rel="stylesheet" href="mika-ui.css">
-  <script src="mika-ui.js"></script>
+  <link rel="stylesheet" href="ultronpro-ui.css">
+  <script src="ultronpro-ui.js"></script>
   <style>
     .case { font-size: 0.75rem; opacity: 0.6; margin: 20px 0 4px; font-family: ui-monospace, monospace; }
     #selftest { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.75rem; }
@@ -291,65 +291,65 @@
 <body>
   <div id="selftest"></div>
 
-  <div class="case">mika-stat format=money</div>
-  <mika-stat label="Spent" format="money" query="SELECT coalesce(sum(amount), 0) / 100.0 FROM entries"></mika-stat>
-  <div class="case">mika-stat format=number / text</div>
-  <mika-stat label="Open to-dos" format="number" query="SELECT count(*) FROM todos WHERE done = 0"></mika-stat>
-  <mika-stat label="Top category" format="text" query="SELECT 'Groceries' AS label"></mika-stat>
+  <div class="case">ultronpro-stat format=money</div>
+  <ultronpro-stat label="Spent" format="money" query="SELECT coalesce(sum(amount), 0) / 100.0 FROM entries"></ultronpro-stat>
+  <div class="case">ultronpro-stat format=number / text</div>
+  <ultronpro-stat label="Open to-dos" format="number" query="SELECT count(*) FROM todos WHERE done = 0"></ultronpro-stat>
+  <ultronpro-stat label="Top category" format="text" query="SELECT 'Groceries' AS label"></ultronpro-stat>
 
-  <div class="case">mika-form (money, enum, text, time)</div>
-  <mika-form table="entries" action="add" fields="amount,category,note,at" labels="Amount,Category,Note,When"></mika-form>
-  <div class="case">mika-form (text, date, bool) without labels</div>
-  <mika-form table="todos" action="add_todo" fields="title,due,urgent"></mika-form>
+  <div class="case">ultronpro-form (money, enum, text, time)</div>
+  <ultronpro-form table="entries" action="add" fields="amount,category,note,at" labels="Amount,Category,Note,When"></ultronpro-form>
+  <div class="case">ultronpro-form (text, date, bool) without labels</div>
+  <ultronpro-form table="todos" action="add_todo" fields="title,due,urgent"></ultronpro-form>
 
-  <div class="case">mika-chart pie</div>
-  <mika-chart id="pie" kind="pie" x="category" y="total" query="SELECT category, sum(amount) / 100.0 AS total FROM entries GROUP BY category"></mika-chart>
-  <div class="case">mika-chart bar</div>
-  <mika-chart id="bar" kind="bar" x="category" y="total" query="SELECT category, sum(amount) / 100.0 AS total FROM entries GROUP BY category"></mika-chart>
-  <div class="case">mika-chart line (x is a time column)</div>
-  <mika-chart id="line" kind="line" x="at" y="amount" query="SELECT at, amount / 100.0 AS amount FROM entries ORDER BY at"></mika-chart>
+  <div class="case">ultronpro-chart pie</div>
+  <ultronpro-chart id="pie" kind="pie" x="category" y="total" query="SELECT category, sum(amount) / 100.0 AS total FROM entries GROUP BY category"></ultronpro-chart>
+  <div class="case">ultronpro-chart bar</div>
+  <ultronpro-chart id="bar" kind="bar" x="category" y="total" query="SELECT category, sum(amount) / 100.0 AS total FROM entries GROUP BY category"></ultronpro-chart>
+  <div class="case">ultronpro-chart line (x is a time column)</div>
+  <ultronpro-chart id="line" kind="line" x="at" y="amount" query="SELECT at, amount / 100.0 AS amount FROM entries ORDER BY at"></ultronpro-chart>
 
-  <div class="case">mika-list query + item + delete (row 4's note is HTML from a feed: must show as text)</div>
-  <mika-list id="list" delete="remove" item="{{category}} · {{amount}} · {{note}} · {{at}}"
-    query="SELECT _id, _source, category, amount / 100.0 AS amount, note, at FROM entries ORDER BY at DESC LIMIT 100"></mika-list>
-  <div class="case">mika-list action (query action, no item template)</div>
-  <mika-list action="recent"></mika-list>
+  <div class="case">ultronpro-list query + item + delete (row 4's note is HTML from a feed: must show as text)</div>
+  <ultronpro-list id="list" delete="remove" item="{{category}} · {{amount}} · {{note}} · {{at}}"
+    query="SELECT _id, _source, category, amount / 100.0 AS amount, note, at FROM entries ORDER BY at DESC LIMIT 100"></ultronpro-list>
+  <div class="case">ultronpro-list action (query action, no item template)</div>
+  <ultronpro-list action="recent"></ultronpro-list>
 
-  <div class="case">mika-checklist</div>
-  <mika-checklist id="checklist" table="todos" done="done" label="title" update="check"></mika-checklist>
+  <div class="case">ultronpro-checklist</div>
+  <ultronpro-checklist id="checklist" table="todos" done="done" label="title" update="check"></ultronpro-checklist>
 
-  <div class="case">mika-calendar</div>
-  <mika-calendar query="SELECT _id, _source, title, due FROM todos" date="due" label="title"></mika-calendar>
+  <div class="case">ultronpro-calendar</div>
+  <ultronpro-calendar query="SELECT _id, _source, title, due FROM todos" date="due" label="title"></ultronpro-calendar>
 
-  <div class="case">mika-empty / mika-list with no rows</div>
-  <mika-empty text="Nothing planned yet"></mika-empty>
-  <mika-list query="SELECT title FROM todos WHERE 0"></mika-list>
+  <div class="case">ultronpro-empty / ultronpro-list with no rows</div>
+  <ultronpro-empty text="Nothing planned yet"></ultronpro-empty>
+  <ultronpro-list query="SELECT title FROM todos WHERE 0"></ultronpro-list>
 
-  <div class="case">errors thrown while rendering show in the component (unknown table / unknown column / mika-run on a non-script or missing action)</div>
+  <div class="case">errors thrown while rendering show in the component (unknown table / unknown column / ultronpro-run on a non-script or missing action)</div>
   <div class="expect-error">
-    <mika-form id="badtable" table="nope" action="add"></mika-form>
-    <mika-form id="badcolumn" table="entries" action="add" fields="amount,nope"></mika-form>
-    <mika-run id="runai" action="summarize" params="{}"></mika-run>
-    <mika-run id="runnone" action="nope" params="{}"></mika-run>
+    <ultronpro-form id="badtable" table="nope" action="add"></ultronpro-form>
+    <ultronpro-form id="badcolumn" table="entries" action="add" fields="amount,nope"></ultronpro-form>
+    <ultronpro-run id="runai" action="summarize" params="{}"></ultronpro-run>
+    <ultronpro-run id="runnone" action="nope" params="{}"></ultronpro-run>
   </div>
 
-  <div class="case">mika-ask</div>
-  <mika-ask action="check_now" params="{}"></mika-ask>
+  <div class="case">ultronpro-ask</div>
+  <ultronpro-ask action="check_now" params="{}"></ultronpro-ask>
 
-  <div class="case">mika-run (script action that runs / one this phone can't run: greyed)</div>
-  <mika-run id="runon" action="tidy" params="{}"></mika-run>
-  <mika-run id="runoff" action="sort_out"></mika-run>
+  <div class="case">ultronpro-run (script action that runs / one this phone can't run: greyed)</div>
+  <ultronpro-run id="runon" action="tidy" params="{}"></ultronpro-run>
+  <ultronpro-run id="runoff" action="sort_out"></ultronpro-run>
 
-  <div class="case">mika-source-badge (mika / feed / import / user=hidden)</div>
+  <div class="case">ultronpro-source-badge (ultronpro / feed / import / user=hidden)</div>
   <p>
-    <mika-source-badge source="mika:r42" batch="1"></mika-source-badge>
-    <mika-source-badge source="feed:bank"></mika-source-badge>
-    <mika-source-badge source="import"></mika-source-badge>
-    <mika-source-badge id="userbadge" source="user" batch="1"></mika-source-badge>
+    <ultronpro-source-badge source="ultronpro:r42" batch="1"></ultronpro-source-badge>
+    <ultronpro-source-badge source="feed:bank"></ultronpro-source-badge>
+    <ultronpro-source-badge source="import"></ultronpro-source-badge>
+    <ultronpro-source-badge id="userbadge" source="user" batch="1"></ultronpro-source-badge>
   </p>
 
   <script>
-  // ?selftest=1：提交表单、勾清单、撤销、删除，检查各组件跟着数据变化刷新
+  //?selftest=1: Submit the form, check the list, cancel, delete, check that each component is refreshed according to the data changes
   (function () {
     if (!new URLSearchParams(location.search).has('selftest')) return;
     var problems = [];
@@ -358,8 +358,8 @@
     function check(ok, what) { if (!ok) problems.push(what); }
     function $(sel) { return document.querySelector(sel); }
     function rows() { return document.querySelectorAll('#list .mk-row').length; }
-    function stat() { return $('mika-stat .mk-stat-value').textContent; }
-    // 故意写错的两个组件之外不该有看得见的错误
+    function stat() { return $('ultronpro-stat .mk-stat-value').textContent; }
+    // There should be no visible error outside the two components that were deliberately wrong
     function unexpectedErrors() { return document.querySelectorAll('.mk-error:not([hidden]):not(.expect-error .mk-error)').length; }
     function shownError(id) { var e = document.querySelector('#' + id + ' .mk-error:not([hidden])'); return e ? e.textContent : ''; }
     function canvas(id) { var c = document.querySelector('#' + id + ' canvas'); return c ? c.toDataURL() : ''; }
@@ -369,19 +369,19 @@
       check(!document.querySelector('#list img, #list b'), 'row HTML must not be parsed');
       check(document.getElementById('list').textContent.indexOf('<img src=x') >= 0, 'row HTML shows as text');
       check(document.title !== 'XSS', 'no script ran from row data');
-      check(document.querySelectorAll('#list mika-source-badge:not([hidden])').length === 2, 'two non-user rows carry a visible badge');
+      check(document.querySelectorAll('#list ultronpro-source-badge:not([hidden])').length === 2, 'two non-user rows carry a visible badge');
       check(document.getElementById('userbadge').hidden, 'user badge hidden');
       check(document.querySelectorAll('.mk-cal-item').length >= 3, 'calendar shows items');
       check(shownError('badtable').indexOf('no_table') >= 0, 'unknown table shows an error in the form: ' + shownError('badtable'));
       check(shownError('badcolumn').indexOf('no_column') >= 0, 'unknown column shows an error in the form: ' + shownError('badcolumn'));
-      // mika-run 只给脚本动作用：ai 动作的按钮要带「AI」标记（设计稿 §13），不归它；写错动作名也当场报出来
-      check(shownError('runai').indexOf('not_script') >= 0 && !$('#runai button'), 'mika-run on an ai action shows an error, no button: ' + shownError('runai'));
-      check(shownError('runnone').indexOf('no_action') >= 0 && !$('#runnone button'), 'mika-run on a missing action shows an error, no button: ' + shownError('runnone'));
-      check(document.querySelectorAll('mika-list')[1].querySelectorAll('.mk-row').length === 3, 'action list shows 3 rows');
+      // ultronpro-run only moves scripts: the button for ai actions is marked with "AI" (design §13) and not; the wrong action name is reported on the spot
+      check(shownError('runai').indexOf('not_script') >= 0 && !$('#runai button'), 'ultronpro-run on an ai action shows an error, no button: ' + shownError('runai'));
+      check(shownError('runnone').indexOf('no_action') >= 0 && !$('#runnone button'), 'ultronpro-run on a missing action shows an error, no button: ' + shownError('runnone'));
+      check(document.querySelectorAll('ultronpro-list')[1].querySelectorAll('.mk-row').length === 3, 'action list shows 3 rows');
       check(unexpectedErrors() === 0, 'no visible errors');
 
       var before = { stat: stat(), pie: canvas('pie'), bar: canvas('bar'), line: canvas('line') };
-      var form = $('mika-form form');
+      var form = $('ultronpro-form form');
       form.querySelector('[name=amount]').value = '99.5';
       form.querySelector('[name=category]').value = 'Transport';
       form.querySelector('[name=note]').value = '<i>selftest</i>';
@@ -396,45 +396,45 @@
         check(window.__fake.toasts.length === 1, 'toast after submit');
         check($('#list .mk-row-text').textContent.indexOf('<i>selftest</i>') >= 0, 'new row on top, as text');
 
-        // 必填没填：不提交
+        // Required unfilled: not submitted
         form.requestSubmit();
         return wait(100);
       });
     }).then(function () {
       check(rows() === 6, 'empty required amount is not submitted');
 
-      // 勾清单：第一条没做完的勾上，刷新后仍是勾上的（排到后面）
+      // Checklist: First uncompleted hook, refreshed and still ticked (to the back)
       var first = $('#checklist input[type=checkbox]:not(:checked)');
       var title = first.parentNode.textContent;
       first.click();
       return wait(200).then(function () {
         var done = Array.prototype.filter.call(document.querySelectorAll('#checklist .mk-done'), function (li) { return li.textContent.indexOf(title) >= 0; });
         check(done.length === 1, 'checked item stays done after refresh: ' + title);
-        check($('mika-stat[label="Open to-dos"] .mk-stat-value').textContent === '3', 'open to-dos stat refreshed');
+        check($('ultronpro-stat[label="Open to-dos"] .mk-stat-value').textContent === '3', 'open to-dos stat refreshed');
       });
     }).then(function () {
-      // 列表里 Mika 记的那行：点标记 → 撤销这条（按行撤销）
-      var badge = Array.prototype.filter.call(document.querySelectorAll('#list mika-source-badge'), function (b) { return b.getAttribute('source') === 'mika:r42'; })[0];
+      // Line in list for ULTRON-PRO: Point Mark → Undo this (withline undoing)
+      var badge = Array.prototype.filter.call(document.querySelectorAll('#list ultronpro-source-badge'), function (b) { return b.getAttribute('source') === 'ultronpro:r42'; })[0];
       check(badge.getAttribute('table') === 'entries' && badge.getAttribute('row') === '3', 'badge knows table and row');
       badge.querySelector('.mk-badge').click();
       badge.querySelector('.mk-link').click();
       return wait(300).then(function () {
-        check(rows() === 5, 'undo removed the Mika row, got ' + rows());
+        check(rows() === 5, 'undo removed the ULTRON-PRO row, got ' + rows());
         check(document.getElementById('list').textContent.indexOf('Headphones') < 0, 'Headphones row gone');
       });
     }).then(function () {
-      // 删除要点两下
+      // Delete two points
       var del = $('#list .mk-del');
       del.click();
       check(del.classList.contains('mk-armed'), 'first tap arms delete');
       del.click();
       return wait(300).then(function () { check(rows() === 4, 'second tap deletes, got ' + rows()); });
     }).then(function () {
-      // mika-run：能跑的点了就跑、提示脚本的说明；跑不了的置灰、写明原因，点了也不调桥
+      // ultronpro-run: If you click on it, it will run, and you will be prompted with a description of the script; if it cannot run, it will be grayed out and the reason will be written. If you click on it, the bridge will not be adjusted.
       var on = $('#runon button'), off = $('#runoff button');
       check(on && !on.disabled, 'runnable action button is enabled');
       check(off && off.disabled, 'action this phone cannot run is greyed');
-      var why = (window.mikaStrings && window.mikaStrings.cannotRun) || "This phone can't run scripts";
+      var why = (window.ultronproStrings && window.ultronproStrings.cannotRun) || "This phone can't run scripts";
       check(document.getElementById('runoff').textContent.indexOf(why) >= 0, 'greyed button says why');
       var runs = window.__fake.calls.filter(function (c) { return c === 'run'; }).length;
       off.click();

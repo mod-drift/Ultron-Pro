@@ -9,7 +9,7 @@
     <string name="capsule_arc_new_chat">New chat</string>
     <string name="capsule_arc_voice_call">Voice call</string>
     <string name="capsule_arc_teach">Teach ULTRON-PRO</string>
-    <string name="capsule_arc_open_mika">Open ULTRON-PRO</string>
+    <string name="capsule_arc_open_ultronpro">Open ULTRON-PRO</string>
     <string name="capsule_arc_progress">See progress · %1$s</string>
     <string name="capsule_arc_result">See result · %1$s · %2$s</string>
     <string name="capsule_arc_progress_untitled">See progress</string>

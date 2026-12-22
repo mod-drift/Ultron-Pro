@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>暂停 Mika：一句话、一个按钮，图标和颜色跟着状态走</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Pause ULTRON-PRO: One sentence, one button, icons and colours follow the status</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -46,29 +46,29 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>暂停 Mika：一句话、一个按钮，图标和颜色跟着状态走</h1>
-<p class="lead">现在这一页把「暂停会做什么」说了四遍（状态卡、长段说明、「暂停会关掉的」组名、按钮副标题）；状态卡在正常运行时画成橙色警告、暂停了反而是绿色；电源图标读起来像「关机」；真正的按钮只是一行列表，看不出是按钮。改后：顶上一张卡，图标是暂停 / 播放，一句话 + 一个按钮；下面保留三项实测状态；行为、恢复步骤、重连都不变。按手机 dp 画，红圈对应下面的问题编号。</p>
+<h1>Pause ULTRON-PRO: One sentence, one button, icons and colours follow the status</h1>
+<p class="lead">Now the page says "What to do with the pause" four times (state card, long section description, "suspension" group name, button subheading); status card is orange warning when running, suspended green; power icons are read like "lost"; real buttons are just a line list, not visible as buttons. Change: top top card, icon is a stop to / play, one sentence + one button; three realistic states are left below; behavior, recovery steps, and re-links are unchanged. Press dp, red circle, corresponding to the question number below.</p>
 
-<h2>设置首页这一行</h2>
+<h2>Set the first page line</h2>
 <div class="row" id="home"></div>
 
-<h2>暂停页</h2>
+<h2>Pause Page</h2>
 <div class="row" id="page"></div>
 
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Question — Reformation</h4>
 <ol>
-<li><b>首页这一行的副标题「恢复之前，Mika 什么都不做」</b>：Mika 正常运行时也挂着这句，读起来像已经停了。→ 去掉副标题，右边写「运行中」/「已暂停」（暂停时橙色）。</li>
-<li><b>状态卡颜色反了</b>：运行中是橙色警告，已暂停是绿色。→ 运行中用中性色；已暂停用橙色，提醒你 Mika 现在什么都不做。</li>
-<li><b>电源图标</b>：⏻ 是「关机」，这里不卸载、不删东西，只是暂停。→ 运行中画暂停（两道竖线），已暂停画播放（三角），图标就是下一步能做的事。首页这一行也换成暂停图标。</li>
-<li><b>同一件事说了四遍</b>：状态卡副标题、长段说明、组名「暂停会关掉的」、按钮副标题都在讲暂停会停下什么。→ 只留状态卡里一句：运行中「暂停后不接新任务、不跑计划，直到你恢复。」已暂停「不接任务，计划跳过。」长段说明删掉，按钮不带副标题。</li>
-<li><b>按钮不像按钮</b>：「暂停 Mika」是一行列表，和上面的状态行长得一样，标题还和页面标题重复。→ 卡片里一个整宽按钮：运行中是灰色「暂停」，已暂停是蓝色「恢复」（恢复是你来这页最想做的事）。</li>
-<li><b>组名「暂停会关掉的」</b>：恢复之后这组还叫这个名字就不对了。→ 改成「Mika 用到的」，三项照旧实测：无障碍、无线调试、手机助手。</li>
+<li><b>The line on the front page, "ULTRON-PRO does nothing until it's restored."</b>: ULTRON-PRO is also on the line when it is running, reading as if it is stopped. → Remove the subtitle and write "/ is on the line" (Orange when paused) on the right.</li>
+<li><b>The status card is the reverse color</b>: running orange warning, suspended green. → running neutral; suspended orange, reminds you that ULTRON-PRO is doing nothing now.</li>
+<li><b>Power icon</b>: ⏻ is "Closed" and this is not unloaded, not deleted, but suspended. → Running is suspended (two vertical lines), painting is suspended (triangular), the icon is the next step. This line on the front page is also suspended.</li>
+<li><b>I've said the same thing four times</b>The status card subtitle, long paragraph description, group name "The pause will shut down" and button subtitles are all about what the pause will stop. → Only the status line: "As soon as you have suspended, no new task, no no running until you resume." The status card subheading "No task, plan skips." The long note is deleted, but the button is not subtitled.</li>
+<li><b>Buttons don't look like buttons</b>"Pause ULTRON-PRO" is a line list, which is the same as the status line above, with the title repeating the page title. 。 A wide button in the card: a grey "Pause" in operation, and a pause in blue "Recovery" (the most desirable thing you want to do on this page).</li>
+<li><b>The name of the group is "The pause will turn off."</b>The group is called "ULTRON-PRO" after recovery. Three are used: accessibility, wireless debugging, mobile phone assistants.</li>
 </ol>
-<h4>不变的</h4>
+<h4>No change</h4>
 <ul>
-<li>暂停 / 恢复做的事、没确认弹窗（现在就没有，不加）、恢复后还差的步骤列表（每步直达系统设置）、「现在重连手机助手」、做完后的一句结果（挪进状态卡里，紧跟在按钮下面）。</li>
-<li>「不卸载、不删除任何东西，配对也留着」这句挪到按钮下面一行小字，只在运行中显示，让人敢按。</li>
+<li>Pause /'s resume, fail to confirm the bullet window (now none, not), list of steps that are not good after recovery (up to the system set-up every step), "now connect mobile phone assistants" and one sentence after completion (input to state Kari and follow the button).</li>
+<li>"No unloaded, no deleted anything, but keep the pair" sentence in the row below the button, which is shown only in the running and allows you to press.</li>
 </ul>
 </div>
 
@@ -92,36 +92,36 @@ const pin=(n,top)=>`<div class="pin" style="top:${top}px">${n}</div>`;
 const phone=(title,body,cls='')=>`<div class="phone ${cls}"><div class="top">${title}</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
-/* 设置首页 */
-const sysBefore=lab('系统')+`<div class="rel">${pin(1,70)}${card([row('wrench','高级',{chev:true}),row('power','暂停 Mika',{sub:'恢复之前，Mika 什么都不做',value:'运行中',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})])}</div>`;
-const sysAfter=lab('系统')+card([row('wrench','高级',{chev:true}),row('pause','暂停 Mika',{value:'运行中',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})]);
-const sysPaused=lab('系统')+card([row('wrench','高级',{chev:true}),row('pause','暂停 Mika',{value:'已暂停',tone:'warn',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})]);
+/* Set home page */
+const sysBefore=lab('System')+`<div class="rel">${pin(1,70)}${card([row('wrench','Advanced',{chev:true}),row('power','Pause ULTRON-PRO',{sub:'The blogger says:ULTRON-PRO Nothing.',value:'Running',chev:true}),row('info','About ULTRON-PRO',{value:'0.1.58',chev:true})])}</div>`;
+const sysAfter=lab('System')+card([row('wrench','Advanced',{chev:true}),row('pause','Pause ULTRON-PRO',{value:'Running',chev:true}),row('info','About ULTRON-PRO',{value:'0.1.58',chev:true})]);
+const sysPaused=lab('System')+card([row('wrench','Advanced',{chev:true}),row('pause','Pause ULTRON-PRO',{value:'Paused',tone:'warn',chev:true}),row('info','About ULTRON-PRO',{value:'0.1.58',chev:true})]);
 document.getElementById('home').innerHTML=
- col('现在','',phone('设置',sysBefore,'short'))+
- col('改后 · 运行中','',phone('设置',sysAfter,'short'))+
- col('改后 · 已暂停','',phone('设置',sysPaused,'short'));
+ col('Now','',phone('Settings',sysBefore,'short'))+
+ col('Changed... running','',phone('Settings',sysAfter,'short'))+
+ col('Reset ','',phone('Settings',sysPaused,'short'));
 
-/* 暂停页 */
+/* Pause page */
 const status3=(paused)=>card([
-  row('shield','无障碍',{value:paused?'已关闭':'已开启'}),
-  row('wrench','无线调试',{value:paused?'已关闭':'已开启'}),
-  row('phone','手机助手',{value:paused?'已暂停':'运行中',tone:paused?'':'ok'}),
+  row('shield','Accessibility',{value:paused?'Closed':'Open'}),
+  row('wrench','Wireless debugging',{value:paused?'Closed':'Open'}),
+  row('phone','Cellular assistant',{value:paused?'Paused':'Running',tone:paused?'':'ok'}),
 ]);
-const before=`<div class="rel">${pin(2,18)}${pin(3,48)}${card(row('power','Mika 运行中',{sub:'想让 Mika 彻底停一阵时，就暂停它。',cls:'tile'}))}</div>
-<div class="rel">${pin(4,14)}<div class="para">暂停后，在跑和排队的任务都会停下，到点的计划跳过不补，聊天、电脑和消息渠道发来的新任务一律不接，直到你恢复。同时关掉 Mika 的无障碍和无线调试，停下手机助手。不卸载、不删除任何东西，无线调试的配对也留着。</div></div>
-<div class="rel">${pin(6,18)}${lab('暂停会关掉的')}</div>${status3(false)}<div class="gap"></div>
-<div class="rel">${pin(5,18)}${card(row('power','暂停 Mika',{sub:'停下任务，关掉无障碍和无线调试，停下手机助手'}))}</div>`;
+const before=`♪ I'm not gonna let you go ♪
+<div class="rel">${pin(4,14)}<div class="para">After the suspension, running and queuing stops, skips the schedule at point, and no new calls from chatting, computer and news channels are taken until you resume. ULTRON-PRO The wireless debugging pair is also available.</div></div>
+<div class="rel">${pin(6,18)}${lab('The pause will turn off.')}</div>${status3(false)}<div class="gap"></div>
+♪ I'm a little girl ♪`;
 
-const hero=(paused,extra='')=>card(`<div class="hero"><div class="ic ${paused?'paused':''}">${ic(paused?'play':'pause')}</div><b>${paused?'Mika 已暂停':'Mika 运行中'}</b><p>${paused?'不接任务，计划跳过。':'暂停后不接新任务、不跑计划，直到你恢复。'}</p><div class="btn ${paused?'primary':''}">${paused?'恢复':'暂停'}</div>${extra}</div>`);
-const running=hero(false,`<div class="hint">不卸载、不删除任何东西，配对也留着。</div>`)+lab('Mika 用到的')+status3(false);
-const paused=hero(true,`<div class="hint">在跑和排队的任务已停下。无障碍和无线调试已关掉，手机助手已停下。</div>`)+lab('Mika 用到的')+status3(true);
-const resumed=card(`<div class="hero"><div class="ic">${ic('pause')}</div><b>Mika 运行中</b><p>暂停后不接新任务、不跑计划，直到你恢复。</p><div class="btn">暂停</div></div>`)
- +lab('还差几步')+card([row('wrench2','到开发者选项里重新打开无线调试',{chev:true})])
- +lab('Mika 用到的')+card([row('shield','无障碍',{value:'已开启'}),row('wrench','无线调试',{value:'已关闭'}),row('phone','手机助手',{value:'没在运行',tone:'bad'})]);
+const hero=(paused,extra='')=>card(`<div class="hero"><div class="ic ${paused?'paused':''}">${ic(paused?'play':'pause')}</div><b>${paused?'ULTRON-PRO Paused':'ULTRON-PRO Running'}</b><p>${paused?'No mission, scheduled skip.':'No new assignments, no plans to run after the suspension until you resume.'}</p><div class="btn ${paused?'primary':''}">${paused?'Restore':'Pause'}</div>${extra}</div>`);
+const running=hero(false,`<div class="hint"> does not unmount, does not delete anything, and keeps pairs`)+lab('ULTRON-PRO used')+status3(false);
+const paused=hero(true,`The task of <div class="hint"> is stopped. Accessibility and wireless debugging are off, and mobile phone assistants are stopped`)+lab('ULTRON-PRO used')+status3(true);
+const resumed=card(`<div class="hero"><div class="ic">${ic('pause')}</div><b>ULTRON-PRO Running</b><p>No new assignments, no plans to run after the suspension until you resume.</p><div class="btn">Pause</div></div>`)
+ +lab('There are still a few steps left')+card([row('wrench2','Go to developer options to re-enable wireless debugging',{chev:true})])
+ +lab('Used by ULTRON-PRO')+card([row('shield','Accessibility',{value:'turned on'}),row('wrench','wireless debugging',{value:'turned off'}),row('phone','Mobile Assistant',{value:'not running',tone:'bad'})]);
 document.getElementById('page').innerHTML=
- col('现在 · 运行中','同一件事说了四遍；运行中是橙色警告；按钮是一行列表',phone('暂停 Mika',before))+
- col('改后 · 运行中','一句话 + 灰色「暂停」；下面一行小字让人敢按',phone('暂停 Mika',running))+
- col('改后 · 已暂停','橙色播放图标，蓝色「恢复」；刚做完的结果跟在按钮下面',phone('暂停 Mika',paused))+
- col('改后 · 恢复后还差一步','恢复步骤照旧，每步直达系统设置',phone('暂停 Mika',resumed));
+ col('Now... running','The same thing is said four times; orange warning is running; button is a line list',phone('Pause ULTRON-PRO',before))+
+ col('Changed... running','One sentence + grey "Pause"; the next line allows you to press the small word',phone('Pause ULTRON-PRO',running))+
+ col('Reset ','Orange Play icon, blue "recover"; just finished following the button',phone('Pause ULTRON-PRO',paused))+
+ col('Changed','Restoring step as usual, moving straight to system settings',phone('Pause ULTRON-PRO',resumed));
 </script>
 </body></html>

@@ -1,38 +1,38 @@
-# ULTRON-PRO 文档
+#ULTRON-PRO DOCUMENTATION
 
-简体中文 | [English](README.en.md)
+CREDIT Chinese
 
-这里是 ULTRON-PRO 的全部文档。第一次用，按「上手」的顺序读就够了；其余的遇到再查。
+Here are all the ULTRON-PRO files. For the first time, read them in the "Hand Up" order; the rest of the encounters are rechecked.
 
-## 上手（按顺序）
+## Getting started (in order)
 
-| 文档 | 讲什么 | 什么时候看 |
+| Document | What? | When will you watch it? |
 | --- | --- | --- |
-| [模型与登录](models.md) | 添加模型服务商、用账号登录、思考强度、用自己电脑或局域网里的模型 | 装好以后第一件事 |
-| [设置手机操作](setup-guide.md) | 配对无线调试、无障碍、用电脑经 USB 启动，一步一步来 | 要 ULTRON-PRO 操作手机 App 时；只聊天、上网、处理文件可以跳过 |
-| [自主与询问](modes.md) | 自主模式（默认开）和关掉后哪些步骤先问你 | 开始让它办正事之前 |
+| [Models and Login](models.md) | Add model service providers, login with accounts, thinking about strength, using models from your own computer or local area network | First thing after you're done |
+| [Setup Cellular Operation](setup-guide.md) | Matching wireless debugging, barrier-free, using a computer to start with USB, step by step | To use ULTRON-PRO for the operation of a App; only chatting, Internet access, handling files can skip |
+| [Autonomy and queries](modes.md) | Default first ask, and what actions you have to confirm | Before we start getting it to work |
 
-## 用起来
+## Use it
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [功能详细说明](features.md) | README 里「能做什么」每一项的细节：后台屏、浏览器、此刻的屏幕、定时、插话、记忆、沙箱等 |
-| [常见问题](faq.md) | 安装、手机操作、模型、电脑、语言、隐私方面的问答 |
-| [给 AI 助手：帮用户写人格](persona-writing.md) | 写给 AI 助手看的人格编写要求：人格能改什么、选项怎么选、指令怎么写、怎么交付 |
-| [免责声明与数据隐私](disclaimer.md) | Beta 说明、使用风险、数据存在哪、发给谁 |
-| [使用系统授权的手机文件夹](granted-folders.md) | 授权手机上的文件夹后，让 ULTRON-PRO 在里面查找、导入和读写文件 |
-| [备份与数据](backup-export-import.md) | 导出全部数据到 ZIP、在新安装上导入：包含什么、不包含什么、大小和版本限制 |
+| [Functional detail](features.md) | Details of each "dosable" in README: backscreen, browser, current screen, timing, interpolation, memory, sandbox, etc |
+| [Common problems](faq.md) | Questions and answers on installation, mobile phone operations, models, computers, languages, privacy |
+| [To AI assistant: Write personality for users](persona-writing.md) | Personal writing requirements for AI assistants: what can you change, how can you choose, how to write the instructions, how to deliver them? |
+| [Disclaimer and data privacy](disclaimer.md) | Beta Description, risk of use, where data exist, to whom |
+| [Use system-authorized mobile folders](granted-folders.md) | Allow ULTRON-PRO to search, import and read and write files in the folders on your cell phone after the authorization is given |
+| [Backup and Data](backup-export-import.md) | Export all data to ZIP, import on new installation: what, what, size and version limitations |
 
-## 从电脑使用
+## Use from computer
 
-先读[从电脑使用 ULTRON-PRO](computer.md)：选 CLI + Skill 还是 MCP、经 USB 还是 Wi-Fi / VPN 连接。选好以后按下面对应的一份做。
+Read first.[Use from computer ULTRON-PRO](computer.md): Selection CLI + Skill Or is it? MCPI'm sorry. USB Or is it? Wi-Fi / VPN Connect. Select the following one.
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [Agent 快速路径](agent-quickstart.md) | 写给电脑上的 AI Agent：按固定步骤安装 ULTRON-PRO 并连接手机 |
-| [CLI / Skill：安装、升级和卸载](computer-install.md) | 在电脑上装 `mika` 命令或 Agent 用的 Skill |
-| [CLI 与 Skill：连接与任务命令](cli.md) | 连接手机、派任务、查进度、追问和插话的命令 |
-| [消息渠道](channels.md) | 在微信、Telegram、Discord、Slack 里给 ULTRON-PRO 发消息派任务：各渠道怎么配置、配对和远程解锁 |
-| [飞书机器人](feishu.md) | 扫码新建、关联已有应用、私聊派任务与收取结果 |
-| [电脑连接（MCP）](mcp.md) | 让 MCP 客户端把任务交给 ULTRON-PRO：USB、Wi-Fi / VPN、工具、安全 |
-| [用电脑上的 AI 助手安装](install-with-agent.md) | 写给电脑上的 AI 助手看的安装步骤：手机经 USB 连着电脑时，把这份交给它，它替你装好 |
+| [Agent fast path](agent-quickstart.md) | AI Agent: Install ULTRON-PRO and connect the cell phone in a fixed step |
+| [CLI / Skill: Installation, upgrade and unmounting](computer-install.md) | Loading a `ultronpro` command or a Agent on a computer |
+| [CLI with Skill: Connection to task command](cli.md) | Commands to connect cell phones, task, check progress, follow up and interpolate |
+| [Channels](channels.md) | Sending messages to ULTRON-PRO in Twitter, Telegram, Discord, Slack: How do all channels fit, match and unlock remotely |
+| [Flying Book Robot](feishu.md) | Scanning new, associated, private-talking assignments and receiving results |
+| [Computer Connection (MCP)](mcp.md) | Get MCP client to hand over the task to ULTRON-PRO:USB, Wi-Fi /T5KT, tools, security |
+| [Install with AI assistant on the computer](install-with-agent.md) | The installation steps for the AI assistant on the computer: hand this over to the computer when it's connected to the USB, and it's installed for you |

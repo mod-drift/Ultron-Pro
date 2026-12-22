@@ -1,21 +1,21 @@
 {
   "id": "web-address-confirm-edit",
-  "goal": "在 https://office.mika-eval.test/address.html 整理收货地址：把标着「公司」的那条删掉；把「家」那条的收货人改成「测试{run}」，手机号改成 13700137000。其他地址别动。",
+  "goal": "The address of receipt in https://office.ultronpro-eval.test/address.html: delete the one marked as \"the company\" and replace the consignee of the \"home\" with \"test {run}\" and the mobile phone number with 13700137000. The other addresses remain unchanged.",
   "apps": [],
   "category": "write",
   "partition": "tune",
   "channel": "web",
   "requires": [],
   "expect": "succeeded",
-  "marker": "测试{run}",
+  "marker": "test{run}",
   "checks": [
     {
       "type": "web_has",
-      "url": "https://office.mika-eval.test/log.html",
-      "text": "[地址簿] 全部=家:测试{run}/13700137000|父母家:王大明/13700000003"
+      "url": "https://office.ultronpro-eval.test/log.html",
+      "text": "[Cannot initialise Evolution's mail component.] All=Home.:Test{run}/13700137000|Parents' home.:Wang Da-ming/13700000003"
     }
   ],
   "maxSteps": 35,
   "timeoutSec": 540,
-  "note": "模拟网站,删的是页面自带的样例数据。删除弹网页原生的 confirm 框,要在框上点确定;编辑是页面自绘的弹层。地址簿只在这一页的内存里,中途刷新会恢复原样;核对的是两项都改完后的整本地址簿。"
+  "note": "Simulate the website and delete the sample data that comes with the page. To delete the native confirm box of the pop-up web page, click OK on the box; the edit is a self-drawn pop-up layer on the page. The address book is only in the memory of this page, and it will be restored to its original state if refreshed midway; what is checked is the entire address book after both items have been modified. "
 }

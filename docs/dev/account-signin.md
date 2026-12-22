@@ -1,42 +1,42 @@
-# 用账号登录
+# Log in with account
 
-「添加服务商」目录上方的「用账号登录」打开一个小面板，列 ChatGPT、xAI / Grok、OpenRouter 三家。点一家先弹出说明面板（会发生什么、要注意什么），点了才开始登录；登录成功后打开这一家的详情：账号、状态、可用的模型（可刷新）、设为主模型、退出登录（只清本机）。
+The addition of a service provider directory above the list of "entry with an account" opens a small panel and opens a column. ChatGPT、xAI / Grok、OpenRouter Three. The first one pops up the description panel (what happens, what needs to be noted) and then starts login; the last one opens the details of the family after the login: account number, state, available model (renewable), set up as the main model, exit login (only the machine).
 
-「用 ChatGPT 登录」保持原样（`core/model/chatgpt/`，授权码 + PKCE，本机回调）。这里是另外几家账号登录，以及明确不做的原因。本机回调（`core/model/oauth/LoopbackCallback.kt`）和 PKCE（`core/model/oauth/Pkce.kt`）是 ChatGPT 和 OpenRouter 共用的。
+Keep ChatGPT login as it is (`core/model/chatgpt/`, authorized code + PKCE, this is the account login of several other families, and the reason why it is not done. The return to this machine (`core/model/oauth/LoopbackCallback.kt`) and PKCE (`core/model/oauth/Pkce.kt`) are shared by ChatGPT and OpenRouter.
 
-登录、加密保存、刷新、调用各家自己的接口，四步分开。访问令牌、刷新令牌、设备码不进日志、不进诊断信息、不进界面上除用户码以外的文字。会话 JSON 和 API Key 放在同一处（`provider-keys.json`），用同一套加密。
+Login, encrypted saving, refreshing, and calling home-owned interfaces, separated in four steps. Access tokens, refreshing tokens, not login, not diagnosing information, not entering text other than user code on interfaces. Sessions JSON and APIKK2KT are placed at the same location (`provider-keys.json`) and encrypted in the same set.
 
-## xAI / Grok（设备码）
+## xAI/Grok (device code)
 
-- 读 `https://auth.x.ai/.well-known/openid-configuration`。签发方必须是 `https://auth.x.ai`，设备码和令牌地址必须是 https 且主机是 `auth.x.ai`。对不上就停止，请求不发到别的主机。
-- 设备码（RFC 8628）的 scope 是 `openid profile email offline_access grok-cli:access api:access`。用户在浏览器里打开验证页、核对短码，App 轮询换令牌。验证页的主机不在允许名单（`auth.x.ai`、`accounts.x.ai`）里就改开固定的官方页。
-- 客户端是 xAI 官方命令行工具的公开登录入口（公开 client_id `b1a00492-073a-47ea-816f-4c329264a828`）。这不是 xAI 给 ULTRON-PRO 注册的应用，xAI 可能限制这种用法，账号有被限制的风险。界面在登录前写明，不点「继续登录」就不发生。
-- 调用走 xAI 自己的 Responses：`https://api.x.ai/v1/responses`（`ResponsesModel`），不转成别的协议。
-- 访问令牌快过期时用刷新令牌换新的，同一时刻只有一个在换。刷新被拒且不能再用时清掉本机令牌，报「登录已失效」。
-- 登录成功但调用回 HTTP 403：说明这个订阅档位不能用这个接口（`ModelError.AccountPlanNotAllowed`），不重试；详情页和任务结局里都提示改用 xAI 的 API Key。
-- 退出只清这台手机上的令牌。xAI 账号里的授权要到 xAI 的账号设置里自己断开（没有可用的公开注销）。
+- Read `https://auth.x.ai/.well-known/openid-configuration`. The issuer must be `https://auth.x.ai`, the device code and token address must be https and the host is `auth.x.ai`. Stop if you do not match and request that no other host be sent.
+- The scope of the device code (RFC 8628) is `openid profile email offline_access grok-cli:access api:access`. The user opens the verification page in the browser, checks the short code, and the App polls for token exchange. If the host of the verification page is not in the allowed list (`auth.x.ai`, `accounts.x.ai`), the fixed official page will be opened instead.
+- The client is the public access point for the xAI official command line tool (public). This is not an application for xAI registration with ULTRON-PRO, which can be restricted, and accounts are at risk of being restricted. The interface indicates before login that no point "continues to login" will not happen.
+- Call away xAI own Responses: `https://api.x.ai/v1/responses` (`ResponsesModel`), without converting to a different protocol.
+- The new token is replaced with a new one at the same time. The new one is rejected and cannot be used more.
+- Login successful but callback HTTP 403: Notes that this subscription slot is not available on this interface (`ModelError.AccountPlanNotAllowed`) do not try again; references to change are included in the detailed pages and in the end of the task xAI It's... API Key。
+- Exiting only clears the token on this phone. The authorization in the xAI account must be disconnected by yourself in the xAI account settings (there is no public logout available).
 
-## OpenRouter（官方 OAuth PKCE）
+## OpenRouter (Official OAuth PKCE)
 
-OpenRouter 官方给第三方应用的登录方式（文档：https://openrouter.ai/docs/use-cases/oauth-pkce），换到的是一把普通的 OpenRouter API Key。
+OpenRouter Official access to third parties (document:https://openrouter.ai/docs/use-cases/oauth-pkceI've got a normal one. OpenRouter API Key。
 
-- 本机回调：`LoopbackCallback` 在 `127.0.0.1` 上开系统挑的空闲端口，回调地址写成 `http://localhost:<端口>/auth/callback`（OpenRouter 写明本机回调任意端口都可以）。
-- 用系统浏览器打开 `https://openrouter.ai/auth?callback_url=…&code_challenge=…&code_challenge_method=S256&key_label=Mika&state=…`。校验串每次新生成，只在本机。
-- 回调带回 `code` 和 `state`：state 对不上的回 400、接着等；没带 code 也没带 state 的（用户在授权页拒绝）当作没同意。
-- `POST https://openrouter.ai/api/v1/auth/keys`，JSON `{code, code_verifier, code_challenge_method: "S256"}`，返回 `key`。403 是 code 或校验串不对、或 code 过期（10 分钟），400 是校验方式对不上。出错只留状态码，不留正文。换完才把结果页回给浏览器。
-- 存法：按 OpenRouter 预设存成一家 OpenAI 兼容服务商（`https://openrouter.ai/api/v1`），Key 和别的 API Key 一样经 `KeyCipher` 加密存在 `provider-keys.json`；服务商上记 `signIn = "openrouter"`（`providers.json` 的 `services[].signIn`），详情里显示成账号登录的样子。授权来的和用户自己填 Key 的 OpenRouter 各是一家（列表里授权来的写作「OpenRouter（账号登录）」），授权不会顶掉用户自己填的 Key，再登录只更新授权来的那一家。列模型、调用都和填 Key 的一样。
-- 退出登录只删本机的 Key，服务商、模型和用途留着；界面提示到 OpenRouter 的 Keys 页面（`https://openrouter.ai/settings/keys`）删掉名为 ULTRON-PRO 的那把。
+- RUN:`LoopbackCallback` Yes. `127.0.0.1` Open the empty port to be picked up and reset to the address written `http://localhost:<Port>/auth/callback`（OpenRouter The blog also shows that the Internet is available at any port.
+- Opens the `https://openrouter.ai/auth?callback_url=…&code_challenge=…&code_challenge_method=S256&key_label=ULTRON-PRO&state=…` with the system browser. Verifys the string for each new generation, only on this machine.
+- The callback returns `code` and `state`: if the state does not match, it will return 400, and then wait; if there is no code or state (the user refuses on the authorization page), it will be treated as no consent.
+- `POST https://openrouter.ai/api/v1/auth/keys`, JSONK2KT, returns to `key`. 403 is a code or a check string that is not valid or that code expired (10 minutes). 400 is not valid. Errors are left with the status code, without the text. Only the result page is returned to the browser.
+- Storage method: by OpenRouter Preset to a family OpenAI Compatible service provider (%)`https://openrouter.ai/api/v1`Key And something else. API Key Same thing. `KeyCipher` Encryption Exists `provider-keys.json`;servicers record `signIn = "openrouter"``providers.json` It's... `services[].signIn`) The details show the account login. Authorized and user fill in Key It's... OpenRouter Each one of them.OpenRouter(account login) Key, the only one that can be accessed is the one that has been updated. Key The same.
+- Exit login only on the machine Key, the server, the model and the use; interface prompts to the Keys page (`https://openrouter.ai/settings/keys`) to delete the one named ULTRON-PRO.
 
-## 不做
+## Don’t do it
 
-### Claude 订阅
+### Claude Subscribe
 
-Anthropic 写明 OAuth 只给它自己的应用；第三方产品要用 Console 的 API Key 或云厂商凭证，不允许第三方 App 提供 Claude.ai 登录，也不允许把订阅额度接到自己的请求上。ULTRON-PRO 继续用 Anthropic 预设填 API Key。
+Anthropic - Write. OAuth Only for its own applications; third-party products Console It's... API Key Or cloud business documents, not allowed to be used by third parties. App Provision Claude.ai Login does not allow subscriptions to be received at their own request.ULTRON-PRO Keep it on. Anthropic Preset Filling API Key。
 
-### MiniMax 账号
+### MiniMax Account
 
-MiniMax 的官方文档没有给第三方 App 的 OAuth：没有让第三方自己登记客户端的入口，也没有公开给第三方用的 client_id。能找到的账号登录做法都要借用别家登记的客户端，ULTRON-PRO 不这样做。MiniMax 文档里给第三方工具的正当做法是 Token Plan（Coding Plan）的 API Key，在 ULTRON-PRO 里用 MiniMax 预设填 Key 即可。
+MiniMax Official documents are not given to third parties App It's... OAuth: No third party was allowed to register its own entry to the client, nor was it publicly available to third parties client_id. The account login that you can find is to borrow a client registered with another client.ULTRON-PRO Don't do it.MiniMax The proper way to give a third party tool in a document is Token Plan（Coding PlanIt's a "Sweet" API KeyYes. ULTRON-PRO Inline MiniMax Preset Filling Key - Yeah.
 
-### Google 账号（Gemini）
+### Google Account (Gemini)
 
-Google 不允许第三方软件借用它自家工具的 OAuth 客户端去访问后端。第三方要用 AI Studio 或 Vertex AI 的 API Key。ULTRON-PRO 继续用 Gemini 预设填 API Key。
+Google No third-party software allowed to borrow its own tools. OAuth Client goes to the backend. Third party uses AI Studio or Vertex AI It's... API Key。ULTRON-PRO Keep it on. Gemini Preset Filling API Key。

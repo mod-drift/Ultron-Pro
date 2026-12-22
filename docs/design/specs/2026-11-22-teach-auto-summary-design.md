@@ -1,126 +1,126 @@
-# 教 ULTRON-PRO:示范结束即自动总结成技能
+#Teach ULTRON-PRO: After the demonstration, it will be automatically summarized into skills
 
-日期:2026-11-22
-状态:待批准
+Date: 2026-11-22
+Status: Pending approval
 
-## 意图与为什么
+## Intention and Why
 
-用户教 ULTRON-PRO 一件事,期望的是「我做一遍,它自己学会并把技能总结好」。现在的实际体验是:示范结束 → 页面把录到的原始步骤逐条列出来,每一步配「改成什么」「需要说明」两个输入框 → 用户自己点「生成」→ 再去记忆的草稿箱里找。页面是裸 TextField 加按钮,像个调试工具。
+Users teach ULTRON-PRO one thing, hoping that "I do it, it learns and sums up its skills." The real experience is: show the end page lists the original steps recorded by article, each with a "replacement" of two input boxes: "need to specify" user click "generate" and then look in the draft box of memory. The page is nudity KK1KT buttons, which act as a debugging tool.
 
-更根本的是总结口径错了。录下来的是「人的做法」:回桌面、找图标点开 App、打开浏览器、点地址栏、输入、点搜索。这些只是人不得不做的机械动作,不是知识;ULTRON-PRO 可以直接启动 App、直接打开链接或搜索结果。真正值得留下的是:从哪个入口进、点哪个按钮、填什么、怎么算办成、什么时候停下来问。现在的模型稿没有被告知这个区别,本机兜底稿更是逐条照抄,于是总结出来还是一份「人的操作录像」。
+More fundamentally, it is a human error. The human approach is to return to the desktop, find icons, open the browser, point the bar, enter and search. These are only mechanical actions that people have to do, not knowledge; ULTRON-PRO can start the App directly, open the link or search results. What really worth leaving is: from which entry, from which button, how to fill, how to calculate it, when to stop. The model is not being told of this difference, and the bottom of this machine is a strip-by-line, and then it is a "man's operating video" to summarize.
 
-## 目标
+## Target
 
-1. 示范结束即自动整理,用户不再点「生成」。
-2. 整理结果直接以成品技能呈现:结构化、可读、可收下;人工机械步骤被省略,写成 ULTRON-PRO 的直达做法。
-3. 教 ULTRON-PRO 的整个流程按产品级重做:介绍、示范中、整理中、总结、已学会。
-4. 没有模型时仍能给出结构化技能(本机整理 + 明确说明),不再退回原始步骤列表。
+1. The demonstration ends with automatic organization and users stop requiring "generation".
+2. The results are presented directly in the form of finished skills: structured, readable, collectable; manual and mechanical steps are omitted and written as straight-to-reach ULTRON-PRO.
+3. ULTRON-PRO is re-engineered by product level: introduction, demonstration, organization, summary, learned.
+4. Without models, you can still give structured skills (in-house + clear) and do not return the original step list.
 
-## 非目标
+## non-target
 
-- 不保存示范中输入的具体文字(密码、验证码、搜索词都不落盘);技能写成参数化步骤,具体内容由执行时的请求提供。
-- 不做截图/屏幕录制;总结只基于步骤文字、包名、界面名。
-- 不改「从办成的任务里自学」的管线,不改技能执行与采用机制。
-- 不自动收下:总结先给用户看,点了收下才启用。
-- 不改 `TeachPhase` 枚举值名(旧会话兼容),只改语义与界面。
+- The specific text entered in the demonstration is not saved (passwords, verification codes, and search terms are not recorded); the skills are written as parameterized steps, and the specific content is provided by the request during execution.
+- No screenshots/screen recordings; the summary is only based on step text, package name, and interface name.
+- The project will not change the lines of self-learning from the mission, nor will it change the mechanisms for implementation and adoption of skills.
+- Do not automatically accept: The summary is shown to the user first, and is activated after clicking to accept it.
+- The `TeachPhase` enumeration value name is not changed (compatible with old sessions), only the semantics and interface are changed.
 
-## 反目标
+## Anti-target
 
-- 把人工机械动作写进技能(「回到桌面 → 点图标 → 点地址栏 → 输入 → 点搜索」)。
-- 为「直达」编造示范里没走过的入口、链接或内容。
-- 总结页再出现逐条步骤编辑器或「生成」按钮。
-- 静默失败:没模型、整理失败、0 步、进程被杀,都要说清楚并能重来。
-- 品牌特例:桌面、浏览器都按系统意图识别,不写死包名。
+- Write manual mechanical actions into skills ( "Return to desktop dot icons, dot bar, enter point search").
+- The blog also provides a video of the "Darling Up" of the site, which is used to create access, links or content that have not been walked in the demonstration.
+- The summary page appears again as an article-by-step editor or as a " Generate" button.
+- Silent failure: no model, cleanup failure, 0 steps, process killed, all must be clearly stated and allowed to be restarted.
+- Brand exception: desktops and browsers are recognized according to system intent, and package names are not hard-coded.
 
-## 约束
+## Constraints
 
-- Android 通用:桌面包用 `ACTION_MAIN + CATEGORY_HOME` 查;浏览器用 `ACTION_VIEW` 的默认处理者做提示;识别失败 fail-open(不折叠、不误删)。
-- 现有隐私口径不变:密码字段不记,敏感内容不落盘,输入原文不保存。
-- 12 个语言文件同步新增/删除;`StringResourcesTest` 必须绿。
-- 在 worktree 分支开发,不碰 main;非发版不改版本号。
+- Android general: Use `ACTION_MAIN + CATEGORY_HOME` to check the desktop package; the browser uses the default handler of `ACTION_VIEW` for prompts; fail-open (no folding, no accidental deletion) if recognition fails.
+- The existing privacy standards remain unchanged: the password field will not be recorded, sensitive content will not be recorded, and the original text entered will not be saved.
+- 12 language files are added/deleted simultaneously; `StringResourcesTest` must be green.
+- Develop in the worktree branch without touching main; do not change the version number unless it is released.
 
-## 方案
+## Solution
 
-### 1. 新流程
+### 1. New process
 
 ```
-Idle/Ready(介绍) → Recording ⇄ Paused → [结束] → Drafting(自动整理中)
-  → Reviewing(总结好了) → [收下] → Saved(已学会)
-                          ├─ [再示范一次] → 回介绍(带回目标)
-                          └─ [不要]       → 丢弃
+Idle/Ready( describes ) → Recording ⇄ Paused → [ end ] → Drafting( auto-manipulation of )
+  → Reviewing(It's all settled.) → [Take it.] → Saved(Learned)
+                          [, show ] again
+                          └ - [ not ] → Drop
 ```
 
-- 结束不再停在「逐条检查」,立即进入整理。
-- 整理完成:草稿存入 pending,总结页直接渲染技能正文。
-- 收下 → 走现有 `PersonalSkills.approve`,成为试用技能;Saved 页明确说「学会了」。
-- 整理失败、0 步、模型不可用:在总结页位置显示原因与「再试一次 / 重来」,不回到原始步骤列表。
-- 进程被杀:恢复时 `Drafting` 重新整理;`Reviewing` 已有草稿则直接显示。若上次已存草稿但会话没来得及落盘,按 `learned_from=<traceId>` 找回已有 pending 草稿,不重复生成。
+- The project will be completed without any further stop-by-checking and will be immediately processed.
+- Arrangement completed: the draft is stored in pending, and the summary page directly renders the skill text.
+- Take the existing `PersonalSkills.approve` and become a trial skill; the Saved page says "Access."
+- Collapse failed, 0 steps, models are not available: display reasons at the wrap-up page and "/ re-try again" and do not return to the original step list.
+- The process is killed: `Drafting` will be reorganized during recovery; if `Reviewing` already has a draft, it will be displayed directly. If the draft has been saved last time but the session has not had time to be placed, press `learned_from=<traceId>` to retrieve the existing pending draft without re-generating it.
 
-### 2. 步骤归一化(两层)
+### 2. Step normalization (two layers)
 
-**a) 机器折叠(确定性,core,可单测)**
+**a) Machine folding (deterministic, core, single testable)**
 
-- 启动器包上的步骤(桌面 Window、点图标 Click 等)不进路线。
-- 经由桌面进入/切换 App 的机械段,折叠成一条合成步骤:`启动 <App>` / `改用 <App>` / `回到 <App>`。
-- 折叠掉的原始步骤另存一份人话列表(如「在桌面点了『小红书』」),只用于总结页显示「已省掉 N 个只用手的步骤」,不写进技能。
-- 桌面包集合来自 `PackageManager`;识别不到时 fail-open,整段原样保留,不误删。
-- 浏览器角色(默认 `ACTION_VIEW` 处理者)作为提示传给模型,帮助识别地址栏/搜索流程。
+- Steps on the launcher package (Desktop Window, Click icon, etc.) are not routed.
+- Enter via Desktop/Switch App The mechanical segment.,Collapse into a composite step:`Start <App>` / `Change <App>` / `Back <App>`。
+- The original steps are folded to a list of people (e.g. "red book on the desktop") and are used only to show "tkökt has been saved with hand-only steps" on the summary page, without writing skills.
+- The desktop package collection comes from `PackageManager`; if it cannot be recognized, it will fail-open and the entire section will be retained as it is and will not be deleted by mistake.
+- The browser role (default `ACTION_VIEW` handler) is passed to the model as a hint to help identify the address bar/search process.
 
-**b) 语义改写(模型)**
+**b) Semantic rewriting (model)**
 
-给模型的输入变成:目标 + App 及角色 + 折叠后的路线 + 被省掉的人工步骤。规则写进 `teach_skill` 提示词:
+Input to the model becomes: Target + App and Role + Folded Route + A Manual Step Saved. Rule written to `teach_skill` tip:
 
-- 打开 App:写「启动/打开 <App>」,不写回桌面、找图标、点击。
-- 网页:写「打开 <链接>」或「在 <站点> 搜索 <关键词>」,不写点地址栏、输入、点搜索;链接/关键词示范里没存,写成由请求提供的内容。
-- 只在 App 内必须点具体控件时才写「点『<控件>』」。
-- 搜索/表单:点输入框 + 输入 + 提交,合成一步「输入 <内容> 并提交」。
-- 保留决策点:入口、具体按钮、选项、判据、停手条件;删掉等待、重复滚动、无意义返回。
-- 沿用:不编造没走到的入口,不声称试跑成功。
+- Opens the App: writing "Start / Opens <App>" without writing back to the desktop, looking for icons, clicking.
+- Web:Write "Open" <Link>"or "in" <Site> Search <Keywords>」,Do not write address bar, enter, dot search;Link/There's no key word in the demo.,It is written in the form of a request for information.
+- Only App Write "dot" when specific controls are required<Controls>』」。
+- Search/Form:Point Input Box + Input + Submit,Synth One Step "Input" <Contents> The blogger says:
+- Retain decision points: entrance, specific buttons, options, criteria, and stop conditions; delete waiting, repeated scrolling, and meaningless returns.
+- Follow the rules: Don’t make up entrances you didn’t reach, and don’t claim the test run was successful.
 
-**c) 没有模型**
+**c) No model**
 
-本机整理使用折叠后的路线,按现有五个小节写成平实句子;总结页注明「这次没接模型,按本机规则整理」,不把原始步骤列表丢给用户。
+This setup uses a folded route, which is written down as a flat sentence by the five existing subsections; the summary page indicates that "this failure model is organized according to the rules of the machine" and does not leave the original list of steps to the user.
 
-### 3. 总结页
+### 3. Summary page
 
-- 顶部:技能名(display)与何时用(description),一行「按 ULTRON-PRO 自己的做法整理,不是把你的操作重放一遍」。
-- 折叠提示卡(仅当折叠发生时):「已省掉 N 个只用手的步骤」,可展开看具体。
-- 正文:复用 `SkillReadingView` 渲染五个小节(入口 / 步骤 / 容易出错的地方 / 怎样算办成 / 什么时候停下交给用户),不显示 frontmatter。
-- 无模型时在正文上方加一行说明。
-- 操作:收下(主)/ 再示范一次 / 不要(次要,需确认)。
-- 收下后 Saved 页:「学会了『<技能名>』」+ 回对话 / 再教一件。
+- Top: Skills name (display) and when to use (description), line "Structify yourself with ULTRON-PRO, not replay your operation."
+- The folding of the tipcard (only when it occurs) "N has been saved by hand only steps" can be seen in detail.
+- Text: Reuse `SkillReadingView` to render five sections (entrance/steps/error-prone areas/how to calculate it/when to stop and hand it over to the user) without displaying the frontmatter.
+- If there is no model, add a line of explanation above the text.
+- Operation: accept (primary)/demonstrate again/don’t (secondary, need to confirm).
+- Take it. Saved Page:"and learned to do it."<Skills Name>』」+ Back to the conversation. / Teach me one more thing.
 
-### 4. 其他页面
+### 4. Other pages
 
-- 介绍页:一句话说明 + 目标输入 + 开始示范;隐私说明收进浅色小卡(可展开),不再是一整段文字。
-- 示范中与中断:**保留现有实现**(屏幕顶部有提示、暂停/结束/放弃),版式与文案不重做。
-- 整理中:进度说明 + 放弃。
-- 中断:说明 + 继续 / 结束 / 放弃,沿用现有语义。
-- 悬浮胶囊与通知:文案改成「做完了点结束,我会自动整理」,行为不变。
+- Introduction page: one-sentence description + target input + start demonstration; privacy description is put into a light-colored card (expandable), no longer a whole paragraph of text.
+- Demonstration in progress and interruption: **Retain the existing implementation** (there are prompts at the top of the screen, pause/end/abandon), and the layout and copywriting will not be redone.
+- Under preparation: progress description + abandonment.
+- Interruption: description + continue/end/give up, using existing semantics.
+- Suspended capsules and circulars: the text is changed to "I'll sort it out after a while."
 
-### 5. 数据与兼容
+### 5. Data and compatibility
 
-- `Drafting` = 整理中,`Reviewing` = 总结好了(草稿已有);枚举值不改名。
-- `TeachUi` 增加 `draft: PersonalSkill?`、`folded: List<String>`、`basic: Boolean`、`acceptedName: String?`。
-- `TeachSession` 增加 `acceptedName: String? = null`(旧 JSON 缺省兼容)。
-- 删除逐条编辑/生成相关的 runtime 公开入口(`generate`/`annotate`/`remove`)与对应 UI;数据模型字段保留兼容。
+- `Drafting` = under preparation, `Reviewing` = summarized (draft already exists); the enumeration values will not be renamed.
+- `TeachUi` added `draft: PersonalSkill?`, `folded: List<String>`, `basic: Boolean`, `acceptedName: String?`.
+- `TeachSession` added `acceptedName: String? = null` (old JSON default compatible).
+- Delete the runtime public entries (`generate`/`annotate`/`remove`) related to item-by-item editing/generation and remain compatible with the corresponding UI; data model fields.
 
-### 6. 验收
+### 6. Acceptance
 
-- 真机示范「打开小红书 → 搜索装修 → 打开第一条 → 收藏」:总结第一步是「启动 小红书」,不含「桌面/图标」;搜索是直达一步;收藏保留;可在技能列表看到并收下。
-- 真机示范一次网页操作(有模型):总结写成「打开/搜索」,不含地址栏步骤。
-- 无模型:仍得到结构化技能,页面有「本机整理」说明。
-- 0 步、整理失败、整理中进程被杀:都有明确状态,可重试/重来。
-- `:app:testDebugUnitTest` 与相关 androidTest 全绿;i18n 全绿。
+- The real machine is a demonstration of "Open the little red book → Search renovation open the first collection": the first step is "Start the little red book" without "Puttop / icon"; search is a step forward; collections are kept; they can be seen and collected on the skills list.
+- The real machine demonstrated a web operation (with a model): it was summarized as "Opening the / Search" without the address bar step.
+- No model: still structured skills are available, with a "Book-in" description on the page.
+- 0 steps, sorting failed, process killed during sorting: all have clear status and can be retried/restarted.
+- `:app:testDebugUnitTest` is related to androidTest all green; i18n all green.
 
-## 测试
+## Test
 
-- core 单测:`TeachRouteTest`(桌面折叠、中途切换、识别失败 fail-open、空轨迹、浏览器角色)、`TeachDraftTest`(request 含直达规则与折叠清单、assemble 不含桌面且保留 caveats)。
-- UI 测试:总结页渲染五节与折叠提示、收下/再示范/不要回调、无模型说明、已学会页、介绍页开始回调。
-- 真机 E2E:上述验收;回归 `:app:testDebugUnitTest` + 相关 androidTest;不做全量 connectedAndroidTest。
+- core single test: `TeachRouteTest` (desktop folding, midway switching, recognition failure fail-open, empty track, browser role), `TeachDraftTest` (request contains direct rules and folding list, assemble does not include desktop and retains caveats).
+- UI test: Five sections of summary page rendering and folding prompts, accept/demonstrate again/no callbacks, no model description, learned pages, and introduction page start callbacks.
+- Real machine E2E: The above acceptance; regression `:app:testDebugUnitTest` + related androidTest; does not do the full connectedAndroidTest.
 
-## 决策(2026-11-22 已确认)
+## Decision (2026-11-22 confirmed)
 
-1. **输入文字不落盘**:已确认。示范输入的内容通常只是例子,技能按通用路线总结(输入用户要查的内容 / 打开用户给的链接);将来若某一类技能确实要求复现固定内容,再单独讨论。
-2. **收下仍手动**:已确认。总结先给用户看,点「收下这个技能」才启用。
-3. **示范中不改**:已确认(2026-11-22)。现在示范过程中屏幕顶部有提示,这个机制和页面已经够用,保留现状;只重做介绍、整理中、总结、已学会。
+1. **Enter text without setting the disc**:Confirmed. Model input is usually only an example,Skills summarized by generic route(Enter what the user wants to look into / Open user-to-user link);If one skill requires a replica of fixed content in the future,We'll discuss it separately.
+2. **: Confirmed. The summary is shown to users and "take this skills down" is enabled.
+3. **: Confirmed (2026-11-22). There are tips at the top of the screen during the demonstration, the mechanism and page are adequate to keep the status quo; only re-presentation, sorting, summation, learning.

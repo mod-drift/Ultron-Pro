@@ -1,84 +1,84 @@
-# 本机 adb 端口：没有无线调试也能自己拉起手机助手
+# Native adb port: you can launch the mobile assistant without wireless debugging
 
-## 意图
+## Intention
 
-手机操作靠内置助手（`com.wangzan101.mika:helper`）。助手没了要重新拉起，现在 ULTRON-PRO 自己拉起它只有一条路：无线调试 + 配对。没有无线调试入口的手机（实测努比亚，安卓 10 及以下的手机也没有这项）只能走 USB 启动命令，于是助手停了、ULTRON-PRO 更新了、手机重启了，每次都要用户插线、在电脑上跑一遍 `usb-start.sh`。这对普通用户门槛太高。
+Cell phones are operated by an in-house assistant (`com.wangzan101.ultronpro:helper`). The assistant is no longer in the process of re-booting, and now ULTRON-PRO is only pulling it up on its own: Wireless debugging + pair. No wireless debugging access to a cell phone (no phone in Nubian, Andre 10 or below) can only take the USB start-up order, so the assistant stopped, ULTRON-PRO was updated, the cell phone was restarted, and the user was asked to plug in and run on the computer once in a while. This is too high for ordinary users.
 
-目标是在这些手机上把插线的次数降到「每次开机最多一次」：助手停了、ULTRON-PRO 更新了，ULTRON-PRO 自己在后台拉起来，用户感觉不到。
+The goal is to reduce the number of plugs on these phones to "one at a time": the assistant stopped, the ULTRON-PRO was updated, the ULTRON-PRO was pulled up in the backstage and the user was not able to feel it.
 
-## 目标 / 不做的
+## Goals / What not to do
 
-- 目标：用户插线一次（开机后），之后到下次重启前，助手停了或 ULTRON-PRO 更新了，ULTRON-PRO 都能不靠电脑自己重新拉起助手。
-- 目标：这是安卓原版（AOSP）就有的机制，作为所有安卓手机都能用的通用做法；有无线调试的手机仍然优先走现有的配对路线。
-- 不做：开机后免插线。adbd 重启后回到只认 USB，要保持监听端口需要 root（`persist.adb.tcp.port`），已有的「用 root 启动」覆盖这种情况。
-- 不做：改动现有的无线调试配对、Shizuku、root 路线。
+- Target: The user plugs in once (after powering on), and before the next restart, if the assistant stops or ULTRON-PRO is updated, ULTRON-PRO can restart the assistant without relying on the computer.
+- Target: This is a mechanism that exists in the original version of Android (AOSP) and is a common approach that can be used by all Android phones; phones with wireless debugging will still give priority to the existing pairing route.
+- Do not: No plug-in when the machine is turned on. adbd restarts and returns to USB, which is needed to keep the listening port under root (`persist.adb.tcp.port`), and is already "started with root" to cover this situation.
+- Not: Change existing wireless debugging pairs, Shizuku, root routes.
 
-## 原理
+## Principle
 
-安卓原版的 adbd 除了 USB，还能在 TCP 端口上监听：电脑经 USB 跑一次 `adb tcpip 5555`，adbd 就重启成「USB + TCP 5555」，一直到下次开机。这个端口走的是老式 adb 认证（RSA 钥匙），不是无线调试的 TLS 配对：
+Angrean adbd, apart from USB, can also be tapped at the TCP port: the computer runs through USB once, `adb tcpip 5555`, adbd is restarted as "USB + TCP 5555" until next time it is launched. This port is run by the old adb authentication (RSA key), not the wireless calibration TLS pair:
 
-1. 连上后 adbd 发 AUTH TOKEN（一段随机数）。
-2. 客户端用自己的 RSA 私钥签名回 AUTH SIGNATURE；钥匙已被信任就直接连上。
-3. 不被信任时客户端发 AUTH RSAPUBLICKEY（公钥 + 名字），手机弹「允许 USB 调试吗？」，用户勾「始终允许」并点允许后，这把钥匙记进系统的信任列表，以后直接连。
+1. Linking to adbd to AUTH TOKEN (a random number).
+2. Client signs back to AUTH SIGNATURE with its own RSA private key; the key is connected directly if it is trusted.
+3. If you are not trusted, the client sends AUTH RSAPUBLICKEY (public key + name), your mobile phone "Can you debug USB?", and the user asks for "Always allowed" and then clicks to put the key in the system's trust list, which is then directly linked.
 
-ULTRON-PRO 现成的 adb 身份（`AdbIdentity`）就是 RSA-2048，公钥格式（`adbPublicKey`）配对时已在用，这里直接复用。ULTRON-PRO 连的是本机 `127.0.0.1:5555`，不经过 Wi-Fi，不受 AP 隔离影响，没连 Wi-Fi 也能用。
+ULTRON-PRO's ready-made adb identity (`AdbIdentity`) is RSA-2048, which is already used in public key format (`adbPublicKey`) matching, and is used here. ULTRON-PRO is connected to its own machine, `127.0.0.1:5555`, without passing through Wi-Fi, and is not affected by AP isolation, and not even Wi-Fi.
 
-## 做法
+## Practice
 
-### 1. 连接：支持老式 RSA 认证
+### 1. Connection: Support old RSA authentication
 
-`AdbConnection` 握手时现在收到 AUTH 就报 UNAUTHORIZED（「不是无线调试端口」）。改成：
+`AdbConnection` is now receiving AUTH when handshakes. UNAUTHORIZED ( "not a wireless debug port")
 
-- 收到 AUTH TOKEN：用身份私钥签名回 SIGNATURE（adb 的签法：对 20 字节 token 按 SHA-1 的 PKCS#1 v1.5 格式签名）。
-- 再收到 TOKEN（签名不被认）：发 RSAPUBLICKEY，然后等 CNXN。这一步要等用户在手机上点允许，超时放宽到 60 秒左右，期间界面提示「在手机弹框里勾上始终允许，点允许」。
-- 收到 CNXN：连上，和 TLS 路线一样多路复用。
+- Received AUTH TOKEN: Sign back to SIGNATURE with an identity private key: Sign to 20 by token in PKCS#1 8KT format for SHA-1.
+- TOKEN (signature not recognized): Send RSAPUBLICKEY, then wait for CNXN. This step is subject to user permission on the phone, and the time is out to 60 seconds, during which interface hints " always to tick the phone box, point is allowed."
+- CNXN received: Connected, multiplexed like TLS route.
 
-握手本身就能区分两类端口：回 STLS 的是无线调试端口，回 AUTH 的是 tcpip 端口，不用另外判断。
+The handshake itself distinguishes between two types of ports: the wireless debug port for STLS and the tcpip port for AUTH, without any other judgement.
 
-### 2. 一条命令：开端口 + 起助手
+### 2. One command: open port + start assistant
 
-不另开引导分支，沿用现有的 USB 启动命令，在前面加上开端口：
+No additional branch of guidance, follow the existing USB start-up command and add the beginning:
 
 ```
-adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
+adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/usb-start.sh
 ```
 
-- `adb tcpip` 返回时 adbd 往往还没重启，直接 `wait-for-device` 会马上放行，下一条撞上 `error: closed`（真机确认过），所以先停 3 秒。`sleep 3` 在 bash、zsh、PowerShell 里都能用。
-- 用分号连：`adb tcpip` 不成（比如系统不允许），照旧起助手，退回现在的 USB 路线。
-- 端口固定 5555（`AdbConnectPort.TCPIP_PORT`），不扫描、不缓存。
+- When `adb tcpip` returns, adbd is often not restarted yet. Directly `wait-for-device` will be released immediately. The next one will hit `error: closed` (confirmed by the real machine), so it will stop for 3 seconds. `sleep 3` can be used in bash, zsh, and PowerShell.
+- Connect with a semicolon: `adb tcpip` fails (for example, the system does not allow it), still start the assistant and return to the current USB route.
+- Fixed port 5555 (`AdbConnectPort.TCPIP_PORT`), no scanning or caching.
 
-### 3. 授权：助手交接时顺带问一次
+### 3. Authorization: Ask the assistant once when handing over
 
-电脑起的助手交接过来时（没配对、没用 root、没用 Shizuku），引擎在这个进程里只问一次：用配对钥匙连 `127.0.0.1:5555`，签名不被认就交公钥，手机弹「允许 USB 调试」，用户点允许后记下「本机端口已授权」。端口没开就连不上，什么都不发生，和现在一样。
+When the computer's assistant hand-over (no match, no root, no Shizuku), the engine only asks once in the process: using a pair of keys attached to `127.0.0.1:5555`, the signature is not recognized as a public key, the mobile phone "permissive to USB debug" and the user point allows the "authorised port" to be recorded. The port is unconnected, nothing happens, as it is now.
 
-### 4. 再起助手：引擎里排在无线调试前面
+### 4. Resurrection Assistant: The engine is ranked first in wireless debugging
 
-- `HelperRestart` 新增 `HelperRestart.LocalPort`：本机端口已授权时，助手停了以后靠它再起。顺序是：配对过无线调试走 `HelperRestart.Wireless`，其次 `HelperRestart.LocalPort`，再次 `HelperRestart.UsbCommand`。
-- 看门狗起助手时，本机端口已授权就先经 5555 起（不需要 Wi-Fi，也不需要无线调试）。`BuiltinShellManager.launchHelper` 和本机端口共用同一段 exec/交接代码，只是拿连接的方式不同。
-- 连不上（端口关了，多半是重启过）：没配对就报 `BuiltinShellFailure.UsbHelperStopped`，界面照旧给出 USB 命令；钥匙不被认了（UNAUTHORIZED）就清掉授权标记。配对过的继续走无线调试。
-- `RecoveryPolicy` 只管开机恢复，没改。ULTRON-PRO 更新后由现有的重启逻辑带起引擎，自然走上面这条路。
+- `HelperRestart` added `HelperRestart.LocalPort`: when the local port is authorized, the assistant can be restarted after it is stopped. The order is: after pairing with wireless debugging, go to `HelperRestart.Wireless`, then to `HelperRestart.LocalPort`, and again to `HelperRestart.UsbCommand`.
+- When the watchdog starts the assistant, the local port has been authorized and starts from 5555 (no Wi-Fi or wireless debugging required). `BuiltinShellManager.launchHelper` and the local port share the same exec/handover code, but the connection method is different.
+- Unable to connect (the port is closed, probably after a restart): If there is no pairing, it will report `BuiltinShellFailure.UsbHelperStopped`, and the interface will still give the USB command; if the key is not recognized (UNAUTHORIZED), the authorization mark will be cleared. Once paired, continue wireless debugging.
+- `RecoveryPolicy` only restores after booting, without any changes. After the ULTRON-PRO was updated, the existing restart logic started the engine, so it naturally followed the above path.
 
-### 5. 界面
+### 5. Interface
 
-不加新页面。成功页和设置页按 `HelperRestart.LocalPort` 给出新的说明（13 种语言）：重启前助手停了、ULTRON-PRO 更新了都会自己恢复，不用插线；重启后插线再跑一次命令。其余地方把 `HelperRestart.LocalPort` 当成 `HelperRestart.UsbCommand` 处理（显示 USB 命令卡片、跳过无线调试步骤）。
+No new page. The successful and set pages give new instructions (`HelperRestart.LocalPort` languages): Before the restart assistant stops, ULTRON-PRO updates it without plugging; after rebooting the plug-in, run the command again. The rest of the text treats `HelperRestart.LocalPort` as `HelperRestart.UsbCommand` processing (show USB command cards, skip wireless debug steps).
 
-### 6. 以后可以做的
+### 6. What can be done in the future
 
-- 识别不到无线调试的手机（安卓 10 及以下、设置页打不开、已知去掉了这一项的厂商），在引导里把 USB 命令放到前面。
-- 后台管理激进的系统，在完成页提示把 ULTRON-PRO 加进自启动和省电白名单。
+- For mobile phones that cannot recognize wireless debugging (Android 10 and below, the settings page cannot be opened, and manufacturers are known to have removed this item), put the USB command in front of the boot.
+- For radical system management in the background, the completion page prompts you to add ULTRON-PRO to the auto-start and power-saving whitelist.
 
-## 风险（只提，不加限制）
+## Risk (only mentioned, without limitation)
 
-- `adb tcpip` 打开后，adbd 在所有网卡上监听 5555，同一局域网里的设备能连这个端口。对方连进来仍要在手机上点允许，但在公共 Wi-Fi 下会暴露一个可尝试的端口。重启后自动关闭。
-- 跑 `adb tcpip` 会重启 adbd，正在跑的、经 adb 起的进程会被带走（包括之前的助手），命令随后会重新起助手。
+- After `adb tcpip` is turned on, adbd monitors 5555 on all network cards, and devices in the same LAN can connect to this port. The other party still needs to click Allow on the phone to connect, but a port that can be tried will be exposed under public Wi-Fi. Automatically closes after restarting.
+- Running `adb tcpip` will restart adbd. The running processes started by adb will be taken away (including the previous assistant), and the command will then restart the assistant.
 
-## 测试
+## Test
 
-- 单测：老式认证用认得的钥匙签名能连上；不认的钥匙在 `offerKey` 时交公钥、被允许后连上，否则报 UNAUTHORIZED；引擎在电脑起的助手交接时只问一次授权；已授权未配对时经本机端口起助手，端口没开时报 `BuiltinShellFailure.UsbHelperStopped`。
-- 真机（努比亚，没有无线调试），已验证：
-  1. 跑起助手后，ULTRON-PRO 经 127.0.0.1:5555 交公钥，手机弹「允许 USB 调试」，允许后记下授权。
-  2. 杀掉助手进程，ULTRON-PRO 经本机端口在几秒内把它起回来。
-  3. 覆盖安装新版 ULTRON-PRO，没打开 ULTRON-PRO，助手 5 秒内自己起来。
-  4. 拔线、熄屏 3 分钟后，端口和助手都还在。
-- 真机（荣耀，USB）：确认 `adb tcpip` 后不停顿就 `wait-for-device` 会撞上 `closed`，加 `sleep 3` 后正常。
-- 还没验证：重启手机后的提示与恢复。
+- Single test: Old-fashioned authentication can be connected with a recognized key signature; if the unrecognized key is `offerKey`, hand over the public key and be allowed to connect, otherwise it will report UNAUTHORIZED; the engine only asks for authorization once when handing over the assistant from the computer; when authorized but not paired, the assistant is started through the local port, and `BuiltinShellFailure.UsbHelperStopped` is reported when the port is not opened.
+- Real device (Nubian, no wireless debugging), verified:
+  1. After running as an assistant, ULTRON-PRO passed the 127.0.0.1:5555 key and the mobile phone "permissed to debug USB" allowing the authorization to be recorded.
+  2. Kill the assistant process, ULTRON-PRO, and get it back in seconds through the port.
+  3. Overwrite install new ULTRON-PRO, did not open ULTRON-PRO, assistant 5 to get up on your own in seconds.
+  4. The port and assistant are still in the air after the extraction, the off-screening of 3.
+- Real device (Honor, USB): After confirming `adb tcpip` without pausing, `wait-for-device` will hit `closed`. After adding `sleep 3`, it will be normal.
+- Not verified yet: prompts and recovery after restarting the phone.

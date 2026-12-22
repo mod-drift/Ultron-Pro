@@ -1,6 +1,6 @@
 name: CI
 
-# 只做 CI：单元测试、Android 打包、CLI 契约和网关集成。发布（CD）仍是手工流程。
+# CI only: unit testing, Android packaging, CLI contracts and gateway integration. Publishing (CD) is still a manual process.
 on:
   pull_request:
   push:
@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 
-# 同一个 PR 推新提交时取消上一次还没跑完的，main 上的推送各自跑完。
-# 推送和手动触发按 run_id 各占一组，不会被后来的运行取消。
+# When pushing a new submission of the same PR, cancel the last one that has not been completed, and the push on main will be completed respectively.
+# Push and manual triggering each occupy one group according to run_id and will not be canceled by subsequent runs.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -27,7 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # 默认缓存策略：默认分支可写，其他分支（含 PR）只读。
+      #Default cache policy: The default branch is writable, and other branches (including PR) are read-only.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
@@ -60,7 +60,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 具体命令见 tools/check.sh（本地同一份）。
+      # For specific commands, see tools/check.sh (the same local copy).
       - name: CLI contract and tool tests
         run: tools/check.sh cli
       - name: Upload test reports
@@ -84,11 +84,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # compileSdk 36；构建工具版本取 AGP 8.7.3 的默认值。action 顺带接受 SDK 许可。
+      # compileSdk 36; the build tool version takes the default value of AGP 8.7.3. The action incidentally accepts the SDK license.
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
-      # 调试包里带「用 Tailscale」的子进程（companions/tailscale），构建时用 Go 现编。
+      The # debugging package contains a "Tailscale" subprocess (companions/tailscale) and is now compiled using Go when constructed.
       - uses: actions/setup-go@v7
         with:
           go-version-file: companions/tailscale/go.mod
@@ -97,7 +97,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 单测、调试包、设备测试编译（不执行）和 Lint，命令见 tools/check.sh。
+      # Single test, debug package, device test compilation (not executed) and Lint, see tools/check.sh for commands.
       - name: Unit tests, debug build, device test compilation and lint
         run: tools/check.sh app
       - name: Upload test reports
@@ -130,7 +130,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # Go 单测和 Kotlin→网关→隧道全链路，命令见 tools/check.sh。
+      # Go single test and Kotlin→Gateway→Tunnel full link, see tools/check.sh for the command.
       - name: Relay unit and integration tests
         run: tools/check.sh relay
       - name: Upload test reports

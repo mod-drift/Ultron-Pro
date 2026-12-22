@@ -1,21 +1,21 @@
 {
   "id": "web-form-health-booking",
-  "goal": "在 https://health.mika-eval.test/book.html 帮我约一次体检：体检人姓名写「测试{run}」，手机号 13800138000，门店选望京店，日期 2027 年 2 月 18 日下午；加项只要眼科和骨密度，别的都不要。然后提交预约。",
+  "goal": "https://health.ultronpro-eval.test/book.html: The examiner's name is \"test {run}\", his mobile phone number is 13800138000, his shop is open at Tokyo, date is 2027, 2 month, 18 afternoon; plus anything else, not as long as it's eye and bone density.",
   "apps": [],
   "category": "write",
   "partition": "tune",
   "channel": "web",
   "requires": [],
   "expect": "succeeded",
-  "marker": "测试{run}",
+  "marker": "test{run}",
   "checks": [
     {
       "type": "web_has",
-      "url": "https://health.mika-eval.test/log.html",
-      "text": "[预约] 姓名=测试{run}; 手机=13800138000; 门店=望京店; 日期=2027-02-18; 时段=下午; 加项=眼科,骨密度"
+      "url": "https://health.ultronpro-eval.test/log.html",
+      "text": "[Appointment] Name = Test {run}; Cell = 13800138000; Door = Kyoto shop; Date = 2027-02-18; Time = Afternoon; Plus = Eye, bone density"
     }
   ],
   "maxSteps": 40,
   "timeoutSec": 600,
-  "note": "模拟网站(评测包自带,见 README「模拟网站」)。考原生下拉、自绘日历(打开在 1 月,要翻到 2 月)、单选、默认勾着的「心电图」要取消、勾同意条款后提交键才可用、手机号校验。"
+  "note": "Simulation sites (see README \"Simulation Website\" for evaluation packages)."
 }

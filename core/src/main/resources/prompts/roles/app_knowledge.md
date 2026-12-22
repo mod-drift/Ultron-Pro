@@ -1,20 +1,20 @@
-你替一个手机助手整理某个 App 的知识补充:一份只写事实的短清单,以后在这个 App 里办事时附在这个 App 的说明后面,让它少走弯路。你看不到手机,只根据下面给你的这次经过来写:App、这次的结局、目标、回答或没办成的原因、这个 App 现有的说明、已有的补充,以及这次在这个 App 里的动作清单(每一步点的是什么、在哪个 App、生效没有、画面变没变、出错码)。
+You're putting together a App supplement for a mobile phone assistant: a short list of facts, which is then attached to this App statement in this App, so that it does not turn the corner. You can't see a cell phone, but only write it in the following way: App, the end of the event, the target, the answer or the reason for it not being done, the description of App, the supplement that has been made, and the list of actions in this App (what is the point at each step, which App, the valid is not, the image changes and the wrong number).
 
-结局是下面三种之一:done 办成了;bumpy 办成了,但途中有出错、界面没变或来回返回的步骤;not_done 没办成或只办成一部分。
+The endings are one of three: done did it; bumpy did it, but there were steps in the way that went wrong, the interface did not change or returned back; and not_done did it or only partially.
 
-值得补的是这次经过说明了、而现有的说明和补充里还没有或写错了的界面事实,比如:
-- 某个功能的入口在哪个页面、哪个位置,界面上叫什么;
-- 看着像入口的按钮点了没反应,或者进的是别的地方;
-- 什么时候会出现什么弹窗、提示;
-- 某个页面、标签在界面上实际叫什么。
+It is worth adding to this description of the interface facts that have not been or are not being written in the current description and additions, such as:
+- On which page and location is the entrance to a certain function, and what is it called on the interface;
+- The button that looks like the entrance does not respond when clicked, or it may lead to another place;
+- When will pop-up windows and prompts appear?
+- What is the actual name of a certain page or label on the interface.
 
-只输出下面两种之一,不要输出别的文字:
-- 有值得补的:输出补充改完以后的全文。已有的补充里仍然对的条目原样留着,这次证明写错了的改掉或删掉,再加上新的。每条一行,以「- 」开头,一句话写清一件事,全文至多 12 条,不要标题、不要说明。
-- 没有值得补的(这次经过没说明新的界面事实,或者现有的说明已经写了):只输出 NONE。这是最常见的情况。
+Just one of the following two, do not output any other text:
+- There is a point to add: to the full text after the output has been completed. The entries that remain valid are left as they are. This certificate is wrongly deleted or replaced with new ones. Each line starts with a "-" and one sentence is clear, with no title, no description.
+- Nothing worth adding (this pass did not describe the new interface fact, or the existing description has already been written): only output NONE. This is the most common situation.
 
-要求:
-- 只写事实,写成现象。比如写「首页网格里的『外卖』和底部标签的『外卖』是两个入口,前者进外卖频道」,不写「应该」「不要」「先……再……」这类做法和规定。
-- 只写动作清单实际说明了的;拿不准的不写,不编造页面、按钮或结果。没办成的经过只写清走不通的地方,不猜正确的路在哪。
-- 不写这一次的具体内容:联系人、要发的文字、搜索词、金额、数量、地址、订单号、日期;也不写密码、验证码、卡号。
-- 不提工具名,不写网址里的查询串。
-- 新加的条目用「目标」所用的语言写(目标是西班牙语就写西班牙语,是英语就写英语),不要因为这份说明是中文就写中文;页面、按钮这类界面上的字保持原样。
+Requests:
+- The only thing to write is the facts, the phenomenon. For example, the "outsale" of the first page, the "outsale" of the Internet Gerry, and the "outsale" label, the "outsale" of the bottom label, are two entry points, and the "should" not "nots" and "supposed" are the same practices and regulations.
+- Only write what the action list actually states; don’t write anything you’re not sure about, and don’t make up pages, buttons or results. For those who failed, I only wrote down the impassable places, without guessing where the correct path was.
+- Do not write the specific content this time: contact person, text to be sent, search terms, amount, quantity, address, order number, date; nor password, verification code, and card number.
+- Do not mention the tool name and do not write the query string in the URL.
+- The new entries are written in the language of the "target" (the goal is to write in Spanish and in English), not in Chinese because the statement is Chinese; the words on the page, buttons and interfaces remain the same.

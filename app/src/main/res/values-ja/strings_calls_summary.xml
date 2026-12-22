@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_completed_notification_channel">AI通話終了通知</string>
-    <string name="calls_completed_notification_title">AIが電話に応答しました</string>
-    <string name="calls_completed_notification_title_outgoing">AI発信が終了しました</string>
-    <string name="calls_completed_notification_text">タップして通話の詳細を表示</string>
-    <string name="calls_summary_enable">通話の要約・タスク・メッセージ下書きを作成</string>
-    <string name="calls_summary_cloud_consent">有効にすると、通話の文字起こしが選択中のAIモデルサービスに送信され、要約されます。原文はこの端末に暗号化して保存されます。無効の場合、文字起こしは送信されません。</string>
-    <string name="calls_summary_failed">要約を作成できませんでした。この通話の詳細から再試行できます。</string>
-    <string name="calls_summary_generating">要約を作成しています…</string>
-    <string name="calls_summary_retry">要約を再試行</string>
-    <string name="calls_summary_purpose">通話の目的</string>
-    <string name="calls_summary_highlights">主な内容</string>
-    <string name="calls_summary_conclusion">結論</string>
-    <string name="calls_summary_uncertainties">未確認事項</string>
-    <string name="calls_summary_actions">フォローアップと状態</string>
-    <string name="calls_summary_pending">未対応</string>
-    <string name="calls_summary_done">完了</string>
-    <string name="calls_summary_unknown">不明</string>
+    <string name="calls_completed_notification_channel">AI Call End Notification</string>
+    <string name="calls_completed_notification_title">AI is on the phone</string>
+    <string name="calls_completed_notification_title_outgoing">AI call is over</string>
+    <string name="calls_completed_notification_text">Click to see the contact details</string>
+    <string name="calls_summary_enable">Generate call summaries, to-dos and draft messages</string>
+    <string name="calls_summary_cloud_consent">When you open, the call transcrib will send to the currently selected AI model service to summarize; the original text is still encrypted. The transcrib will not be sent on close.</string>
+    <string name="calls_summary_failed">The summary generation failed, and can be retried in this call details.</string>
+    <string name="calls_summary_generating">Generating summary..</string>
+    <string name="calls_summary_retry">Retry Summary</string>
+    <string name="calls_summary_purpose">Address</string>
+    <string name="calls_summary_highlights">Focus</string>
+    <string name="calls_summary_conclusion">Conclusions</string>
+    <string name="calls_summary_uncertainties">Matters not confirmed</string>
+    <string name="calls_summary_actions">To-dos and Status</string>
+    <string name="calls_summary_pending">Pending</string>
+    <string name="calls_summary_done">Completed</string>
+    <string name="calls_summary_unknown">To be confirmed</string>
 </resources>

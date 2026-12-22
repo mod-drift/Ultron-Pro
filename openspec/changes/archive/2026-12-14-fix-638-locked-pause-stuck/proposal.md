@@ -1,40 +1,40 @@
-# 提案：锁屏暂停不再卡死——广播丢失时轮询自愈（#638）
+# Proposal: Lock screen pause is no longer stuck - polling self-healing when broadcast is lost (#638)
 
 ## Why
 
-#638：任务停在「等你解锁手机」后，用户亮屏、解锁、正常使用手机，暂停横幅 1 小时不消失，
-承诺的「解锁后自动继续」不生效，界面也没有「继续」，只能停止重发。根因是确定性的：
-`DeviceStateWatcher.LockState` 的轮询守卫用上一次快照判断 `interactive && locked` 才重读，
-熄屏后快照停在 interactive=false，代码注释明确约定「熄屏时不读，等 SCREEN_ON」——
-恢复完全押在 SCREEN_ON / USER_PRESENT 两条广播上；ROM（HyperOS / Android 17 等）漏发任一条，
-`locked` 就永久卡在 true，之后没有任何事件再触发重读。该 ROM 上 `isDeviceLocked` 的瞬时误报
-（恢复后 ~50 秒再被抓住）在现状下同样会卡死，因为无人纠正。
+#638: The mission stopped after "when you unlock your cell phone", the user lights up, unlocks, uses the cell phone regularly, suspends the banner 1 for hours, and then the cell phone is closed
+The promise "continues automatically after unlocking" is not valid, nor does the interface "continue" and can only stop re-issuing
+The `DeviceStateWatcher.LockState` 's Quest Guard used the last snapshot to read it again
+The screen is closed and the snapshot stops at interactive=false, and the code note expressly says "Don't read when the screen is out, wait for SCREEN_ON"
+Reverting to be fully charged on two radios, SCREEN_ON 1KT 2KT; ROM (HyperOS 5KT 6KT 7KT, etc.) missing either article, and the other two articles were not released
+`locked` is permanently stuck in true, and no event is triggered to reread. The instant misreported by ROM
+The same thing will get stuck in the present situation because there is no correction.
 
 ## What Changes
 
-- `LockState` 轮询守卫从「亮屏且锁着才重读」改为「锁着就重读」（熄屏也是锁着的一种）：
-  只要上一次读到的是 locked，按 500ms 持续重读系统状态，读到解锁立即恢复；
-- 有人开始订阅这份状态时立即重读一次（不等第一个 500ms），旧状态立刻自愈；
-- 更新类注释与 `LockStateTest`：原「熄屏时不读，等 SCREEN_ON」的约定作废，
-  新增回归用例「广播全丢（SCREEN_ON / USER_PRESENT 一条不来），亮屏+解锁后任务仍自动继续」。
+- `LockState`, the Quest Guard, has changed from "light screen and lock to read" to "lock to read" (which is also one of the locks):
+  If last read locked, reread the system state continuously at 500 ms, read the unlock immediately;
+- When someone starts subscribing to this status, immediately reread it (not waiting for the first 500ms), and the old status will heal itself immediately;
+- The agreement to update the `LockStateTest`: "Do not read when off, wait for SCREEN_ON" is cancelled
+  The new return example "The broadcast is lost (no SCREEN_ON /2KT), and the flash screen + unlocking continues automatically".
 
-不改动：暂停的判定语义（仍 `!interactive || deviceLocked`）、暂停文案、无人值守解锁路径、
-其他暂停原因（挪走 / 助手断开 / 用户在页面上操作）。
+No change: suspended declarative semantic (still `! interactive || deviceLocked ' , suspension of the file, unmanned unlocking path,
+Other pauses (smoking away / assistant to disconnect / users on page).
 
 ## Capabilities
 
 ### New Capabilities
-- `device-lock-pause-recovery`: 任务因熄屏/锁屏暂停后，如何检测恢复并自动继续（不依赖广播必达）。
+- `device-lock-pause-recovery`: After the task is paused due to screen shutdown/lock screen, how to detect recovery and automatically continue (without relying on broadcasting).
 
 ### Modified Capabilities
 
-（无——本变更不改动任何既有规格的其他需求。）
+(N-This change does not alter any other requirements for the specifications already in place
 
 ## Impact
 
-- 代码：`app/src/main/java/com/wangzan101/mika/task/DeviceStateWatcher.kt`（仅 `LockState` 轮询与注释）。
-- 测试：`app/src/test/java/com/wangzan101/mika/task/LockStateTest.kt`（改 1 个用例、新增 2 个）。
-- 代价：熄屏且有人等待时每 500ms 多两次系统查询（isInteractive 本地缓存、isDeviceLocked 一次 binder 调用），
-  仅发生在「任务暂停等待解锁」期间，可接受。
-- 风险：真锁屏下暂停最多推迟一个轮询周期（≤0.5s），无功能影响；若 ROM 的 `isDeviceLocked`
-  在已解锁时持续（而非瞬时）返回 true，本修不解决，需维护者另行仲裁——PR 里如实说明。
+- Code: `app/src/main/java/com/wangzan101/ultronpro/task/DeviceStateWatcher.kt` (only `LockState` polling with comments).
+- Test: `app/src/test/java/com/wangzan101/ultronpro/task/LockStateTest.kt` (changed 1 use case, added 2 new ones).
+- Cost: two more system queries every 500ms when the screen is off and someone is waiting (isInteractive local cache, isDeviceLocked one binder call),
+  The only time that this is possible is when the "mission is suspended and the lock is unlocked" and it is acceptable.
+- Risk: Pause a maximum of one round of inquiry (T0.5s) without functional effect under the real lock screen; if ROM `isDeviceLocked`
+  Returning to true on unlocked (rather than instantaneous) is not resolved and requires separate arbitration by the maintainer — as is explained in PR.

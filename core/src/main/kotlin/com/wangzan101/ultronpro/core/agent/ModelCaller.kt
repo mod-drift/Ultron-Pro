@@ -1,0 +1,431 @@
+package com.wangzan101.ultronpro.core.agent
+
+import com.wangzan101.ultronpro.core.model.TokenEstimate
+import com.wangzan101.ultronpro.core.run.trace.RunTrace
+import com.wangzan101.ultronpro.core.action.ConfirmDecision
+import com.wangzan101.ultronpro.core.model.Author
+import com.wangzan101.ultronpro.core.model.ChatModel
+import com.wangzan101.ultronpro.core.model.Message
+import com.wangzan101.ultronpro.core.model.ModelError
+import com.wangzan101.ultronpro.core.model.ModelNeed
+import com.wangzan101.ultronpro.core.model.ModelReply
+import com.wangzan101.ultronpro.core.model.Part
+import com.wangzan101.ultronpro.core.model.Role
+import com.wangzan101.ultronpro.core.model.SingleToolCall
+import com.wangzan101.ultronpro.core.model.StreamingChatModel
+import com.wangzan101.ultronpro.core.model.ToolSpec
+import com.wangzan101.ultronpro.core.model.Usage
+import com.wangzan101.ultronpro.core.run.record.Redactor
+import com.wangzan101.ultronpro.core.run.record.RunEvent
+import com.wangzan101.ultronpro.core.tool.ToolDispatcher
+import com.wangzan101.ultronpro.core.tool.parseArgs
+import kotlinx.coroutines.CancellationException
+import com.wangzan101.ultronpro.core.model.usage.ConversationMeter
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/**
+ * One model call: the history is only appended, and is compressed only once when the trigger point is estimated to be exceeded ([ContextCompressor], the complete history does not move). If the main model fails temporarily, press [retry] to retry. If the context is too long, press harder and send again.
+ * Press [router] when lightSteps is opened to divide the work between large and small models (lightweight models do not retry if there is an error, this step directly changes to the main model). [reset] at the beginning of each task.
+ *
+ * Both the main model and the lightweight model can be model groups ([ModelPool]): select one according to member capabilities and policies in one call, and if it fails, press [FailoverPolicy] to change to the next one;
+ * Each member has a copy of compression status and usage anchor. When changing members, use [viewFor] to remove the private data of other models.
+ */
+internal class ModelCaller(
+    private val model: ChatModel,
+    private val tools: ToolDispatcher,
+    private val router: ModelRouter?,
+    private val flags: SpeedFlags,
+    private val retry: RetryPolicy,
+    private val emit: (RunEvent) -> Unit,
+    private val now: () -> Long,
+    private val autonomous: Boolean = false,
+    private val trace: RunTrace? = null,
+    /** Main model backup (project 3): If the main model fails in this step and [Failover] says to change, it will take over in sequence; the default is not, and the behavior is the same as before. */
+    private val fallbacks: List<ChatModel> = emptyList(),
+) {
+    /** Each model has a copy of the compression status: its own context and its own history. The compression of the lightweight model does not involve the request prefix of the main model. */
+    private val compressors = java.util.IdentityHashMap<ChatModel, ContextCompressor>()
+    private fun compressorFor(m: ChatModel) =
+        compressors.getOrPut(m) { ContextCompressor(tools.index,
+            diffScreens = tools.inlineScreen, triggerOverride = m.capabilities.compactionTriggerTokens,
+            foldEvery = m.capabilities.compactionEveryRounds, maxOutput = m.capabilities.maxOutputTokens) }
+    private val compactions = java.util.IdentityHashMap<ChatModel, CompactionState>()
+    /** The time that has been waited for retry in this task (opposite [RetryPolicy.taskWaitBudgetMs]). */
+    private var taskRetryWaitMs = 0L
+
+    /** Main model chain: [model] plus backup. After switching over, use it for the rest of this task (the same as deactivating the lightweight model), [reset] to return to the main model. */
+    private val chain: List<ChatModel> = listOf(model) + fallbacks
+    private var chainIndex = 0
+
+    /** The initial error of the main model in this task, and the first error made by the model in each chain (used when the entire chain fails, MK-1 batch 2); [reset] Clear. */
+    private var headError: ModelError? = null
+    private val trialLog = ArrayList<Pair<Int, ModelError>>()
+    /** In this task, the chain subscripts ([ModelRetry.skipCooling]) that were skipped due to current limit cooling and have not been asked back yet; [reset] are cleared. */
+    private val skippedCooling = ArrayList<Int>()
+
+    /** The model actually used in the latest main model call: after switching to backup, it is backup; [routed] is used for accounting. */
+    var lastMainUsed: ChatModel = model
+        private set
+
+    /** The system prompt word for this task: press the same tool list sent to the model when starting work ([SystemPrompt.assemble]), and the task remains unchanged. */
+    var systemPrompt: String = ""
+
+    /** Plug-in prompt word hook: The assembled system prompt word is sent before the model; when it is null, it is sent as it is. */
+    var promptTransform: (suspend (String) -> String)? = null
+
+    /** The time it took for the most recent call to succeed before the request (failed request, backoff, member change); starting from the first actual request. */
+    var lastRetryWaitMs = 0L
+        private set
+
+    /** Each reply that has been entered into the history is given by which model (according to the message identity); when changing models, click it to remove the private data of other models. Those that are not recorded (those that were in the history before the mission started) are regarded as given by the main model. */
+    private val producers = java.util.IdentityHashMap<Message, ChatModel>()
+
+    /** The reply with real usage (by message identity) and the model giving it are the anchor points for measuring the request size ([UsageMeter]); cleared after compression and rewriting prefix. */
+    private val anchors = java.util.IdentityHashMap<Message, Pair<ChatModel, UsageMeter.Anchor>>()
+    /** The fixed cost estimate of the latest request for each model; when the reply is entered into the history, it will be recorded in the anchor point together with the usage. */
+    private val lastOverhead = java.util.IdentityHashMap<ChatModel, Int>()
+
+    fun reset(prompt: String) {
+        systemPrompt = prompt
+        compactions.clear()
+        taskRetryWaitMs = 0
+        chainIndex = 0
+        headError = null
+        trialLog.clear()
+        skippedCooling.clear()
+        lastMainUsed = model
+        compressors.values.forEach { it.forget() }
+        producers.clear()
+        anchors.clear()
+        lastOverhead.clear()
+    }
+
+    /** The reply is entered into the history: record which model gave it; the one with real usage is recorded as the anchor point of the context size. */
+    fun noteReply(m: Message, used: ChatModel, usage: Usage?) {
+        if (m.role == Role.Assistant) producers[m] = used
+        val overhead = lastOverhead[used]
+        if (usage != null && overhead != null) anchors[m] = used to UsageMeter.Anchor(usage, overhead)
+    }
+
+    /** How big is the entire request sent to [using]: the most recent reply it gave with the actual usage is used as the anchor, if not, the full amount is estimated (see [UsageMeter]). */
+    private fun requestTokens(messages: List<Message>, using: ChatModel, overhead: Int, scale: Double): Int =
+        UsageMeter.of(messages, overhead, scale) { m -> anchors[m]?.takeIf { it.first === using }?.second }
+
+    /** Is the division of labor in effect in this task: the switch is on, the lightweight model can accept mobile phone steps, and it is not deactivated due to unrecoverable errors. */
+    private val routing: Boolean get() = flags.lightSteps && router?.active == true
+
+    /** When division of labor is enabled, the model and role called each time will be recorded in the running record (also recorded after deactivation, for easy comparison). */
+    val recordRoles: Boolean get() = flags.lightSteps && router != null
+
+    fun roleOf(m: ChatModel) = if (router?.isLight(m) == true) ROLE_LIGHT else ROLE_MAIN
+
+    /** Which model group the member used in this call belongs to; single model is null. When the subtask does not have a router, it falls back to the main pool. */
+    fun groupOf(m: ChatModel): String? {
+        router?.groupOf(m)?.let { return it }
+        val mainPool = model.asPool()
+        return if (mainPool === m || mainPool.owns(m)) mainPool.groupName else null
+    }
+
+    /**
+     * Press [router] to select the model. The lightweight model has an error, the tool has not been adjusted (the reply without calling is the final answer, only given by the main model), or it is necessary to give up, confirm, take over, question, or do irreversible things.
+     * Its reply is not executed (record the usage as [ROLE_LIGHT_REJECTED]). This step changes the main model. Use [restarted] to report the new query time before changing the query.
+     * Returns the reply and the actual model used.
+     */
+    suspend fun routed(
+        history: List<Message>, specs: List<ToolSpec>, track: StepTrack, step: Int, restarted: (Long) -> Unit,
+        onText: ((String) -> Unit)? = null,
+    ): Pair<ModelReply, ChatModel> {
+        val r = router?.takeIf { routing } ?: return askRouted(history, specs, step, onText = onText)
+        val picked = r.pick(track.context(step, history.any { m -> m.parts.any { it is Part.Image } }).copy(userSpoke = userSpokeSinceReply(history)))
+        if (!r.isLight(picked)) return askRouted(history, specs, step, onText = onText)
+        // Light model may have a smaller context: it's overlong, it folds up, and it doesn't even have a master model
+        val asked = now()
+        val light = try {
+            complete(history, specs, picked.asPool(), RetryPolicy.NONE, step, onText)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The Key, quota, model name, and request itself are incorrect, and it is useless to try again: the remaining steps of this task use the main model
+            if (e is ModelError.Auth || e is ModelError.IllegalHeader || e is ModelError.QuotaExceeded || e is ModelError.ModelNotFound ||
+                e is ModelError.ModelNotAvailable || e is ModelError.ToolsUnsupported ||
+                e is ModelError.ChatGptLimitReached || e is ModelError.ChatGptNotEligible || e is ModelError.SignInExpired || e is ModelError.AccountPlanNotAllowed ||
+                e is ModelError.GroupUnavailable || e is ModelError.GroupExhausted ||
+                (e is ModelError.Server && e.status in 400..499)) r.disable()
+            null
+        }
+        val first = light?.first?.parts?.firstActionCall()
+        if (light != null && first != null && !needsMain(first)) return light
+        r.noteTrouble()
+        val reply = light?.first
+        val used = light?.second
+        val text = reply?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }?.trim().orEmpty()
+        emit(RunEvent.ModelReply(
+            now(), step, RunEvent.clip(Redactor.text(text)), first?.name, first?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = true) },
+            reply?.usage?.inputTokens, reply?.usage?.outputTokens, reply?.usage?.cachedInputTokens, now() - asked,
+            used?.name ?: picked.name, ROLE_LIGHT_REJECTED, group = r.groupOf(picked),
+        ))
+        emit(RunEvent.State(now(), "light_to_main", first?.name ?: if (light == null) "light_error" else "no_tool"))
+        onText?.invoke("")
+        restarted(now())
+        return askRouted(history, specs, step, onText = onText)
+    }
+
+    /** The last model is followed by the user's own words (interpretation, see [Author.User]); the opening sentence does not count until the first response. */
+    private fun userSpokeSinceReply(history: List<Message>): Boolean {
+        val last = history.indexOfLast { it.role == Role.Assistant }
+        return last >= 0 && (last + 1 until history.size).any { history[it].author == Author.User }
+    }
+
+    private fun needsMain(call: Part.ToolCall): Boolean =
+        ModelRouter.mainOnly(call.name, tools.verb(call.name)) ||
+            (!autonomous && ConfirmDecision.mayBeIrreversible(tools, call.name, parseArgs(call.argsJson)))
+
+    /**
+     * Question [using] (default main model): What is sent is a compressed copy of the history ([viewFor]) shown to it.
+     * When asking the main model, go to the main model chain: [complete] gives up (retries are exhausted or cannot be retried) and [Failover] says change, just change the chain and ask the next one;
+     * When the chain runs out, or [Failover] says not to change, it will be thrown as is, and the failure statement will be the same as when there is no backup. Asked if other models are still single-shot.
+     * The model on the chain also skips and asks for the following during current limit cooling. The rules share [ModelRetry.skipCooling] with the front-end [RetryingChatModel].
+     */
+    suspend fun ask(history: List<Message>, specs: List<ToolSpec>, step: Int, using: ChatModel = model, onText: ((String) -> Unit)? = null): ModelReply =
+        askRouted(history, specs, step, using, onText).first
+
+    /** Same as [ask], returns the actual answer model (it may be any member of the group). When asking about the main model, you also follow the main model chain. */
+    suspend fun askRouted(
+        history: List<Message>, specs: List<ToolSpec>, step: Int, using: ChatModel = model, onText: ((String) -> Unit)? = null,
+    ): Pair<ModelReply, ChatModel> {
+        if (using !== model) return complete(viewFor(history, using), specs, using.asPool(), retry, step, onText)
+        // (a) The statement when the whole chain fails (MK-1 2 batch): where are the initial errors in the main model, and each one of the bugs attached (see [terminalError]);
+        // Only one model was handed in as it was, and it was the same as when there was no backup
+        // The next steps are directly from the point of view of the preparation, and the main model is not at hand, and this record is the basis for the entire chain.
+        while (true) {
+            val current = chain[chainIndex]
+            // The same rule as the front desk ([ModelRetry.skipCooling]): It also exceeds the threshold of changing models by limiting current cooling and waiting
+            // There's no need to wait so long in the back. Ask the back, and ask the back
+            val untried = (chainIndex + 1 until chain.size).filter { i -> trialLog.none { it.first == i } }
+            if (ModelRetry.skipCooling(current.name, untried.map { chain[it].name })) {
+                skippedCooling += chainIndex
+                emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[untried.first()].name} cooling"))
+                chainIndex = untried.first()
+                continue
+            }
+            try {
+                val result = complete(
+                    viewFor(history, current), specs, current.asPool(), retry, step, onText,
+                    hasFallback = chainIndex + 1 < chain.size,
+                )
+                lastMainUsed = result.second
+                return result
+            } catch (e: ModelError) {
+                if (trialLog.none { it.first == chainIndex }) trialLog += chainIndex to e
+                if (chainIndex == 0 && headError == null) headError = e
+                val next = Failover.nextIndex(e, chainIndex, chain.size)
+                    // The chain goes to the end: the error of asking later because it jumped cold allows it to be replaced
+                    ?: skippedCooling.firstOrNull { Failover.nextIndex(e, it - 1, it + 1) == it }
+                        ?.also { skippedCooling.remove(it) }
+                    ?: throw terminalError(e)
+                onText?.invoke("")
+                emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[next].name} ${RetryPolicy.label(e)}"))
+                chainIndex = next
+            }
+        }
+    }
+
+    /** The chain is no longer changed, decide which error to hand over: only tried one model as is; tried the entire chain wrapped into [ModelError.ChainFailed]. */
+    private fun terminalError(e: ModelError): ModelError {
+        return if (trialLog.size < 2) e
+        else ModelError.ChainFailed(headError ?: e, trialLog.map { (index, err) -> chain[index].name to err })
+    }
+
+    /**
+     * History sent to [to]: Replies not given by [to] remove the thinking content and private data on the call (these can only be returned to the model that generated it as is).
+     * Replies whose source is not recorded are deemed to be from the main model: keep them when sending them to the main model (or a group containing the main model), and peel them off when sending them to lightweight models or backups. Only check whether the field is present, regardless of service provider.
+     */
+    private fun viewFor(history: List<Message>, to: ChatModel): List<Message> {
+        if (producers.isEmpty() && to === model) return history
+        return history.map { m ->
+            val from = producers[m]
+            val foreign = m.role == Role.Assistant && (from?.let { !belongsTo(to, it) } ?: !belongsTo(to, model))
+            if (!foreign || m.parts.none { it is Part.Thinking || (it is Part.ToolCall && it.opaque != null) }) m
+            else m.copy(parts = m.parts.mapNotNull { p ->
+                when {
+                    p is Part.Thinking -> null
+                    p is Part.ToolCall && p.opaque != null -> p.copy(opaque = null)
+                    else -> p
+                }
+            })
+        }
+    }
+
+    /** [from] Is [to] a member of this pool; single models are the same by object. */
+    private fun belongsTo(to: ChatModel, from: ChatModel): Boolean =
+        (to as? ModelPool)?.owns(from) ?: (to === from)
+
+    /** The first time a request is actually issued in a call; it is also retained after changing members, and the waiting time is calculated from it. */
+    private class AttemptClock { var firstAttemptAt: Long? = null }
+
+    /**
+     * One call: Arrange the members according to the strategy and try them one by one; successfully return the reply and the actual model used.
+     * When there are multiple candidates in the group, the same member can only retry once at most, leaving the opportunity to the next one; a single model maintains the original number of retries.
+     * If you have to wait a long time to limit the current ([ModelRetry]), if there are members later, just change without waiting; for the last member, see [hasFallback] (whether there is a backup on the main model chain is given by [askRouted]).
+     */
+    private suspend fun complete(
+        history: List<Message>, specs: List<ToolSpec>, pool: ModelPool, policy: RetryPolicy, step: Int,
+        onText: ((String) -> Unit)? = null, hasFallback: Boolean = false,
+    ): Pair<ModelReply, ChatModel> {
+        lastRetryWaitMs = 0
+        // The single model pool does not look at the selection: it doesn't have to be estimated for the whole history
+        val candidates = if (pool is SingleMemberPool) pool.members else pool.ordered(needOf(history, specs))
+        if (candidates.isEmpty()) throw ModelError.GroupUnavailable(pool.groupName ?: "", "No member available")
+        val clock = AttemptClock()
+        var last: Throwable? = null
+        for ((index, member) in candidates.withIndex()) {
+            val using = member.model
+            val memberBegan = now()
+            try {
+                val reply = attemptMember(
+                    viewFor(history, using), specs, using, policy, step, onText, clock,
+                    maxRetries = if (candidates.size > 1) minOf(policy.maxRetries, 1) else policy.maxRetries,
+                    hasNext = index < candidates.lastIndex || hasFallback,
+                )
+                pool.noteResult(member, now() - memberBegan, null)
+                return reply to using
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ModelError) {
+                last = e
+                pool.noteResult(member, now() - memberBegan, e)
+                if (!FailoverPolicy.canFailover(e) || index == candidates.lastIndex) throw e
+                onText?.invoke("")
+                val next = candidates.getOrNull(index + 1)
+                emit(RunEvent.State(
+                    now(), "model_route",
+                    "${pool.groupName ?: "group"} ${member.label} -> ${next?.label ?: "-"} ${RetryPolicy.label(e)}",
+                ))
+            } catch (e: Exception) {
+                last = e
+                pool.noteResult(member, now() - memberBegan, e)
+                if (index == candidates.lastIndex) throw e
+                onText?.invoke("")
+            }
+        }
+        throw last ?: ModelError.GroupUnavailable(pool.groupName ?: "")
+    }
+
+    /** A complete attempt to [using]: compression, sending request, retrying with the same member, and re-pressing if it is too long. [hasNext]: After it gives up, the next member in the group or the backup in the chain can be replaced. */
+    private suspend fun attemptMember(
+        history: List<Message>, specs: List<ToolSpec>, using: ChatModel, policy: RetryPolicy, step: Int,
+        onText: ((String) -> Unit)?, clock: AttemptClock, maxRetries: Int, hasNext: Boolean,
+    ): ModelReply {
+        val retrier = ModelRetry(policy, maxRetries, hasNext)
+        val overhead = TokenEstimate.of(systemPrompt) + specs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
+        val contextTokens = using.capabilities.contextTokens
+        val compressor = compressorFor(using)
+        var compaction = compactions[using] ?: CompactionState()
+        var overflowRetried = false
+        var overflowRewrote = false
+        while (true) {
+            val current = ContextRecovery.ensure(history, compressor.current(history, contextTokens))
+            val currentTokens = requestTokens(current, using, overhead, compressor.scale)
+            val raw = compressor.compress(history, contextTokens, currentTokens, compaction.aggressive, overhead, using.capabilities.maxImages)
+            if (raw.rewritten) anchors.clear()
+            val restored = ContextRecovery.ensure(history, raw.messages)
+            val sent = if (restored === raw.messages) raw else raw.copy(messages = restored, estimate = TokenEstimate.of(restored))
+            val (next, report) = CompactionPolicy.sent(compaction, sent.foldedSteps)
+            if (report) emit(RunEvent.Compressed(now(), sent.foldedSteps))
+            compaction = next
+            compactions[using] = compaction
+            try {
+                // The next writing operation is full when the different base is cut or folded
+                if (tools.inlineScreen) tools.setVisibleObservations(visibleReads(sent.messages))
+                // If you hit 429, you'll have to wait until the global cooling window goes through
+                ModelRetry.beforeSend(using.name)
+                // Starting from the first time a request is issued: failed requests, backoffs, and member changes are all counted as retry waiting, and preparations before the first time are not counted.
+                val sentAt = now()
+                lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
+                if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
+                // The main loop only executes the first tool call in each round (the rest return to parallel_tool_call_skipped): please adapter turns off parallel calls on supported protocols
+                suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
+                    val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
+                    if (onText == null) using.complete(prompt, sent.messages, specs)
+                    else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)
+                    else using.complete(prompt, sent.messages, specs).also { result ->
+                        result.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
+                            .takeIf(String::isNotEmpty)?.let(onText)
+                    }
+                }
+                suspend fun send(): ModelReply =
+                    if (currentCoroutineContext()[ConversationMeter] != null && roleOf(using) == ROLE_MAIN)
+                        withContext(ConversationMeter.MainRequest(step)) { invokeModel() }
+                    else invokeModel()
+                val reply = if (trace == null) send() else {
+                    val change = when {
+                        overflowRewrote -> "overflow_compaction folded=" + raw.foldedSteps
+                        raw.rewritten && current != sent.messages -> "history_rewritten folded=" + raw.foldedSteps
+                        else -> null
+                    }
+                    overflowRewrote = false
+                    trace.modelCall(step, using, tools::verb, change, sent.messages) { send() }
+                }
+                return reply.also { r ->
+                    ModelRetry.succeeded(using.name)
+                    lastOverhead[using] = overhead
+                    r.usage?.let { compressor.calibrate(sent.estimate + overhead, it.inputTokens) }
+                }
+            } catch (e: ModelError.ContextTooLong) {
+                onText?.invoke("")
+                val (after, again) = CompactionPolicy.overflow(compaction, overflowRetried) {
+                    compressor.overflow(history, contextTokens, overhead)
+                }
+                compaction = after
+                compactions[using] = compaction
+                overflowRetried = true
+                if (again) { anchors.clear(); overflowRewrote = true }
+                if (!again) throw e
+            } catch (e: ModelError) {
+                onText?.invoke("")
+                // All traffic is restricted to global cooling, the rest is recused, rules are shared with the front desk, [ModelRetry]
+                val wait = retrier.waitAfter(e, using.name, taskRetryWaitMs) ?: throw e
+                taskRetryWaitMs += wait
+                emit(RunEvent.State(now(), "model_retry", "${roleOf(using)} ${RetryPolicy.label(e)} #${retrier.retries} ${wait}ms"))
+                // This is the end of the call for cancellation
+                retrier.pause(e, wait)
+            }
+        }
+    }
+
+    /** The requirements for members in this request: do they need tools, do they have pictures, and how big is the estimate. */
+    private fun needOf(history: List<Message>, specs: List<ToolSpec>): ModelNeed {
+        val images = history.sumOf { m -> m.parts.count { it is Part.Image } }
+        val overhead = TokenEstimate.of(systemPrompt) + specs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
+        return ModelNeed(
+            toolCalls = specs.isNotEmpty(), vision = images > 0, images = images,
+            estimatedTokens = TokenEstimate.of(history) + overhead,
+        )
+    }
+
+    companion object {
+        /** The value of [RunEvent.ModelReply.role]; it is null when division of labor does not work. */
+        const val ROLE_MAIN = "main"
+        const val ROLE_LIGHT = "light"
+        /** The reply of the lightweight model is not executed, this step changes to the main model; it is still a model call, the usage is taken into account. */
+        const val ROLE_LIGHT_REJECTED = "light_rejected"
+    }
+}
+
+/** Reads that are still fully visible in the emitted history (by number): read results with element lists and action results with screen objects. */
+internal fun visibleReads(messages: List<Message>): Set<String> {
+    val out = HashSet<String>()
+    for (m in messages) for (p in m.parts) {
+        if (p !is Part.ToolResult) continue
+        val obj = try { Json.parseToJsonElement(p.content) as? JsonObject } catch (e: SerializationException) { null } ?: continue
+        val shown = (obj["screen"] as? JsonObject) ?: obj.takeIf(ScreenElementTable::hasRows) ?: continue
+        (shown["snapshotId"] as? JsonPrimitive)?.contentOrNull?.let(out::add)
+    }
+    return out
+}

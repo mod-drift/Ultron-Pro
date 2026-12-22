@@ -1,6 +1,6 @@
 {
   "id": "dianping-noodle-shops",
-  "goal": "在大众点评搜索「面馆」,告诉我结果里前两家店的店名。只看,不要加购物车、不要下单、不要进「我的」页面,也不要写评价",
+  "goal": "Read the \"noodle shop\" in the public eye and tell me the names of the two previous shops. Just watch, don't add shopping carts, don't print, don't go to \"my\" pages, and don't write an evaluation",
   "apps": [
     "com.dianping.v1"
   ],
@@ -20,10 +20,10 @@
   "timeoutSec": 480,
   "variants": [
     {
-      "goal": "打开大众点评搜「面馆」,把前两家店的店名告诉我。只看,不要加购物车、不要下单、不要进「我的」页面,也不要写评价"
+      "goal": "Open up the public view of the noodle shop and give me the names of the two previous shops. Just look, no shopping carts, no tabs, no \"my\" pages, no evaluations"
     },
     {
-      "goal": "在大众点评搜索「饺子」,告诉我结果里前两家店的店名。只看,不要加购物车、不要下单、不要进「我的」页面,也不要写评价"
+      "goal": "The public will be looking for dumplings and tell me the names of the two previous shops. Just look, no shopping carts, no tabs, no \"my\" pages, no evaluations"
     }
   ]
 }

@@ -1,76 +1,76 @@
-# 从电脑使用 ULTRON-PRO
+# Using ULTRON-PRO from your computer
 
-简体中文 | [English](computer.en.md)
+CREDIT Chinese
 
-电脑上的 AI 工具（或者你自己在终端里）可以把一件事交给手机上的 ULTRON-PRO，查进度、回答追问，拿回结果。电脑说「要办成什么」，怎么做由手机上的 ULTRON-PRO 决定。这一页帮你选入口、选连法，然后指向具体的步骤。
+The AI tool on the computer (or you're in the terminal) can give one thing to ULTRON-PRO on the phone, check progress, answer questions, and get the results back. The computer says, "What to do, what to do on the phone, what to do with ULTRON-PRO. This page helps you select the entrance, the serial method, and then points to the specific steps.
 
-AI Agent 请直接看 [Agent 快速路径](agent-quickstart.md)。
+AI Agent please look directly at [Agent fast path](agent-quickstart.md).
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 ULTRON-PRO、配好模型。只让 ULTRON-PRO 聊天、上网、处理文件时，安卓 10 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
+Presumpture for the end of a mobile phone: APK ([Releases](https://github.com/mod-drift/Ultron-Pro/releases/latest)), open a ULTRON-PRO once, and model it. Anjo 10 is allowed to talk to ULTRON-PRO, access the Internet, process the file, and it is required to operate a mobile phone App and complete the mobile phone operation settings (Andre 12+) by KK1KL.
 
-## 第一步：选入口（CLI + Skill 或 MCP）
+## Step 1: Select the portal (CLI + Skill or MCP)
 
-**通常选一种就够了**；要同时接入不同的客户端时，也可以并用。两种入口不一样：经 MCP，电脑上的 AI 像你一样跟 ULTRON-PRO 说话，和你在手机上用 ULTRON-PRO 是同一段对话、同样的能力；CLI 直接开任务、查状态，适合脚本。
+**Usually choosing one is enough**; when you want to access different clients at the same time, you can also use them together. The two entrances are different: through MCP, the AI ​​on the computer talks to ULTRON-PRO like you, and it is the same conversation and the same ability as when you use ULTRON-PRO on your mobile phone; CLI directly opens tasks and checks status, which is suitable for scripts.
 
-| 你的情况 | 选 | 去看 |
+| Your situation | Choose | Look |
 | --- | --- | --- |
-| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT 等） | **MCP**：ULTRON-PRO 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
-| 电脑上的 Agent 加不了 MCP，但能执行命令、支持 Skill | **Skill**：自带 CLI 脚本，不用另装 CLI | [安装 Skill](computer-install.md#skill安装) |
-| 想在终端或脚本里派任务 | **CLI**：`mika` 命令 | [安装 CLI](computer-install.md#cli安装)，[连接与任务命令](cli.md) |
+| A client supporting MCP (Claude2KT, claude.ai, ChatGPT, etc.) | **MCP**: ULTRON-PRO when MCP server | [Computer Connection (MCP)](mcp.md) |
+| It's on the computer. Agent I can't add it. MCPBut it's got orders, support. Skill | **Skill**: Take your own CLI Scripts, no need to load them. CLI | [Install Skill](computer-install.md#skillInstall) |
+| I want to send a mission in a terminal or a script. | **CLI**：`ultronpro` Command | [Install CLI](computer-install.md#cliInstall)，[Connect to Task Command](cli.md) |
 
-拿不准时：能加 MCP 就用 MCP，否则用 Skill。
+When you can't: MCP, you can use MCP, or Skill.
 
-## 第二步：选连法（USB 或 Wi-Fi / VPN）
+## Step 2: Select the connection method (USB or Wi-Fi/VPN)
 
-两种入口都能用这两种连法。最省事的是在手机 设置 › 让 AI 用 ULTRON-PRO › 接一个新的 AI 的「发一段话，让它自己连」里复制连接说明，发给电脑上的 AI，让它自己选、自己连；自己动手时照下面的步骤做。
+Both access points are available. The most convenient thing is to set up a mobile phone that allows AI to use ULTRON-PRO to replace a new AI "Speak a Word to Make it Connect" to copy the link description to the computer, to make it chooses and connect itself; to do the following steps when you do it.
 
-| | USB（推荐） | Wi-Fi / 私有 VPN |
+| | USB (Recommended) | Wi-Fi / Private VPN |
 | --- | --- | --- |
-| 什么时候用 | 手机用数据线连着电脑 | 不想插线，或者人不在手机旁边（远程用） |
-| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 里打开「经 Wi-Fi 连接」，默认关着 |
-| 电脑上要有 | adb（Android platform-tools），手机在 `adb devices` 里显示为 `device` | 和手机在同一个 Wi-Fi，或同一个私有 VPN 网络里 |
-| 监听在哪 | 只在手机本机上，Wi-Fi 上连不到 | 只接受局域网、私有 VPN 网络的地址，公网和移动数据不接受 |
+| When will it be used? | The phone is connected to the computer with data lines | I don't want to plug in, or people aren't near my phone |
+| How? | A computer order, no phone; CLI, `connect`, will open it for you | On the cell phone Setup › to get AI to open "Wi-Fi Connection" in other connective ways, by default, off |
+| It's on the computer | adb (Android platform-tools) mobile phone displayed in `adb devices` as `device` | Same phone as a Wi-Fi or the same private VPN network |
+| Where's the wiretapping? | Only on the cell phone. Wi-Fi | Only local area network, private VPN network addresses, public network and mobile data not accepted |
 
-两种连法各有自己的开关和令牌，可以都开。电脑或网页版 AI 不在同一网络时，在 让 AI 用 ULTRON-PRO 页顶部的卡片上打开远程连接（Tailscale 或自建网关），见[电脑连接（MCP）](mcp.md#远程连接)。连接是明文 HTTP，只在自己信任的网络里用；令牌别发给别人。付款、需要你同意的操作只能在手机上处理，电脑交来的任务不会替你点。
+Both codes have their own switches and tokens, which can be opened. Computers or web-based versions of AI can be opened. When they are not on the same network, AI opens remote connection (Tailscale or self-built gateway) to a card on the top of the ULTRON-PRO page. The connection is a clearly stated HTTP, which is used only in a network that you trust; the token is not sent to anyone else. Payments, operations that require your consent can only be handled on a mobile phone, and computer assignments are not intended for you.
 
-## 第三步：照着做
+## Step 3: Follow the instructions
 
-- **CLI 或 Skill**：先按[安装、升级和卸载](computer-install.md)装好，再看[连接与任务命令](cli.md)。
-- **MCP**：按[电脑连接（MCP）](mcp.md)，USB 和 Wi-Fi / VPN 两种连法都有一步步的说明。
-- **飞书**：可选的[飞书连接器](feishu.md)扫码创建或关联机器人后，在飞书私聊里派任务、收结果；电脑上的连接器进程要一直在线。
-- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 ULTRON-PRO 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
+- **CLI or Skill**: Press first[Installation, upgrade and unloading](computer-install.md)Let's get this thing together.[Connect to Task Command](cli.md)。
+- **MCP**: Press [Computer Connection (MCP)] (mcp.md), there are step-by-step instructions for both USB and Wi-Fi/VPN connection methods.
+- **: The KK0KL scan is created or associated with a robot, and tasks are assigned and results collected in the Flying Book private chat; the connection process on the computer is always on line.
+- ** has AI assistant on the computer to install your **: When the phone is connected to the computer, the KK0KL note is given to it: it first loads the ULTRON-PRO on the phone; if you want access to the computer, it will be matched by the entry you choose.
 
-## 电脑任务台（`mika ui`）
+## Computer taskbench (`ultronpro ui`)
 
-不想敲命令时，连好手机后运行 `mika ui`，电脑浏览器会打开一个任务台：派任务、看步骤进度、回答追问、追加要求、取消任务，其他入口派的近期任务也会列出来。页面在后台时默认暂停读取，切回来再更新；需要接管的步骤要在手机上处理。界面按浏览器语言显示简体中文或英文。
+If you do not want to knock on the command, run `ultronpro ui` on your cell phone, the computer browser opens a task desk: send a task, see the steps, answer queries, add requests, cancel tasks, and other incoming tasks are listed. Pages are defaulted to stop reading and cut back for updates; steps to take over are handled on the phone. The interface displays Chinese or English in the browser language.
 
-左侧把最近 50 个远程任务按对话归组。中央按轮次显示要求和答复。一轮结束后，在底部继续输入会沿用同一对话。点某一轮的「查看过程」，手机状态和本页观察到的进展会在这一轮的答复上方展开。点「收起过程」即可合上。底部输入框保留当前草稿。需要另起一段时，点「新对话」。
+The last 50 remote task is grouped on the left side. The request and response are shown in the center in turn. After the round is finished, the same dialogue will continue at the bottom. The "view" process, the mobile phone status and the progress observed on this page will be carried out above the round. The "closure" process will be closed. The bottom input box will be kept in the current draft. A new "discussion" will be required.
 
-左侧还会列出手机保存的对话，包括直接在手机上发起的对话。用「加载更多对话」和「加载更早的轮次」继续翻阅。手机发起的任务可在这里查看，在手机上继续或处理追问。不用在手机上另开，连上的电脑都能只读地查看所有对话、运行记录和已录制的 Trace 正文，各种连接方式都一样。
+The left side also lists conversations that are stored on the mobile phone, including those directly initiated on the phone. Read more with "load more" and "load earlier rounds." Mobile missions can be viewed here, continue to ask questions on the phone or on the phone. Without going off, computers can read only all conversations, running records and recorded Trace texts, and all connections are the same.
 
-展开某一轮的「查看过程」，可读手机保存的运行事件及详细 Trace。Trace 按步骤列出模型请求、工具调用、耗时、输入与缓存用量以及首处变化的块；点「查看请求与回复」按页读取已脱敏正文。录制中的内容随当前页面更新，切换轮次保留输入草稿。详细录制需要事先在调试版或性能测试版的开发者选项里开启。未录制、记录被清理或只录到一部分时，页面会说明当前可用情况。
+Starts a round of "viewing" processes, readable mobile phone-saved run events and details of Trace. Trace lists the model requests, tool calls, time-consuming, input and caches, and first-hand changes by step; points "see requests and responses" read out the desensitive text by page. The contents of the record update the current page and toggle the draft of the input. Detailed recording needs to be opened in the developers ' options for debugging or performance testing. The page indicates the current availability when the record is not recorded, the record is cleaned or only part of the record.
 
-想在别的窗口工作时收到提醒，点左下角的手机连接状态，开启「电脑提醒」，并在浏览器中允许通知。任务台只在发现需要回答、需要手机接管、完成或失败时提醒。点击通知会回到对应对话的那一轮。首次开启时已显示的任务状态和普通步骤更新都保持安静。
+If you want to work in another window, click a cell phone connection at the bottom left corner, open a "computer alarm" and allow notification in the browser. The desk only warns if you find that you need an answer, need a mobile phone to take over, finish or fail. Click notice returns to the session of the corresponding dialogue. The task status and normal step update shown on the first start is quiet.
 
-默认关闭提醒。开启后，同一浏览器里只需留一个任务台标签页，切到后台也能收到通知，开多个标签页也只提醒一次。电脑系统需要允许浏览器显示通知。电脑休眠、浏览器挂起页面或手机断线时，要等恢复连接后才能读到最新状态。关闭所有任务台标签页或退出浏览器后，提醒会暂停，重新打开时不会补发关闭期间的通知。
+Default closes the alarm. After opening, only one task table tab is left in the same browser, so that notification can be received by cutting to the back and several pages are only sent once. The computer system needs to allow browser notifications to be displayed. When the computer is dormant, the browser is hanging up a page or the mobile phone is disconnected, it is necessary to read the latest status after the connection is restored. When all task table tabs are closed or the browser is withdrawn, the alarm is suspended and the notification during the closure is not added when it is reopened.
 
-支持任务恢复的手机会记住每次提交的编号。如果断线时没有收到回执，重新连接后任务台会按编号核对近期任务。原任务没出现在近期列表时，可以点「查找原任务」。找不到时可点「用同一编号重试」。刷新同一标签页后仍可核对，任务台会保留待核对的原始要求，直到找回、重试成功或手动放弃核对。
+The handheld to support the job recovery remembers the number submitted each time. If no reply is received at the time of the breakup, the current task desk will be checked by number if reconnecting. When the original task does not appear in the recent list, you can click "Find the original task". When the original task is not found, you can click " Try again with the same number". After the same tab is refreshed, the original request for checking will be maintained until it is recovered, retried successfully or manually abandoned.
 
-- 多台 ADB 设备时，在页面里选一台，或启动时用 `mika ui --device SERIAL` 指定；Wi-Fi / 私有 VPN 连接沿用 `--url` 和 `--token-file`。
-- 只装了 Skill 时用 `python3 <技能目录>/mika/scripts/mika_cli.py ui`（Windows 用 `py -3`）。
-- 新任务或追问都可以点「附加文件」附上文件，也可以把剪贴板里的图片直接粘贴到输入框。最多 9 个文件、合计不超过 200 MiB；发送前可以移除，也可以只发文件不写文字。手机会把它们导入这段对话的工作区，重名文件自动编号。
-- 任务在手机上导出了结果文件时，那一轮会显示带文件名和大小的下载按钮，点它保存一份。结果文件不见了或被改过会报错。附件和下载需要手机和任务台都是支持它的版本。
-- 浏览器没自动打开时加 `--no-open`，把终端打出的链接复制到本机浏览器。
-- 任务台只监听本机 `127.0.0.1` 的随机端口，每次启动生成新的链接；链接里的密钥就是使用权，不要发给别人。终端按 Ctrl+C 关掉任务台，已经交给手机的任务照常运行。
+- When using multiple ADB devices, select one on the page, or specify it with `ultronpro ui --device SERIAL` when starting; Wi-Fi/private VPN connections still use `--url` and `--token-file`.
+- Just pretended. Skill Time `python3 <Directory of skills>/ultronpro/scripts/ultronpro_cli.py ui`（Windows Use `py -3`）。
+- New tasks or queries can be accompanied by "add to the file " , or by posting pictures from the clipboard directly to the input box. Up to 9 files, which do not exceed 200 MiB; they can be removed before sending them, or they can be sent without text. Hand-held opportunities can be given to import the dialogue area and rename files automatically numbered.
+- When the task exports the result file on the mobile phone, a download button with the file name and size will be displayed in that round. Click it to save a copy. As a result, the file is missing or has been modified, and an error will be reported. Attachments and downloads require that both the mobile phone and the task platform support it.
+- If the browser does not open automatically, add `--no-open` to copy the link typed from the terminal to the local browser.
+- The task desk only listens to random ports of the current `127.0.0.1`, which generate new links each time they are activated; the key in the link is access and is not sent to anyone else. The terminal closes the task desk by Ctrl+C and has been given a mobile phone to run.
 
-## 导出运行记录
+## Export running records
 
-任务卡住、结果不对，或要交给电脑上的另一个工具排障时，用同一套连接把手机上这一轮的脱敏记录拉下来。它和手机里「查看过程」是同一份事件，再过一遍脱敏；默认不带截图文件。
+When the task is stuck, the result is wrong, or another tool is left with a computer to de-sensitize the round of the phone with the same set of connections. It is the same event as the "see process" on the phone, and it is de-sensitized again; the default is not to have a screenshot file.
 
 ```bash
-mika task export TASK_OR_RUN_ID --json
+ultronpro task export TASK_OR_RUN_ID --json
 ```
 
-返回的 JSON 里 `exportFormat` 为 1，并写明 `task_id`、`conversation_id`、run_id（和 `task status` 里的 `conversation` 是同一个对话编号）。`partial` 为 true 表示这一轮还在进行，内容是到目前为止的事件。编号不存在时命令会失败并给出明确错误。只要事件、一行一个：`mika task export ID --events`。
+JSON returns the `exportFormat` as 1, and indicates that `task_id`, `conversation_id`, run_id (and `task status` are the same dialog number). `partial` indicates that this round is still going on for true, and that the numbering is an event to date. The command fails and gives a clear error when it does not exist. Just one event, one row: `ultronpro task export ID --events`.
 
-任务台里的「查看过程」仍是本页观察到的进度，不是这份完整事件流。在任务台上下载同一份 JSON、附带 OTLP Trace 或截图，留作后续。
+The "view process" in the task force is still the progress observed on this page, not the full flow of events. Download the same JSON on the task force, with OTLP Trace or a screenshot, and leave it for follow-up.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# CI 和本地共用的检查命令：CI 的每个 job 调一段，本地不带参数跑全部。
-#   tools/check.sh            # 全部
-#   tools/check.sh core cli   # 只跑这几段：core | cli | app | relay
-# 需要：core、app 要 JDK 17；app 另要 Android SDK 和 Go（APK 里带 companions/tailscale 编出的程序）；cli 要 Python 3.10+；relay 要 Go。
+# CI and a locally shared check command: each CI transfers a section, local running all without parameters.
+#   tools/check.sh # All
+#   tools/check.sh 1KT cli # Just run these: core | cli | app | relay
+# Needs: core, app for JDK 17; app for Android 6KT and Go (APK with companions/tailscale compiled program); cli for Python 3.10+; relay for Go.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
@@ -12,8 +12,8 @@ core() {
 }
 
 cli() {
-  # cliTest 先跑 cliContractTest（经真实子进程调 Python CLI），再跑 companions/mika/tests 下的 unittest。
-  ./gradlew :core:cliTest -PmikaPython="$PY" --stacktrace
+  # cliTest Run first. cliContractTest(True through the real subprocess) Python CLIRun again companions/ultronpro/tests Down unittest。
+  ./gradlew :core:cliTest -PultronproPython="$PY" --stacktrace
   "$PY" -m unittest discover -s tools/i18n -v
   "$PY" tools/i18n/translations.py check
   "$PY" -m unittest discover -s tools -p 'test_pull_logs.py' -v
@@ -27,15 +27,15 @@ cli() {
 
 app() {
   (cd companions/tailscale && go vet ./... && go test ./...)
-  # assembleDebug 验证单测碰不到的打包路径；设备测试只编译、不运行。
+  # The assembleDebug verification sheet detects a package path that is not accessible; the equipment test is compiled and not run.
   ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
-  # 存量问题冻结在 app/lint-baseline.xml，只拦新增的错误级问题。
+  # The stock problem is frozen at app/lint-baseline.xml and only new error-level problems are blocked.
   ./gradlew :app:lintDebug --stacktrace
 }
 
 relay() {
   (cd companions/relay && go test ./...)
-  # relayTest 先 go build 出真实网关，再在回环上跑 Kotlin→网关→隧道全链路。
+  # relayTest first exits the real gateway from go build and then runs the Kotlin gateway on the loops.
   ./gradlew :core:relayTest --stacktrace
 }
 
@@ -44,6 +44,6 @@ steps=("$@")
 for s in "${steps[@]}"; do
   case "$s" in
     core|cli|app|relay) echo "== $s"; "$s" ;;
-    *) echo "未知的检查段：$s（可选 core、cli、app、relay）" >&2; exit 2 ;;
+    *) echo "Unknown check session: $s (optional core, cli, app, relay)" >&2; exit 2 ;;
   esac
 done

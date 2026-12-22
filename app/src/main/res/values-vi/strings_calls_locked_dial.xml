@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="calls_task_dial_now">Quay số ngay</string>
-    <string name="calls_task_dial_locked">Quay số sau khi khóa</string>
-    <string name="calls_task_dial_locked_note">Khóa điện thoại này trong vòng 45 giây. ULTRON-PRO sẽ thử một lần với số, SIM và tác vụ này. Bạn có thể hủy từ thông báo. Tắt màn hình mà không thực sự khóa điện thoại sẽ không quay số.</string>
-    <string name="calls_task_dial_locked_confirm">Xác nhận và chờ khóa</string>
+    <string name="calls_task_dial_now">Now, allocating</string>
+    <string name="calls_task_dial_locked">Set up behind the screen</string>
+    <string name="calls_task_dial_locked_note">Please lock the screen in 45 seconds. ULTRON-PRO will try to allocate this number, SIM and the task once, and can be cancelled from the notice. Only when the screen is out and the phone is still available, it will not be set up.</string>
+    <string name="calls_task_dial_locked_confirm">Confirm and wait for lock screens</string>
 </resources>

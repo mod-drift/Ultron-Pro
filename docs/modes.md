@@ -1,17 +1,34 @@
-# 自主与询问
+# Autonomy and Inquiry
 
-简体中文 | [English](modes.en.md)
+CREDIT Chinese
 
-ULTRON-PRO 替你办事时，哪些步骤要先问你，由一个开关决定：设置 › 手机操作 的「做事时」一组里的「自主模式」，**默认打开**。
+When ULTRON-PRO works for you, the steps are to ask you first, to be determined by a switch: "Autonomous mode" in the "Doing Business" group setting the cell phone operation, and ** is defaulted to close (first ask) **. Setup is also done on a question-and-answer basis when missing or damaged.
 
-| 模式 | 行为 |
+| Mode | Behaviour |
 |---|---|
-| **自主**（默认） | 不先问你，直接做完：付款前的确认、打电话、卸载或清空 App 也一样。成批做事时两次对外动作之间的间隔照样保留。 |
-| **询问**（关掉自主模式） | 先问你的有三种：一是花钱的那一步，真要付钱的下单、付款，或者页面上显示着要付的金额时的确认，卡片上写明在哪、买什么、多少钱；免费的预约、报名，取消订单、申请退款、从购物车删东西都不算花钱，直接做。二是打电话。三是卸载 App、清除 App 数据这类收不回的重置、清空。卡片上写明要做什么，可以同意这一次或不同意；打电话、重置清空还能选「本次任务内都允许」，这次任务里同一种动作、同一个对象（比如给同一个号码打电话）不再问，换了对象照旧问，任务结束就失效；花钱的那一步每次都问。你同意之后，ULTRON-PRO 中间滑一下、点一下别处，这次同意都还在，用在你同意的那一步上。付款本身由你亲手完成。发短信，删一条短信／通话记录／联系人／日程，接听和挂断电话，把视频存进媒体库，以及在 App 里点着发消息、发帖、提交表单、删除、改设置，都不问，直接做完；把图片、音频存进相册前问不问，看对应设置里的开关。 |
+| ** autonomous ** (default closure) | The normal interface operation (point button, slide, input normal text, page opening) is not gradually confirmed. The risk actions of paying, calling, sending, deleting, unloading or emptying App, change of permission and tool statement must still be confirmed by you. The interval between two external actions is kept in batches. |
+| ** Ask ** (default) | Every step of the low-risk action is carried out as usual; the action that must be confirmed is shown first. |
 
-- 换开关管之后的所有任务；正在做的任务从询问换成自主，下一步起这些也不再问。
-- 两种模式下，付款密码、登录、验证码这类要你亲手处理的事都会请你接管；信息不够、或者只有你能选（比如两个同名联系人选哪个）时，也会问你。
-- 不管开关开没开，下面两种任务一律按询问办：电脑经 CLI / MCP 交来的任务（付款这一步在这类任务里永远不做），以及对话里带着通知提醒内容（别人写的字）的任务。
-- 询问模式下：从聊天渠道私聊里交给 ULTRON-PRO 的任务、定时任务，和在手机上交代的任务能做的事一样（发短信、删日程、存相册、挂电话、读通知、读文件、把结果推到你的渠道）。要打电话或重置清空时，在你的渠道里问你，回「1」就做，回别的或一直不回就不做；定时任务没有绑定渠道可问时，这一步不做，照实告诉你哪一步没做成，别的照常做完。花钱的那一步只在手机上问，不在手机上发起的任务不付钱。群聊里、陌生人交给的任务照旧不做这些。
+## Actions that must be confirmed
 
-你同意的动作，以及自主模式下 ULTRON-PRO 替你做的动作，都由你负责。重要的事请关掉自主模式，并检查结果，见[免责声明](disclaimer.md)。
+Whether you switch or switch on autonomous modes, the following actions must be expressly agreed to by you this time:
+
+- Payment, order placement, transfer, and confirmation when the amount due is displayed on the page;
+- Make, answer and hang up calls;
+- External sending and submission: send messages, text messages, post, submit forms, contact others;
+- Destructive actions: delete, clear, undo, slide delete;
+- Uninstall App, clear App data, and root modification commands;
+- Modify or grant permissions, change system settings;
+- Risk actions declared by the tool itself, as well as actions where it is unclear what the point is.
+
+Confirm what the card says. You can agree to this or disagree with it; the tool statement says that you can ask, and not spend, "all the actions are allowed in this mission," and the same action, the same object is not asked, the same object is asked, the same person is asked, and the mission ends; the confirmation of the money is always asked. You still take over the payment codes, login, and the authentication codes.
+
+## Rules for each source
+
+- Change all tasks after switching on and off; the task you are doing will be changed from the next step, but the actions that must be confirmed still need to be asked.
+- Group chats, tasks handed over by computers via CLI/MCP, and subtasks that require confirmation will not be performed (return `approval_unavailable`).
+- When the master's mission in time, the channel, is in private conversation, ask in your channel what action must be confirmed; do not do without the channels to ask, and tell the truth about which step has not been done and what else has been done.
+- When the phone is unattended, you will not be asked, and actions that require confirmation will not be performed.
+- Regardless of whether the switch is on or off, tasks handed over by the computer via CLI/MCP, tasks with notification content written by others in conversations, and runs in reviews that require automatic answer confirmation will all be processed as queries.
+
+You are responsible for the actions you agree to, and for the low-risk actions that ULTRON-PRO is performing for you in autonomous mode. Please check the results of the important work. See the [Derogation](disclaimer.md).

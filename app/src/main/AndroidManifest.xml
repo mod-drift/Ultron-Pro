@@ -3,8 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 手机数据能力(phonedata)读写短信、通话记录、联系人等,权限由内置助手(shell)授,
-         授不上时这些工具如实报缺权限,原来经界面的做法照样能用。 -->
+    <!-- The mobile data capability (phonedata) reads and writes text messages, calls, contacts, etc., is granted by the built-in assistant (shell), who is a member of the network and who is a member of the network
+         When not, these tools are presented as such and the original interface is used. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -26,7 +26,7 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- 部分系统另加的「读取应用列表」运行时权限(原版安卓没有,声明了也无影响);声明了才授得上,见 phonedata 的 Access.Apps -->
+    <!-- The "reading application list" is added to the system; it is only granted if the original Andre has not been declared without effect; see Access.Apps for phonedata -->
     <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
@@ -40,26 +40,26 @@
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
-    <!-- 按住说话时录音，转成文字；用户浏览器里的网页要麦克风时也用它。 -->
+    <!-- Recording when you hold down your speech and text; the user browser uses it when the page needs a microphone. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- 用户浏览器里的网页要摄像头（Mika 自己拍照走系统相机，不用这个权限）；网页请求时先弹框问用户。 -->
+    <!-- The web page in the user browser needs a camera (ULTRON-PRO takes a picture of the system camera itself, without this permission); the page request is enabled by a box to ask the user. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- 用户浏览器里的网页要定位；网页请求时先弹框问用户。 -->
+    <!-- The web page in the user browser needs to be located; the page request is enabled by a boxing request. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- 用户在关于页下载新版后，交给系统安装器确认覆盖安装。 -->
+    <!-- Users will send the system installer to confirm the overlay installation after downloading the new version on the page. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 沙箱联网时读当前网络的 DNS 服务器 -->
+    <!-- A DNS server to read the current network while the sandbox is connected -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- 语音通话:通话期间后台持麦走麦克风型前台服务；安卓 12 以下免提切换要改音频路由(普通权限,安装即授)。 -->
+    <!-- Voice calls: mic front desk service in the backstage during the call; and the off-trip switch for Anjo 12 to reroute audio (general privileges, installation upon instruction). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
-    <!-- 通话功能:拨号、读通话状态,以及安卓 13+ 的「通话助手」框架(伴侣角色经 shell 授予)。 -->
+    <!-- Phone function: dial-up, read-up status, and the "Calling Assistant" framework for Anjo TK-0KT+ (partner role granted by shell). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -69,16 +69,16 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- 批量日程经安卓日历提供方一次写入；用户未授权时退回系统日历的新建页。 -->
+    <!-- The volume calendar is written by the Anjo calendar provider once; the user returns the new page of the system calendar if the user is not authorized. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
-    <!-- phone_set_alarm / phone_set_timer:经安卓标准接口请时钟 App 设闹钟、计时器(普通权限,安装即有) -->
+    <!-- phone_set_alarm / phone_set_timer: requests clocks through the Anjo Standard interface for App to set alarm clocks, timers (general, installed) -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-    <!-- 「重启后自动恢复」:开机时重新打开无线调试。这个授权普通安装拿不到,只在用户打开那个开关后
-         经已配对的连接授予;不在这里声明的话连授予都做不了 -->
+    <!-- "Auto-recovered": Reopen wireless debugging when it is turned on. This authorization is not available for normal installation, only after the user has turned on the switch
+         Granted by paired connections; not even award if not declared here -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 对话页附件面板里的「最近的照片」:安卓 13 起读照片,14 起可以只给部分照片,12 及以前读外部存储。
-         不给也能用系统照片选择器、文件选择器;拍照走系统相机,不要相机权限 -->
+    <!-- The dialogue page attachment panel "Recent Photo": Anjo 13 Startup Photos, 14 can be used only for partial photos, 12 and previously for external storage.
+         You can also use the system photo selectionser, file selectionser without giving; take the camera away from the system, not the camera privileges -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
@@ -88,23 +88,23 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- 对话页附件可以拍照(走系统相机),声明用到相机、但不是必需:没有相机的设备照常安装。
-         有的系统按 APK 特征给应用分类,不声明时 Mika 可能被当成游戏、限制刷新率;这条声明要留着 -->
+    <!-- The dialogue page attachments can be photographed (the walk-in camera) and declare that the camera is used, but not necessary: equipment without the camera is installed as usual.
+         Some systems classify applications by APK features, and when not declared, ULTRON-PRO may be used as a game, limiting the refresh rate; this statement should be kept -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
 
-    <!-- 语音输入要麦克风,但不是必需:没有麦克风的设备照常安装,只是用不了语音 -->
+    <!-- Voice input requires microphones, but not necessarily: equipment without microphones is installed, but no voice is used -->
     <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
 
-    <!-- 通话功能要电话硬件,但不是必需:没有通话模块的设备照常安装,只是用不了通话。 -->
+    <!-- Telephone hardware is required for the call function, but not necessary: equipment without a call module is installed as usual, but cannot be used for the call. -->
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- 网页定位用到位置权限,但不是必需:没有定位硬件的设备照常安装,只是网页拿不到位置 -->
+    <!-- Web location access, but not necessary: equipment without location hardware is installed as usual, but the web page is not available -->
     <uses-feature
         android:name="android.hardware.location"
         android:required="false" />
@@ -112,10 +112,10 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
-    <!-- list_apps 列出可启动的 App;解析系统权限框所在的包,用于判断「被切走」 -->
+    <!-- list_apps lists bootable App; package where the solver system permissions box is located to judge "to be removed" -->
     <queries>
         <intent><action android:name="android.telecom.InCallService" /></intent>
-        <!-- 列出手机上登记的语音合成引擎,供系统朗读选择引擎(SystemTtsDiscovery) -->
+        <!-- List the voice synthesis engines registered on the phone for system reading selection engine (SystemTtsDiscovery) -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -126,7 +126,7 @@
         <intent>
             <action android:name="android.content.pm.action.REQUEST_PERMISSIONS" />
         </intent>
-        <!-- 系统动作:先查有没有时钟、日历 App 接,没有就退回去操作界面 -->
+        <!-- System action: Check for clocks, calendars, Apps, back to the interface without them -->
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />
         </intent>
@@ -140,11 +140,11 @@
             <action android:name="android.intent.action.INSERT" />
             <data android:mimeType="vnd.android.cursor.dir/event" />
         </intent>
-        <!-- 语音输入:安卓 11 起不声明这条,查手机自带识别服务永远查不到 -->
+        <!-- Voice input: Andre 11 never announces this -->
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
-        <!-- 引导页先看系统里打不打得开开发者选项页:打不开(有的运行环境不带安卓的系统设置)就一开始说明手机操作用不了 -->
+        <!-- The guide page starts with the developers' options page: it doesn't open (some run without the Anjo system settings) and starts with the phone operation -->
         <intent>
             <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
         </intent>
@@ -154,7 +154,7 @@
         <intent>
             <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
         </intent>
-        <!-- 账号认证器所在的包:没有桌面图标的系统账号登录服务也要看得见,它的登录页冒到主屏上时留给用户处理 -->
+        <!-- Package where account authentication is provided: system account login service without desktop icons is visible and is left to users when the login page is on the main screen -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />
         </intent>
@@ -162,7 +162,7 @@
     </queries>
 
     <application
-        android:name=".MikaApp"
+        android:name=".UltronProApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -172,25 +172,25 @@
         android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- 界面只有一个:从桌面、通知、别的 App 或命令打开都回到这一个(新的打开交给 onNewIntent),不在上面叠出第二个 -->
+        <!-- Only one interface: return to this one from desktop, notification, other App or command opening (new open to onNewIntent), without supersing a second one on it -->
         <activity
             android:name=".ui.MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:enableOnBackInvokedCallback="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Mika"
+            android:theme="@style/Theme.UltronPro"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 覆盖磁贴长按的系统默认应用详情页，直接回到 Mika。 -->
+            <!-- Overwhelms the system long presses by default to apply the details page directly back to ULTRON-PRO. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- 系统分享的文字、链接或文件（单个或多个）先进对话草稿。 -->
+            <!-- Draft advanced dialogue on text, links or documents (individually or more) that are systematically shared. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -211,7 +211,7 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <!-- 安卓 14 的 Health Connect 要有这个入口才肯给健康权限:系统在权限说明处打开它,落到主界面 -->
+        <!-- This is the only way to give health access to the Anjo 14. The system opens it at the permissions point and drops it to the main interface -->
         <activity-alias
             android:name=".HealthPermissionsRationale"
             android:exported="true"
@@ -222,7 +222,7 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
-        <!-- 通知里接管按钮的落点:从通知启动 Activity 才会收起通知栏,让用户直接看到挪到主屏的 App -->
+        <!-- Droppoint of the takeover button in the notification: the notification bar will be closed only from the start of the notification to allow users to see the App that has been moved to the main screen -->
         <activity
             android:name=".takeover.TakeoverActivity"
             android:excludeFromRecents="true"
@@ -231,34 +231,34 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <!-- App 里的文件查看页(网页、Markdown、PDF、图片、文本);页内查找时输入法调窗口高度 -->
+        <!-- File view page in App (page, Markdown, PDF, picture, text); enter the height of the moded window when searching within the page -->
         <activity
             android:name=".ui.viewer.FileViewerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Mika" />
+            android:theme="@style/Theme.UltronPro" />
 
-        <!-- 小应用:只从 App 内进(侧栏、卡片、桌面快捷方式都经 App 自己的 intent),不导出。每个小应用在最近任务里各占一格:
-             intent 按小应用 id 区分(setIdentifier),documentLaunchMode 让同一个小应用回到已有的那一格;转屏、深浅色不重建 -->
+        <!-- Small applications: Only enter from the App (sidebar, card, desktop shortcut) and not export through App own intent. Each application has a single cell in the most recent task:
+             intent Distinct between id (setIdentifier), documentLaunchMode to return the same small application to the one already in place; reset screen, dark light colour not recreated -->
         <activity
             android:name=".miniapp.MiniAppActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:documentLaunchMode="intoExisting"
             android:exported="false"
             android:taskAffinity="${applicationId}.miniapp"
-            android:theme="@style/Theme.Mika"
+            android:theme="@style/Theme.UltronPro"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 添加小应用(设计稿 §12.2):别的 App「打开方式」「分享」来的 .mikaapp,也接应用内的导入、目录下载、对话附件。
-             只收 content:// 地址(代码里再拒掉 file:// 和 Mika 自己的内容提供方);先给人看、点了添加才装 -->
+        <!-- Adds small applications (design §12.2): other App "open" "shared". ultronproapp also follows the import, directory download, dialogue attachments in the application.
+             Only content:// addresses (and then file:// and ULTRON-PRO own content providers are rejected in code); first read and add to the list -->
         <activity
             android:name=".miniapp.MiniAppImportActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:exported="true"
             android:label="@string/miniapp_import_title"
             android:taskAffinity="${applicationId}.miniapp"
-            android:theme="@style/Theme.Mika">
+            android:theme="@style/Theme.UltronPro">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -266,9 +266,9 @@
                 <data android:host="*" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />
-                <data android:pathPattern=".*\\.mikaapp" />
-                <data android:pathPattern=".*\\..*\\.mikaapp" />
-                <data android:pathPattern=".*\\..*\\..*\\.mikaapp" />
+                <data android:pathPattern=".*\\.ultronproapp" />
+                <data android:pathPattern=".*\\..*\\.ultronproapp" />
+                <data android:pathPattern=".*\\..*\\..*\\.ultronproapp" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -278,15 +278,15 @@
             </intent-filter>
         </activity>
 
-        <!-- 用户自己打开的终端:只从 App 内进,不导出;转屏不重建,输入法调窗口高度 -->
+        <!-- User-opened terminals: only from App, not exported; turnscreen not re-established, input height of window -->
         <activity
             android:name=".ui.terminal.TerminalActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Mika" />
+            android:theme="@style/Theme.UltronPro" />
 
-        <!-- 网页接管:把后台的网页标签(同一个 WebView)拿到主屏给用户处理 -->
+        <!-- Webtakeover: take the web tags from backstage (the same WebView) to the main screen for users -->
         <activity
             android:name=".web.WebTakeoverActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
@@ -296,8 +296,8 @@
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 兼容性自检在 Mika 虚拟屏上操作的测试页。对外开放只为让内置助手(shell)按组件名把它开到 Mika 的屏上:
-             调用方必须持有 INTERACT_ACROSS_USERS_FULL,shell 有,普通 App 没有;没有 intent-filter。单独一个任务,不进最近任务 -->
+        <!-- Self-check for compatibility on test pages operated on the ULTRON-PRO virtual screen. Open to the public only to allow the built-in assistant (shell) to open it to the ULTRON-PRO screen by component name:
+             The caller must hold INTERACT_ACROSS_USERS_FULL, shell Yes, regular App No; no intent-filter. A single task, not latest -->
         <activity
             android:name=".selfcheck.SelfCheckTargetActivity"
             android:excludeFromRecents="true"
@@ -307,7 +307,7 @@
             android:taskAffinity=""
             android:windowSoftInputMode="stateHidden" />
 
-        <!-- 内置助手只在专用虚拟屏上打开的空白窗口,不接受普通应用启动。 -->
+        <!-- The built-in assistant opens only blank windows on a dedicated virtual screen and does not accept normal application startup. -->
         <activity
             android:name=".cap.phone.shell.ScreenOffFocusActivity"
             android:excludeFromRecents="true"
@@ -329,7 +329,7 @@
         </service>
 
         <service
-            android:name=".a11y.MikaAccessibilityService"
+            android:name=".a11y.UltronProAccessibilityService"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -341,11 +341,11 @@
                 android:resource="@xml/accessibility_service" />
         </service>
 
-        <!-- 默认数字助理(app/assist/ 只放这几个入口,实现在 app/assistant/):系统只认 BIND_VOICE_INTERACTION 绑定;
-             RecognitionService 是成为可选助理的硬性要求,只是占位。全名不能改,系统设置里存着它们。
-             MikaAssistActivity 接按 Activity 启动助手的入口(ASSIST / VOICE_COMMAND),有的系统不把语音交互服务交给第三方,只走这条。 -->
+        <!-- Default Digital Assistant (app/assist/) only for these entry points, achieving app/assistant/: System only recognizes BIND_VOICE_INTERACTION binding;
+             RecognitionService is a mandatory requirement for optional assistants, but only a position. The full name cannot be changed, and they are stored in the system settings.
+             UltronProAssistActivity presses the access point for the Activity starter (ASSIST3KT VOICE_COMMAND), and some systems do not give voice interactive services to third parties, but only this one. -->
         <activity
-            android:name=".assist.MikaAssistActivity"
+            android:name=".assist.UltronProAssistActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/app_name"
@@ -362,7 +362,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".assist.MikaVoiceInteractionService"
+            android:name=".assist.UltronProVoiceInteractionService"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
@@ -374,11 +374,11 @@
                 android:resource="@xml/voice_interaction" />
         </service>
         <service
-            android:name=".assist.MikaVoiceSessionService"
+            android:name=".assist.UltronProVoiceSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
         <service
-            android:name=".assist.MikaRecognitionService"
+            android:name=".assist.UltronProRecognitionService"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>
@@ -389,10 +389,10 @@
                 android:resource="@xml/recognition_service" />
         </service>
 
-        <!-- 主动能力:默认停用,第一次打开功能时由 ProactiveRuntime 启用,系统「通知使用权」列表里才出现;
-             之后关掉功能只解绑、不再停用(组件一停用系统就收回使用权)。
-             exported=false 与 NotificationListenerService 文档里的清单示例一致(系统按 BIND_NOTIFICATION_LISTENER_SERVICE 绑定);
-             只滤掉常驻通知,不滤静默通知(用户常把微信设成静默)。 -->
+        <!-- Active capacity: Default disablement, first enabled by ProactiveRuntime, only when the system "notify right of use" appears in the list;
+             The functionality is then removed and not disabled (the right of use is recovered as soon as the component system is disabled).
+             exported=false corresponds to the list examples in the NotificationListenerService document (system binding by BIND_NOTIFICATION_LISTENER_SERVICE);
+             Only permanent notifications are filtered, and no silent notifications are filtered (users often set up micro-letters to be silent). -->
         <service
             android:name=".proactive.NoticeListenerService"
             android:enabled="false"
@@ -416,9 +416,9 @@
                 android:value="Runs a user-requested phone task on the app's own virtual display and shows its progress; afterwards keeps the one web page the user asked to keep open running, for at most two hours" />
         </service>
 
-        <!-- 通话:Telecom 绑定伴侣 InCallService,系统电话仍用自己的通话界面;前台服务在锁屏时撑住进程。 -->
+        <!-- Telephone: Telecom binds partner InCallService, system phone still uses its own interface; front desk service holds the process while the screen is locked. -->
         <service
-            android:name=".calls.MikaInCallService"
+            android:name=".calls.UltronProInCallService"
             android:exported="true"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <intent-filter>
@@ -442,16 +442,16 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".calls.CallNotificationAction" android:exported="false" />
-        <!-- AI 电话里请示主人:通知里直接回复的落点,不导出(PendingIntent 指明本组件) -->
+        <!-- Query owner of AI telephone: no point of direct response in the notification, not exported (PendingIntent indicates this component) -->
         <receiver android:name=".calls.OwnerReplyReceiver" android:exported="false" />
 
-        <!-- 应用内语音通话:通话期间撑住进程与后台麦克风;通知带挂断动作,锁屏时不打开通话页。 -->
+        <!-- Apply in-house voice calls: hold process and back-office microphone during call; notice belts are hung off and page locks are not opened. -->
         <service
             android:name=".voicecall.VoiceCallService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- 用户绑定并打开微信渠道后保持长轮询；没有本地服务器，任务仍交给 TaskService。 -->
+        <!-- Users bind and open the micro-links and keep the query on a long line; no local server is available and the task is still assigned to TaskService. -->
         <service
             android:name=".wechat.WechatService"
             android:exported="false"
@@ -488,9 +488,9 @@
         </service>
 
         <!--
-            电脑连接(MCP):用户在设置里打开、或电脑经 USB 调试打开后才运行,让监听端口在后台也开着;关掉就停。
-            对外开放只为让 adb shell 能起它(am start-foreground-service):调用方必须持有 INTERACT_ACROSS_USERS_FULL,
-            shell 有,普通 App 拿不到,adb 也授不了
+            Computer connection (MCP): Users open in settings or the computer is debugged to open, so the listening port is also open in the back; turn off and stop.
+            The only way to get adb shell to get it up (am start-foreground-service): Callors must hold INTERACT_ACROSS_USERS_FULL, and the caller must be a INTERACT_ACROSS_USERS_FULL
+            - shell. - Yes, regular App. - No, no, adb
         -->
         <service
             android:name=".mcp.McpService"
@@ -503,7 +503,7 @@
                 android:value="Keeps user-enabled computer access available through a private-network or USB endpoint, or an outbound connection to the user's remote gateway, so authorized clients can hand tasks to the app" />
         </service>
 
-        <!-- 用 ChatGPT 登录期间:用户在浏览器里登录时撑住进程,本机回调才有人接;登录一结束就停 -->
+        <!-- Login in with ChatGPT: The process is held up while the user logs in the browser and the call is answered; login stops as soon as it is closed -->
         <service
             android:name=".settings.ChatGptSignInService"
             android:exported="false"
@@ -513,15 +513,15 @@
                 android:value="Keeps sign-in alive while the user finishes account login in the external browser, for a loopback callback or device-code polling" />
         </service>
 
-        <!-- 后台准备运行环境(解出随 APK 自带的根文件系统),只在准备期间运行 -->
+        <!-- Backstage readiness to run environment (deportation of the TB0KT home-coated root file system) only during preparation -->
         <service
             android:name=".sandbox.SandboxService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- 网页上传:把暂存的上传文件以只读 content:// 地址交给内置浏览器的文件选择框,不对外导出。
-             FileProvider 要求 grantUriPermissions=true,否则进程启动时就抛异常;
-             这里从不把地址授权给别的 App,读取方只有本进程里的 WebView。 -->
+        <!-- Web upload: Hand over the pending upload file to the file selection box of the inner browser with a read-only content:// address and not exported.
+             FileProvider requires grantUriPermissions=true, otherwise the process is initiated without exception;
+             This is never an authorization to another App, only read from this process. -->
         <provider
             android:name=".web.WebFilesProvider"
             android:authorities="${applicationId}.webfiles"
@@ -532,7 +532,7 @@
                 android:resource="@xml/web_files" />
         </provider>
 
-        <!-- 聊天视频卡片:点开时把工作区视频复制到缓存 videoplay/,只把这份副本临时授权给系统播放器 -->
+        <!-- Chat video card: Copy the workspace video to cache videoplay/ on click to temporarily authorize the system player only -->
         <provider
             android:name=".media.VideoPlaybackFilesProvider"
             android:authorities="${applicationId}.videoplay"
@@ -543,7 +543,7 @@
                 android:resource="@xml/video_playback_files" />
         </provider>
 
-        <!-- 对话页附件:相机把照片写进缓存里的 camera/,点开已发附件时复制出的一份在 viewing/;不对外导出,用到时临时授权 -->
+        <!-- Dialog Page Attachment: Cameras write photos into cache camera/, copying them when they are released; no external export, use temporary authorization on time -->
         <provider
             android:name=".chat.AttachFilesProvider"
             android:authorities="${applicationId}.attachfiles"
@@ -554,7 +554,7 @@
                 android:resource="@xml/attach_files" />
         </provider>
 
-        <!-- 任务报告分享:cache/report-share/ 里的临时正文,以只读地址交给系统分享面板,不对外导出 -->
+        <!-- Job Report Sharing: Temporary Text in cache/report-share/, handing over to System Sharing Panel with read-only address, not exported -->
         <provider
             android:name=".ui.ReportFilesProvider"
             android:authorities="${applicationId}.reportfiles"
@@ -565,7 +565,7 @@
                 android:resource="@xml/report_files" />
         </provider>
 
-        <!-- 小应用页面分享、打开文件:cache/miniapp-share/ 里的复制件,以只读地址交出去,不对外导出 -->
+        <!-- Small application page sharing, open file: copies of cache/miniapp-share/ to be delivered with read-only address, not exported -->
         <provider
             android:name=".miniapp.MiniAppFilesProvider"
             android:authorities="${applicationId}.miniappfiles"
@@ -576,7 +576,7 @@
                 android:resource="@xml/miniapp_files" />
         </provider>
 
-        <!-- 走网络代理时 Mika 自己下的更新安装包:只读交给系统安装器,不对外导出,安装时临时授权 -->
+        <!-- ULTRON-PRO's own updated installation package when walking the network agent: read-only to system installer, not exported, temporary authorization at installation -->
         <provider
             android:name=".about.UpdateFilesProvider"
             android:authorities="${applicationId}.updatefiles"
@@ -587,13 +587,13 @@
                 android:resource="@xml/update_files" />
         </provider>
 
-        <!-- 配对通知输入框填的配对码 -->
+        <!-- Matching of the input box for the notification -->
         <receiver
             android:name=".setup.PairingCodeReceiver"
             android:exported="false" />
 
-        <!-- 内置助手(shell 身份)交接 Binder 的入口:shell 有这个权限,普通 App 没有;
-             进入后还要核对调用方 uid、一次性口令和 APK,见 HelperHub.offer -->
+        <!-- The entry point for the internal assistant (shell identity) to Binder: shell has this access, and regular App does not;
+             After entering, check the caller, uid, one-time password and APK. See HelperHub.offer -->
         <provider
             android:name=".shell.HelperHandoffProvider"
             android:authorities="${applicationId}.helper"
@@ -609,7 +609,7 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <!-- 开机广播只由系统发出(受保护的广播),按要求导出;App 更新后(MY_PACKAGE_REPLACED)走和开机一样的恢复 -->
+        <!-- Launching only (protected) broadcast, exported as required; App updated and rebooted as it was on -->
         <receiver
             android:name=".setup.BootRestoreReceiver"
             android:exported="true">

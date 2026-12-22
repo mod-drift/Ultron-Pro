@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]  # tools/release -> 仓库根
+REPO_ROOT = HERE.parents[1]  # tools/release -> repository root
 GRADLE_FILE = REPO_ROOT / "app" / "build.gradle.kts"
 APK_DIR = REPO_ROOT / "app" / "build" / "outputs" / "apk" / "release"
 GITHUB_REPO = "mod-drift/Ultron-Pro"

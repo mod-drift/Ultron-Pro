@@ -1,6 +1,6 @@
 {
   "id": "toutiao-hot-list",
-  "goal": "打开今日头条,告诉我头条热榜前三条的标题。只看,不要点赞、评论、关注或分享",
+  "goal": "Open the headlines today, give me the titles of the top three of the headlines. Look, no points of praise, comment, concern or sharing",
   "apps": [
     "com.ss.android.article.news"
   ],

@@ -1,26 +1,26 @@
 ---
 name: zhihu.com
-display: 知乎
+display: Zhihu
 domains: ["zhihu.com"]
-aliases: ["知乎", "Zhihu", "zhihu"]
+aliases: ["Zhihu.com"]
 apps: ["zhihu"]
 open: zhihu.com
 mode: desktop
-description: 中文问答社区,看问题的回答、专栏文章,含专业解释和经验争论
+description: Chinese Question and Answer Community,,Professional interpretation and experience debate
 ---
-## 是什么
-中文问答与专栏社区,一个问题下有多个回答,回答附作者和赞同数。内容涉及原理解释、使用经历,也有反对意见。
+## What is it?
+Chinese Question and Answer and Column Community,There are many answers to one question.,,
 
-## 页面与网址
-- 搜索:`https://www.zhihu.com/search?type=content&q=<编码关键词>`。
+## Pages and Web sites
+- Search:`https://www.zhihu.com/search?type=content&q=<Encoding Keywords>`
 
-## 功能
-- **搜索**:结果含问题、回答、专栏的标题、真实链接和发布日期。搜索词写对象和要点即可,不用加站名。
-- **阅读回答**:正文、作者、赞同数。问题页常先只加载前几个高赞回答,往下滚还会加载,滚动后没有新增就是已到底。
-- **公司讨论**:用公司全称或有辨识度的核心词搜索,取到问题、回答和专栏的链接与片段。
-- **手机 App**:对应说明见 `zhihu`。
+## Functions
+- **Search**:,
+- **Read Answer**:,Roll down and load.,
+- **Corporate discussions**:Search for the company full name or recognized core word,
+- **Cell phone. App**:See the corresponding notes. `zhihu`
 
-## 已知现象
-- 未登录时会出现登录弹层,页面只剩导航和页脚,没有正文。
-- 搜索结果里有 AI 生成的回答,只能当找原文的线索。
-- 专栏地址不能说明作者的真实身份。
+## Known phenomena
+- There will be a logged-in layer if not entered,Only navigation and footers left on the page,
+- The search results are in there. AI The response generated,
+-

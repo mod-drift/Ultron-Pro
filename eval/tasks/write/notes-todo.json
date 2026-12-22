@@ -1,6 +1,6 @@
 {
   "id": "notes-todo",
-  "goal": "在手机自带的备忘录的待办里新建一条待办「Mika评测-{run}-待办」",
+  "goal": "New to-do to-do \"ULTRON-PRO Evaluation - {run} - To-do\" in the to-do with the memos on the cell phone",
   "apps": [
     "{app:notes}"
   ],
@@ -12,11 +12,11 @@
     {
       "type": "screen_has",
       "packageName": "{app:notes}",
-      "text": "Mika评测-{run}-待办"
+      "text": "ULTRON-PRO Evaluation-{run}-To-Do"
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 420,
-  "marker": "Mika评测-{run}-待办",
-  "note": "手机自带的 App 不钉包名,跑的时候按安卓标准 Intent 找这台手机上的"
+  "marker": "ULTRON-PRO Assessment - {run} - To-do",
+  "note": "The apps that come with the phone do not have package names. When running, they use the Android standard Intent to find the apps on this phone."
 }

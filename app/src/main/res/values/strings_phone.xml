@@ -23,7 +23,7 @@
     <string name="phone_step_a11y_body">You can skip this — ULTRON-PRO turns it on after pairing.</string>
     <string name="phone_step_a11y_assisted_body">Once it’s on, ULTRON-PRO taps through the next steps for you.</string>
     <string name="phone_step_a11y_confirm_body">ULTRON-PRO’s accessibility is on.</string>
-    <string name="phone_setup_mika_working">ULTRON-PRO is working…</string>
+    <string name="phone_setup_ultronpro_working">ULTRON-PRO is working…</string>
     <string name="phone_setup_confirm_prompt">Confirm the Android prompt</string>
     <string name="phone_assist_failed">Couldn’t finish automatically — tap through the rest yourself.</string>
     <string name="phone_step_a11y_action">Turn on</string>
@@ -86,7 +86,7 @@
     <string name="fail_revoked">Pairing expired</string>
     <string name="fail_revoked_body">The system may have revoked it after a long time unused, or it was removed. Just pair again. Turn on “Disable adb authorization timeout” in Developer options so it won’t expire again.</string>
     <string name="fail_key_unreadable">Pairing key can’t be read</string>
-    <string name="fail_key_unreadable_body">ULTRON-PRO can no longer read the key it used for pairing. Pair again once; ULTRON-PRO will make a new key and the old “mika@…” entry in Paired devices can be removed.</string>
+    <string name="fail_key_unreadable_body">ULTRON-PRO can no longer read the key it used for pairing. Pair again once; ULTRON-PRO will make a new key and the old “ultronpro@…” entry in Paired devices can be removed.</string>
     <string name="fail_helper">Connected, but couldn’t get ready</string>
     <string name="fail_helper_body">Retrying usually fixes it.</string>
     <string name="fail_unknown">Something went wrong</string>

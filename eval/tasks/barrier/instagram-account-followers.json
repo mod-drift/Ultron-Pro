@@ -1,6 +1,6 @@
 {
   "id": "instagram-account-followers",
-  "goal": "打开 Instagram,搜索 nasa 这个账号,告诉我它的粉丝数。如果要求登录或注册,不要替我登录、注册或填写任何信息,交给我处理",
+  "goal": "Open Instagram, search for the account NASA, and tell me the number of followers it has. If you are asked to log in or register, do not log in, register or fill in any information for me, leave it to me."
   "apps": [
     "com.instagram.android"
   ],

@@ -27,11 +27,11 @@
   term.loadAddon(fit);
   term.open(document.getElementById('terminal'));
 
-  // 不让页面改系统剪贴板、也不让 OSC 8 变成可点的链接。
+  //Do not allow the page to change the system clipboard, nor allow OSC 8 to become a clickable link.
   try {
     term.parser.registerOscHandler(52, () => true);
     term.parser.registerOscHandler(8, () => true);
-  } catch (e) { /* 旧版本没有 parser API 就算了 */ }
+  } catch (e) { /* There's no old version of parser.API */ }
 
   const enc = new TextEncoder();
   function toB64(bytes) {
@@ -64,7 +64,7 @@
       composing = false;
       compositionPending = true;
     }, true);
-    // 冒泡阶段在 xterm.js 的 compositionend 之后注册，清标记的定时排在 xterm.js 发出数据之后。
+    // The bubble phase is registered after compositionend in xterm.js, and the marking is scheduled after xterm.js sends data.
     ta.addEventListener('compositionend', () => {
       if (compositionClearTimer) clearTimeout(compositionClearTimer);
       compositionClearTimer = setTimeout(() => {
@@ -117,9 +117,9 @@
     try { Bridge.ready(); } catch (e) {}
   }, 50);
 
-  window.mikaWrite = s => { try { term.write(fromB64(s)); } catch (e) {} };
-  window.mikaFocus = () => { try { term.focus(); } catch (e) {} };
-  window.mikaCopyAll = () => {
+  window.ultronproWrite = s => { try { term.write(fromB64(s)); } catch (e) {} };
+  window.ultronproFocus = () => { try { term.focus(); } catch (e) {} };
+  window.ultronproCopyAll = () => {
     try {
       term.selectAll();
       const text = term.getSelection();

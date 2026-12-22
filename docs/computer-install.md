@@ -1,95 +1,95 @@
-# 电脑端 CLI / Skill：安装、升级和卸载
+# Computer CLI / Skill: installation, upgrade and uninstallation
 
-[English](computer-install.en.md) · [连接与任务命令](cli.md) · [MCP 配置](mcp.md)
+[English](computer-install.en.md) [Connect to Task Command](cli.md) [MCP Configuration](mcp.md)
 
-从电脑使用 ULTRON-PRO 的总入口是[从电脑使用 ULTRON-PRO](computer.md)：在那里选好用 CLI + Skill 还是 MCP、经 USB 还是 Wi-Fi / VPN 连接。这一页只讲 CLI 和 Skill 怎么装、怎么升级和卸载；用 MCP 客户端的不用看本文，按 [MCP 指南](mcp.md)配置。
+Use from computer ULTRON-PRO The main entrance is...[Use from computer ULTRON-PRO](computer.md): Pick it up there CLI + Skill Or is it? MCPI'm sorry. USB Or is it? Wi-Fi / VPN Connect. This page only says CLI and Skill How to load, how to upgrade and unload; MCP Clients don't read this. Press [MCP Guide](mcp.md)Configure.
 
-Agent 想走固定的最短路径：见 [Agent 快速路径](agent-quickstart.md)。
+Agent wants to take the fixed minimum path: see [Agent fast path](agent-quickstart.md).
 
-## 开始之前
+## Before you begin
 
-- 让能执行命令、支持 Skill 的电脑 Agent 用 ULTRON-PRO：装 [Skill](#skill安装)，它自带 CLI 脚本，不必另装 CLI。
-- 在终端或脚本里派任务：装 [CLI](#cli安装)，使用 `mika` 命令。
+- Let the computer agent that can execute commands and support Skill use ULTRON-PRO: install [Skill](#skill installation). It comes with a CLI script, so there is no need to install a separate CLI.
+- Send tasks in terminal or script: install [CLI] (#cli installation), use `ultronpro` command.
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 ULTRON-PRO、配好模型。**只让 ULTRON-PRO 聊天、上网和处理文件时，可以不开无障碍、不启动手机助手，安卓 10、11 也能用**；要操作手机 App，才需要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。电脑端工具的安装和升级不会安装或更新手机上的 APK。
+The premise of a mobile phone: APK ([Releases](https://github.com/mod-drift/Ultron-Pro/releases/latest)), has been installed once, has been used to create a model. ** allows only ULTRON-PRO to talk, access and process files without barrier-free access, and does not activate mobile phone assistants, Andre 10, 11, and **; to operate a mobile phone, App, it is necessary to complete a mobile phone operation (Anjo 12+) with a KK1KL.
 
-下文的 `<tag>` 指 [最新 release](https://github.com/wangzan101/Mika/releases/latest) 的版本标签（页面标题里的 `v0.1.x`）。电脑端和手机上的 APK 尽量用同一个版本。
+The next `<tag>` refers to the version label of LD0KL (`v0.1.x` in the page title). The computerend and the APK on the phone use the same version as possible.
 
-## CLI：安装
+## CLI: Installation
 
-需要 Python 3.10+、Git 和 pipx；ADB 连接还需要 Android platform-tools。安装：
-
-```bash
-pipx install 'git+https://github.com/wangzan101/Mika.git@<tag>#subdirectory=companions/mika'
-mika --version
-```
-
-pipx 里的包名是 `mika-phone-cli`，命令是 `mika`。CLI 有自己的版本号，和 APK 版本不同。已有仓库检出时，也可以在仓库根目录 `pipx install ./companions/mika`，或者不安装、直接运行 `python3 companions/mika/scripts/mika_cli.py`（Windows 用 `py -3`）。
-
-## CLI：升级、回退和卸载
-
-升级换成新的 `<tag>`，回退换成原来的 `<tag>`，用 `--force` 覆盖安装：
+Python 3.10+, Git and pipx; ADB connection also needs Android platform-tools. Install:
 
 ```bash
-pipx install --force 'git+https://github.com/wangzan101/Mika.git@<tag>#subdirectory=companions/mika'
+pipx install 'git+https://github.com/mod-drift/Ultron-Pro.git@<tag>#subdirectory=companions/ultronpro'
+ultronpro --version
 ```
 
-`pipx upgrade` 不会切换到别的 tag，换版本时用上面的命令。卸载：
+The package name in pipx is `ultronpro-phone-cli`, and the command is `ultronpro`. CLI has its own version number, which is different from APK. If a warehouse is checked out, it can also be found in the repository root directory `pipx install ./companions/ultronpro`, or it is not installed or run directly by `python3 companions/ultronpro/scripts/ultronpro_cli.py` (Windows with `py -3`).
+
+## CLI: upgrade, rollback and uninstall
+
+Upgrade to new `<tag>`, back to original `<tag>`, overwrite installation with `--force`:
 
 ```bash
-pipx uninstall mika-phone-cli
+pipx install --force 'git+https://github.com/mod-drift/Ultron-Pro.git@<tag>#subdirectory=companions/ultronpro'
 ```
 
-## Skill：安装
+`pipx upgrade` does not switch to another tag, using the command above when changing the version. Unmount:
 
-Skill 就是仓库里的 `companions/mika` 文件夹：`SKILL.md` 告诉 Agent 怎么用，`scripts/mika_cli.py` 是自带的 CLI，只依赖 Python 3.10+（ADB 连接另需 platform-tools）。
+```bash
+pipx uninstall ultronpro-phone-cli
+```
 
-1. 在 [最新 release](https://github.com/wangzan101/Mika/releases/latest) 下载 **Source code (zip)** 并解压。
-2. 把其中**整个** `companions/mika` 文件夹复制到你的 Agent 的技能目录（位置见该 Agent 自己的说明）。结果应该是 `<技能目录>/mika/SKILL.md`，不要多嵌套一层 `mika`。
-3. 检查自带脚本能运行：
+## Skill: Installation
+
+Skill is the `companions/ultronpro` folder in the repository: `SKILL.md` tells Agent how to use it, `scripts/ultronpro_cli.py` is a self-carried CLI, which relies only on Python 3.10+ (ADB connection also requires platform-tools).
+
+1. Yes. [Latest release](https://github.com/mod-drift/Ultron-Pro/releases/latest) Download **Source code (zip)** And depress.
+2. Put one of them**The whole thing.** `companions/ultronpro` Folder Copy to You Agent The skills inventory of the United Nations Agent Your own description. The result should be `<Directory of skills>/ultronpro/SKILL.md`No more nesting. `ultronpro`。
+3. Check for auto-scripts running:
 
    ```bash
-   python3 <技能目录>/mika/scripts/mika_cli.py --version   # Windows 用 py -3 代替 python3
+   python3 <Directory of skills>/ultronpro/scripts/ultronpro_cli.py --version   # Windows Use py -3 Replace python3
    ```
 
-4. 重开 Agent 会话，确认它能看到名为 `mika` 的 Skill。
+4. Reopen the Agent session to confirm that it can see the Skill called `ultronpro`.
 
-电脑上已有 `mika` 命令时，Skill 会优先用它；更新 Skill 不会更新全局 CLI，两者各自维护。
+When a `ultronpro` command is on the computer, it is given priority by Skill; updating Skill does not update the global CLI, and each maintains it.
 
-## Skill：升级、回退和卸载
+## Skill: upgrade, rollback and uninstall
 
-- **升级或回退**：把旧的 `mika` 文件夹移到技能目录之外备份，再复制目标版本的整个 `companions/mika` 文件夹，不要在旧文件夹上合并复制。
-- **卸载**：只删除技能目录里的 `mika` 文件夹。
+- **Upgrade or rollback**: Move the old `ultronpro` folder outside the skills directory for backup, and then copy the entire `companions/ultronpro` folder of the target version. Do not merge and copy on the old folder.
+- **Uninstall**: Only delete the `ultronpro` folder in the skills directory.
 
-改完都要重开 Agent 会话。
+You have to reopen the Agent session after the change.
 
-## 装好之后：连接检查
+## After installation: connection check
 
-只装了 Skill 时，下面的 `mika` 换成 `python3 <技能目录>/mika/scripts/mika_cli.py`（Windows 用 `py -3`）。
+Just pretended. Skill The one below. `ultronpro` Replace `python3 <Directory of skills>/ultronpro/scripts/ultronpro_cli.py`（Windows Use `py -3`）。
 
-经 USB 或已连接的无线 ADB：
-
-```bash
-mika devices --json
-mika connect --device SERIAL --json
-mika doctor --device SERIAL --json
-```
-
-直接经 Wi-Fi／私有网络（先在手机 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 里打开「经 Wi-Fi 连接」）：
+Wireless ADB by USB or connected:
 
 ```bash
-mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
+ultronpro devices --json
+ultronpro connect --device SERIAL --json
+ultronpro doctor --device SERIAL --json
 ```
 
-**`connect` 和 `doctor` 成功不等于任务做成。** 它们只说明接口连得上、能读到设备状态；`doctor` 把模型配置记为 unverified，也不说明 Agent 已加载 Skill。要验证真实任务，用 `mika task run` 派一个简单任务，再用 `mika task wait` 看到 `done` 并核对结果，见[任务命令](cli.md#任务命令)。
+Directly via Wi-Fi/Personal Network (first on the mobile phone settings ›  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T  T › › › › › › › › › › › › › › › › › › › › › › › › › › › › › › ›  T › › › › ›  T  T  T  T  T  T  T  T  T  T  T › ›  T  T › › › › › ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ): ):
 
-| 现象 | 处理 |
+```bash
+ultronpro --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
+```
+
+**`connect` and `doctor` Success is not the same as a mission.** They only indicate that the interface is connected and can read the equipment;`doctor` Write the model configuration as unverifiedIt doesn't mean anything. Agent Loaded Skill. To verify the real task, use `ultronpro task run` Send a simple task. Use it again. `ultronpro task wait` Yeah. `done` And check the results. See[Task Command](cli.md#Task Command)。
+
+| phenomena | Processing |
 | --- | --- |
-| `incompatible_api` | 手机 APK 太旧。报错会写明手机版本与缺失的能力：更新 APK，或按报错去掉对应参数重试（如 `--request-id`，去掉后任务照常提交，只是丢失断线找回）。 |
-| `stale_connection` | 手机重启过，重新运行 `connect`。 |
-| `device_selection` | 不止一台手机在线，用 `mika devices` 查到序列号后加 `--device SERIAL`。 |
-| `connection_info` | 读不到 ULTRON-PRO 的连接信息（手机锁着、还没打开过 ULTRON-PRO 等）：解锁手机、打开一次 ULTRON-PRO 后再运行 `connect`。 |
-| `adb` / `adb_unavailable` | 确认 adb 在 PATH 里、手机在 `adb devices` 里显示为 `device`，在手机上打开一次 ULTRON-PRO 后再运行 `connect`。 |
-| Agent 看不到 Skill | 检查是否多嵌套了一层文件夹、`scripts/` 是否一起复制，然后重开会话。 |
+| `incompatible_api` | The phone is too old. Errors indicate the ability of the cell phone version and missing: update APK or drop the corresponding parameter by error (e.g. `--request-id`, regularly submitted after removal, only lost breaklines recovered). |
+| `stale_connection` | Cell phone restarted, rerun `connect`. |
+| `device_selection` | More than one phone online, using `ultronpro devices` to find the serial number and then `--device SERIAL`. |
+| `connection_info` | I can't read it. ULTRON-PRO The connection information. ULTRON-PRO Wait: Unlock the phone, open it once. ULTRON-PRO Run after `connect`。 |
+| `adb` / `adb_unavailable` | Confirms that adb is in PATH, that the mobile phone is in `adb devices`, that `device` is shown on the phone once and then then the ULTRON-PRO is run again. |
+| Agent can't see Skill | Checks whether there is a layer of folders embedded in each folder, and whether `scripts/` is copied together and then re-opens. |
 
-卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止访问，在手机的 设置 › 让 AI 用 ULTRON-PRO 里关：经 USB、经 Wi-Fi 的开关在「其他连接方式」里；远程连接在「远程连接」页点「退出 Tailscale」，用自建网关时在「自建网关」页关掉「允许远程访问」。
+Unmounting computer-end tools does not remove mobile data or close the computer connection on the phone. To stop access, the › settings on the cell phone allow AI to switch through ULTRON-PRO: via USB, via Wi-Fi switch in "Other Connections" ; remote connection at the "Leave Tailscale" page point, and close the "Pilot Access" page on the "Self-Construction Gateway" when building the gateway.

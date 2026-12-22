@@ -1,12 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="messaging_channels_title">Uchur qanalliri</string>
-    <string name="messaging_channels_intro">Ündidar, Telegram, Discord yaki Slack ni ulap, herqandaq üskünidin Mukagha uchur eweting we wezipilerni yiraqtin ijra qiling.</string>
-    <string name="messaging_channels_section">Qollaydighan supilar</string>
-    <string name="messaging_channels_connected_count">%1$d qanal ulandi</string>
-    <string name="messaging_channels_none_connected">Ulanmighan</string>
-    <string name="messaging_wechat_subtitle">Ündidar shexsiy söhbiti arqiliq Mukani kontrol qilish</string>
-    <string name="messaging_telegram_subtitle">Shexsiy Telegram mashina adimi bilen shexsiy söhbet arqiliq Mukani kontrol qilish</string>
-    <string name="channel_unsupported_message">Bu xil uchur hazirche qollimaydu, tëkist yaki resim eweting.</string>
-    <string name="channel_confirm_ask">Muka awwal sizdin bir so\'al soraydu: %1$s\nQoshulsingiz 1 dep jawab bëring; bashqa nerse yazsingiz yaki jawab bermisingiz qilmaydu.</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="messaging_channels_title">Channels</string>
+    <string name="messaging_channels_intro">Connects to micromail, Telegram, Discord or Slack, texting to ULTRON-PRO on any device and running tasks remotely.</string>
+    <string name="messaging_channels_section">Supporting Platforms</string>
+    <string name="messaging_channels_connected_count">Connected to %1$d</string>
+    <string name="messaging_channels_none_connected">Not connected</string>
+    <string name="messaging_wechat_subtitle">Control ULTRON-PRO by micro-intelligence</string>
+    <string name="messaging_telegram_subtitle">Control ULTRON-PRO by personal Telegram chat</string>
+    <string name="channel_unsupported_message">This message is not supported at this time, please send text or pictures.</string>
+    <string name="channel_confirm_ask">ULTRON-PRO asks you first: %1$s\n agrees with 1; do not do it if you return or do not reply.</string>
 </resources>

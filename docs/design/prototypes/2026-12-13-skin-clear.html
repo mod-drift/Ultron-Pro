@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>背景图片和 Logo：换回去的那一行紧跟在下面，Logo 单独一组</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Background pictures and Logo: The line that goes back follows right down, Logo in a single group</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* mark */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -78,16 +78,16 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 .row.link .t{color:#2F6BFF;font-weight:500}
 </style></head><body>
-<h1>背景图片和 Logo：换回去的那一行紧跟在下面，Logo 单独一组</h1>
-<div class="lead">设了背景图片之后，取消用的「换回纯色背景」一直在、也好用，但它夹在两个滑块和一组分段之后，像一行说明文字。改后：「换回纯色背景」紧跟在「背景图片」下面；Logo 和「恢复默认 logo」从图片组里拿出来，单独一组。点了直接换回，不加确认。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Background pictures and Logo: The line that goes back follows right down, Logo in a single group</h1>
+<div class="lead">After setting the background picture, the removed "replace the pure background" has been and is working, but it is wrapped in two slides and a set of sub-sections, like a line of narrative text. The modified text follows "replace the pure background" closely under "background pictures" ; Logo and "restoration default logo" are taken out of the picture group and are in a separate group.</div>
+<div class="legend"><span><i class="dot del"></i>Delete it</span><span><i class="dot def"></i>ULTRON-PRO is self-directed, no options given</span><span><i class="dot move"></i>Move it</span><span><i class="dot chg"></i>Change</span><span><i class="dot new"></i>Emerging</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>背景图片</b>：设了图之后，「背景图片 · 换一张」下面紧跟一行「换回纯色背景」（普通文字，不用强调色），再往下才是遮罩浓度、图片位置、模糊、强调色跟随图片。点了直接换回纯色，不加确认。<br>
-<b>Logo</b>：从「图片」组里拿出来，单独一组（不加组名，和上面的「Logo」一行重复）：「Logo」一行，换过之后下面一行「恢复默认 logo」，脚注照旧（悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变）。<br>
-<b>不动的</b>：没设图时只有「背景图片 · 未设置」一行；调节项本身、清除的做法（删图、强调色回到自己选的）都照旧。
+<section><h2>Changed</h2><div class="keep">
+<b>Background Picture</b>: After the drawing is made, the "Background Picture .Back to the Solid Background" line, which is followed by "Back to the Solid Background" (normal text, no emphasis on colour), is the mask concentration, photo location, blurry, emphasis on colour following the picture. Click to return to the pure colour without confirmation.<br>
+<b>Logo</b>: Take it out of the Photo group, in a separate group (without a group name and repeating the line "Logo" above) "Logo" line, and replace the following line with the "Recover the default logo" line with the same footnote (suspension capsule and App to this chart, desktop icon unchanged).<br>
+<b>It's not moving</b>: When no maps are created, only the line "Background Pictures Unset" is used; the reconciling item itself, the method of removal (descripts, emphasis back to the one you choose) is the same.
 </div></section>
 <script>
 const IC={
@@ -146,34 +146,34 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, label]
+   Type: nav Value + Arrow | val Read Only | on/off Switch | radio Selection | radio0 Unelected | act Action | danger Red
+   Go to: del dev move chg new; empty = reserved */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'skin',title:'语言与外观',h:'设了背景图片、换过 Logo 之后',
- note:'「换回纯色背景」挪到「背景图片」下面第一行；Logo 和「恢复默认 logo」单独一组。',
+{id:'skin',title:'Languages and Appearances',h:'After setting background pictures, changing Logo',
+ note:'Move "Return to a clean background" to the first row under "Background Pictures"; Logo and "Recover Default logo" in a separate group.',
  groups:[
- {l:'图片',rows:[
-  r('','背景图片','','nav','换一张'),
-  r('','换回纯色背景','','act','','new','挪到这里'),
-  r('','遮罩浓度','━━━━━━━━│────────','val','82%'),
-  r('','图片位置','━━━━━━━━━│───────','val'),
-  r('','模糊','不模糊 ｜ 轻微 ｜ 较强','val'),
-  r('','强调色跟随图片','用图上的主色代替上面选的强调色','on'),
-  r('','换回纯色背景','','act','','del','原来在这里，像一行标题'),
-  r('','Logo','','nav','▣','move','单独一组'),
-  r('','恢复默认 logo','','act','','move','单独一组')
+ {l:'Picture',rows:[
+  r('','Background Picture','','nav','Change it'),
+  r('','Change to Solid Background','','act','','new','Move it here'),
+  r('','Mask concentration','━━━━━━━━│────────','val','82%'),
+  r('','Picture Location','━━━━━━━━━│───────','val'),
+  r('','Blur','Not vague, twilight, twilight, stronger','val'),
+  r('','Emphasis on color following pictures','Replace the highlighted colour with the main colour on the map','on'),
+  r('','Change to Solid Background','','act','','del','It\'s like a line of headings'),
+  r('','Logo','','nav','▣','move','Single group'),
+  r('','Restore Default logo','','act','','move','Single group')
  ]},
- {f:'new',rows:[r('','Logo','悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变','nav','▣'),r('','恢复默认 logo','','act')]}
+ {f:'new',rows:[r('','Logo','Change to this chart for the suspended capsule and logo in App, with the desktop icon unchanged','nav','▣'),r('','Restore Default logo','','act')]}
  ]},
-{id:'none',title:'语言与外观',h:'没设背景图片、没换 Logo',
- note:'图片组只有一行；Logo 一组也只有一行。',
- groups:[{l:'图片',rows:[r('','背景图片','','nav','未设置'),r('','Logo','','nav','▣','move','单独一组')]},
- {f:'new',rows:[r('','Logo','悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变','nav','▣')]}]}
+{id:'none',title:'Languages and Appearances',h:'No background pictures, no Logo',
+ note:'The group of pictures has only one line; the Logo group has only one line.',
+ groups:[{l:'Picture',rows:[r('','Background Picture','','nav','Not set'),r('','Logo','','nav','▣','move','Single group')]},
+ {f:'new',rows:[r('','Logo','Change to this chart for the suspended capsule and logo in App, with the desktop icon unchanged','nav','▣')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move it',def:'ULTRON-PRO, take care of it',move:'Move it',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -192,7 +192,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+   :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -220,7 +220,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Development tool','Communications','Efficiency','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -233,7 +233,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} Okay. → ${b} Okay.</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now.</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">Changed</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

@@ -1,72 +1,72 @@
-# 微信结果主动推送 + 本机任务解锁 opt-in 设计
+# Active push of WeChat results + native task unlocking opt-in design
 
-日期:2026-11-21
-状态:待批准
-调研底稿:会话内调研笔记(两条特性分支精读,含护栏清单与缺陷清单;笔记不入库,结论已全部落入本规格)
+Date: 2026-11-21
+Status: Pending approval
+Research background: research notes in the session (readable branches, list of columns and defects; notes are not in the database and conclusions are all in this specification)
 
-## 意图与为什么
+## Intention and Why
 
-两个小而值的特性,都接在现有底座上:
+Two small but valuable properties are attached to the existing base:
 
-1. **微信结果主动推送**:微信渠道投递层(绑定、Outbox、去重)早已就绪,独缺模型侧的工具入口——用户在任务里明说「做完发我微信」时,模型能把结果主动推到绑定的机主微信。
-2. **本机任务解锁 opt-in**:解锁授权目前只有定时/微信来源的任务能用;本机(界面发起)任务没有授权路径。fork 的同类工作里约 70%(回锁义务、守卫通知、交互计数)我们今天刚以更好的形式合入 main(TaskRelock 带 WAIT_IDLE 宽限),真正要补的只有 ~90 行。
+1. ** micro-mail results are actively delivered to **: the micro-mail channel delivery layer (binding, Outbox, weighting) is already in place, and the only tool portal on the side of the model — the user — can actively push the results to the bound owner's micro-letter when the task is clearly stated — “to send me a micro-mail”.
+2. ** task unlocked opt-in**: The unlocking authorization currently only has a time-limited / micro-mail source; the current (interface launch) mission has no authorized path. The same work of fork is in Rio 70% (lockback duty, guard notification, interactive count) we just joined in a better form today with main (TaskRelock with WAIT_IDLE width) and only ~90 line is really to be filled.
 
-## 目标
+## Target
 
-- F1:Ui 来源任务、且开局任务文本带明确「发我微信」意图时,模型可用 `wechat_send_owner(text)` 把文本推给当前绑定的机主私聊;不满足条件时工具根本不出现在供给里。
-- F2:设置里多一个默认关闭的「锁屏时也能跑本机任务」开关,与既有「远程任务解锁」开关互相独立;开了之后 Ui/触发器任务可用本机加密凭据亮屏解锁。
-- 全部新字符串 11 语言;prompt 金样同步再生成。
+- When the F1:Ui source task and the opening task text is clearly "tweet me" the model can be used to push the text to the currently bound owner for private chat; the tool does not appear in the supply when the condition is not met.
+- An additional "Clock-to-Class" switch in the F2: settings that is automatically closed is independent of each other with a "Lock-to-Lock" switch; when it is opened, the Ui/ trigger can be unlocked using the home encryption screen.
+- All new strings in 11 languages; prompt gold samples are regenerated synchronously.
 
-## 非目标
+## non-target
 
-- 不让模型选收件人(投递目标恒为当前绑定的机主私聊)。
-- 不做图片/文件推送(fork 也只有文本)。
-- 不改远程解锁开关的既有语义;两个开关互不影响。
-- 不做解锁失败自动重试(凭据安全:失败即停,转人工)。
+- The model is not selected for the recipient (the delivery target is always private talk to the current bound owner).
+- No image/file push (fork only has text).
+- The existing semantics of the remote unlock switch are not changed; the two switches do not affect each other.
+- Automatically retry without unlocking failure (credential security: stop on failure, switch to manual).
 
-## 反目标
+## Anti-target
 
-- 凭据任何形式的落盘明文、展示、或失败重试注入。
-- 未经明确意图就出现的推送工具(防模型自作主张外发)。
-- 重复投递(摘要去重;投递结果不确定时绝不自动重发)。
-- 与今天刚合的 TaskRelock/回锁体系重复造轮子——必须复用。
+- Retry injection based on any form of clear text, display, or failure.
+- Push tools that appear without clear intention (to prevent models from sending out on their own initiative).
+- Repeated delivery (summary deduplication; never automatically resend when delivery result is uncertain).
+- Reinvent the wheel with the TaskRelock/lockback system that was just combined today - it must be reused.
 
-## 约束
+## Constraints
 
-- 通用 AOSP;无品牌特例;代码/注释/文档不出现外部项目痕迹。
-- 工具描述走 `core/src/main/resources/prompts/tools/`;金样 `-PupdateSnapshots` 再生成(含 `*PromptLayoutTest*`)。
-- 每个新字符串 11 语言齐全。
+- Universal AOSP; no brand exceptions; no traces of external projects appear in code/comments/documents.
+- Tool description goes to `core/src/main/resources/prompts/tools/`; gold sample `-PupdateSnapshots` is regenerated (including `*PromptLayoutTest*`).
+- Each new string is available in 11 languages.
 
-## 设计
+## Design
 
-### F1 微信结果主动推送
+### F1 WeChat results are actively pushed
 
-- **新工具 `wechat_send_owner(text)`**(core 新文件 WechatOwnerCapability.kt,后泛化为 `ChannelOwnerCapability.kt` + `prompts/tools/wechat_send_owner.md`):Risk.Write,工具说明明确「投递成功=微信侧已接收,不代表已读;同一段文本同一次运行不会重复发」。
-- **存在性门控(而非运行时检查)**:仅当 ① 任务来源为 Ui(排除定时/子任务/微信来源)且 ② 开局任务文本通过「明确机主导向发送」闸门时,工具才进入供给。闸门:fork 版只有中文模式(英文任务永远匹配不上,等于对非中文用户是坏的)且长度窗口吞长句——**我们的版本至少中英双语模式,不做长度截断**(我的决定,修 fork 缺陷)。
-- **发送侧**(app 新文件 WechatOwnerSender.kt,后泛化为 `ChannelOwnerSender.kt`):发送时重新校验绑定(启用 + 账号 + 机主上下文令牌 + 已有私聊线程);运行中途换绑→不可用,如实报。Outbox 摘要去重保证幂等;发送前补 TOCTOU `accepts` 复查(main 上图片路径已有、文本路径没有,顺手补上)。
-- **改动点**:`AgentTool`/`TaskTools` 注册、`WechatStore`(boundOwnerPeer 查询)、`WechatChannel`、`TaskRun`(供给闸门)、`ChatViewModel`(传给任务的事实)、`strings_tools.xml` ×11。
-- 规模:~200 行新代码 + ~160 行测试。
+- ** new tool `wechat_send_owner(text)`** (core new file WechatOwnerCapability.kt, then extended to `ChannelOwnerCapability.kt` + `prompts/tools/wechat_send_owner.md`): Risk.Write, tool description clearly "Show success = micro-mail side received, does not mean read; same paragraph run does not duplicate " .
+- ** exists a sex gate control (rather than running time check) **: Only when 1 mission is sourced from Ui (excludes the fixed time / sub-mission / micro-mail source) and 2 opening task text is sent to the gate by "clear-lined lead" means the tool is available. The gate: fork version is available only in Chinese (the English version never matches the English task, is bad for non-Chinese users) and long windows are available - **'s version is at least bilingual in Chinese and English without a long cut-off of ** (my decision, fix fork).
+- **Sending side** (app new file WechatOwnerSender.kt, later generalized to `ChannelOwnerSender.kt`): Re-verify the binding when sending (enable + account + owner context token + existing private chat thread); change the binding during operation → unavailable, report accordingly. Outbox summary deduplication ensures idempotence; add TOCTOU `accepts` before sending for review (the image path on main already exists, but the text path does not, so you can easily add it).
+- **Change points**: `AgentTool`/`TaskTools` registration, `WechatStore` (boundOwnerPeer query), `WechatChannel`, `TaskRun` (supply gate), `ChatViewModel` (the fact passed to the task), `strings_tools.xml` ×11.
+- Scale: ~200 lines of new code + ~160 lines of testing.
 
-### F2 本机任务解锁 opt-in
+### F2 native task unlock opt-in
 
-- **配置通路**:`DeviceAccessConfig/DeviceAccessStore` 加 `localEnabled`(默认 false),与远程开关各自独立、互不带动;`DeviceAccess.unlockLocal` 走同一加密凭据库(修订号校验、永不展示)。
-- **授权判定**:`taskUnlockAuthorization` 加 Ui 分支——Ui/触发器任务在开关开时获得亮屏解锁授权;触发器任务两个开关任一即可(界面文案必须说清两个开关的关系)。
-- **守卫(全部复用今天合入的体系)**:解锁前必须无障碍在跑且守卫通知可发(回锁义务能立住,否则拒解锁);每步前复查权限,中途撤销在凭据输入前中止;`beginLocalAttempt` 在输入凭据前先落「已阻塞」标记——失败/取消/崩溃后绝不自动重试;只有我方执行的解锁才挂回锁义务(用户本就没锁的立即摘守卫,不报假警——fork 此处有误报缺陷,我们的 `clearUnlockGuardIfSafe` 行为是对的,保持);回锁等全部任务结束、用户动主屏则让位等空闲(fork 是一碰就告警,我们的 WAIT_IDLE 严格更好,保持)。
-- **设置 UI**:独立开关 + 说明文案;失败/被打断的引导字符串(5 键 ×11 语言,回锁类字符串已有)。
-- **行为变化(要在更新说明里讲)**:Ui 任务有了授权路径后,解锁失败从「任务失败」变为「转等用户手动解锁」(走 recoverUnlockFailure)。
-- 规模:~90 行改动 + ~120 行测试。
+- **Configuration path**: `DeviceAccessConfig/DeviceAccessStore` adds `localEnabled` (default false), which is independent of the remote switch and does not affect each other; `DeviceAccess.unlockLocal` uses the same encryption credential library (revision number verification, never displayed).
+- **Authorization Determination**: `taskUnlockAuthorization` Add Ui branch - Ui/trigger task obtains the authorization to unlock the screen when the switch is turned on; the trigger task can use either switch (the interface copy must clearly explain the relationship between the two switches).
+- **Guards.(Re-enact the system that you have joined today)**:We must run without a lock and be notified by the guards.(The lockback obligation can hold.,Otherwise, you refuse to unlock the lock.);Review permissions per step,Aborting abort before certificate is entered;`beginLocalAttempt` Dropped tag before input proof -- failed/Cancel/Never try again after a crash;Only the unlocks we're executing will hang back the lock obligation.(The user was unlocked and immediately removed the guards.,No false police...fork There are errors in this area.,Ours. `clearUnlockGuardIfSafe` The behavior is right.,Hold on.);Lock back until all tasks are finished and the user moves the main screen leaves the table empty.(fork It's a police call.,Ours. WAIT_IDLE It's better.,Hold on.)
+- **Settings UI**: independent switch + description copy; failed/interrupted boot string (5 keys × 11 languages, lockback string already exists).
+- The breakout of the ** behaviour change (to be described in the update) has changed from "mission failure" to "go recoverUnlockFailure" when the **: Ui mission has a mandated path.
+- Scale: ~90 lines of changes + ~120 lines of testing.
 
-## 验证
+## Verify
 
-- JVM:`:core:test :app:testDebugUnitTest` 全绿(含新测试:闸门中英正反、Ui 门控存在性、去重不重复发、localEnabled 授权矩阵、解锁失败转人工)。
-- 金样:`*PromptSurface*` + `*PromptLayoutTest*` 再生成。
-- 真机(需用户在场):①「把 XX 结果发我微信」端到端;②开关开→本机任务锁屏自动亮屏跑→结束自动回锁;③开关关→本机任务不解锁。真机结果回填本文档。
+- JVM:`:core:test :app:testDebugUnitTest` All green (including new tests: gate Chinese and English positive and negative, Ui gate existence, deduplication and non-reissue, localEnabled authorization matrix, unlocking failure and manual transfer).
+- Gold sample: `*PromptSurface*` + `*PromptLayoutTest*` regenerated.
+- Truth (user presence): 1 "XX results text me" to the end; 2 switch switch on the job screen automatically light screen ends the lock; 3 switch sets the job unlocked. The real machine returns to fill the document.
 
-## 风险与缓解
+## Risks and Mitigations
 
-| 风险 | 缓解 |
+| Risk | Mitigation |
 |---|---|
-| 模型滥用推送骚扰机主 | 存在性门控(无明确意图工具不存在)+ 目标固定不可选 + 去重 |
-| 凭据泄露/重试注入 | 输入前落阻塞标记,失败即停;复用既有加密库不新增通路 |
-| 中英之外语言的明确意图漏匹配 | 闸门模式表可扩展;漏匹配=工具不出现(保守方向,不误开) |
-| 两开关语义混淆 | 设置页文案明说关系;触发器任务任一即可 |
+| Model abuse to promote harasser owners | Existing door (no tool exists without a clear intent)+ Target fixed is not optional + Heavy |
+| The evidence leaks / re-injecting | Enter front-down block mark, stop if failed; re-use existing encryption libraries without adding new access |
+| Clear intent missing in languages other than Chinese and English | Gate mode table extended; missing match = tool not present (conservative direction, no error) |
+| Confusion of the semantics of the two switches | Sets the text of the page to specify the relationship; trigger mission is sufficient |

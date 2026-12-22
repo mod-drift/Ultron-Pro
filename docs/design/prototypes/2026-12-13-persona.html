@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>人格：一页到底，改了就生效；三个程度就地三档，去掉管理人格</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Personality: one page at the end, effective as soon as it is changed; three degrees in three places, de-manage the personality</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* mark */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -80,18 +80,18 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .seg{display:flex;margin:0 16px 12px;background:#EDEDF0;border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:8px;color:#5F6068}.seg span.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .ta{margin:0;padding:14px 16px;min-height:84px;color:#9A9BA3;font-size:15px}
 </style></head><body>
-<h1>人格：一页到底，改了就生效；三个程度就地三档，去掉管理人格</h1>
-<div class="lead">人格只改 Mika 怎么说话：称呼、基础风格、表情符号 / 回答篇幅 / 进度说明三个程度、一段自己写的指令。现在要点「保存」才生效（离开还会问「放弃修改？」），三个程度各要弹一次框，另有一整页「管理人格」管多套（新建、选用、改名、复制、删除、预览完整提示词）。改后一页到底：改了就生效，三个程度就地三档，去掉管理人格。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Personality: one page at the end, effective as soon as it is changed; three degrees in three places, de-manage the personality</h1>
+<div class="lead">ULTRON-PRO changes only the personality. How do you speak: name, basic style, face sign / answers the length of / at three levels, one of the instructions you write. The point is now "stored" (with the question "forgo changing?"), three levels are set in boxes, and one entire page of "manufactor" tubes (new, selected, renamed, copied, deleted, previewed) is replaced by the following page: effective as soon as it is, three degrees are in the third slot, and the person is removed.</div>
+<div class="legend"><span><i class="dot del"></i>Delete it</span><span><i class="dot def"></i>ULTRON-PRO is self-directed, no options given</span><span><i class="dot move"></i>Move it</span><span><i class="dot chg"></i>Change</span><span><i class="dot new"></i>Emerging</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>一页到底</b>：称呼 → 基础风格和语气（默认 / 干练 / 友好 / 活泼，选中的下面一句说明）→ 表情符号、回答篇幅、进度说明，每行下面就地「少一点 / 默认 / 多一点」三档 → 指令输入框。<br>
-<b>改了就生效（要你定）</b>：去掉「保存」按钮和「放弃修改？」确认框；选项点了就存，称呼和指令离开页面时存；从下一条消息起对所有对话生效，和设置里别的页面一样。<br>
-<b>去掉</b>：三个程度的弹框、「恢复默认选项」（点回「默认」就是）、指令下面三行脚注收成一句（快到 4000 字时才显示字数）。<br>
-<b>管理人格（要你定）</b>：整页去掉（新建、选用、改名、复制、删除、预览完整提示词）。界面上只有一套，就是现在在用的那套；以前存过多套的，其余的不删、只是不显示。没存过的第一次改就建一套。<br>
-<b>不动的</b>：人格能改什么、不能改什么（安全、权限、报告内容）；称呼的规则；指令上限 4000 字；设置首页「人格」一行写默认 / 风格名 / 已调整。
+<section><h2>Changed</h2><div class="keep">
+<b>One page at a time</b>: Call → Base style and tone (default / is good for / friendly / live, following the following sentence is clear) → Emoticon symbol, length of answer, progress statement, "Lower / default / more" 3nd set of command entry boxes at the bottom of each line.<br>
+<b>It's effective if you change it</b>: Remove the Save button and the Drop Change confirmation box; leave the option on the click, and leave the name and command on the page; start all conversations from the next message, as well as setting up the other pages.<br>
+<b>Get rid of it</b>: Three degrees of bullet frames, "Recovering the default option" (point back "default" is the) and three lines of the instruction, where a footnote is given (the number of words is shown only as soon as 4000).<br>
+<b>Management personality</b>: The entire page is deleted (new, selected, renamed, copied, deleted, previewed). There is only one set on the interface, the one that is now in use; the rest is left in the previous over-set, and the rest is not deleted, but is not shown. The first change that has not been saved is built.<br>
+<b>It's not moving</b>: What can be changed by personality, what cannot be changed (security, authority, content of report); rules of name; upper limit of command for 4000; and setting the default / style name for the first page of the "Personity" line has been adjusted.
 </div></section>
 <script>
 const IC={
@@ -150,41 +150,41 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, label]
+   Type: nav Value + Arrow | val Read Only | on/off Switch | radio Selection | radio0 Unelected | act Action | danger Red
+   Go to: del dev move chg new; empty = reserved */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
-const SEG=(f,n)=>({k:'seg',v:['少一点','默认','多一点'],sel:1,f,n});
+const SEG=(f,n)=>({k:'seg',v:['Less','Default','More'],sel:1,f,n});
 const PAGES=[
-{id:'main',title:'人格',h:'人格页',
- note:'三个程度从弹框改成就地三档；恢复默认选项、保存按钮、管理人格去掉；脚注收成一句。',
+{id:'main',title:'Personality',h:'Personality Page',
+ note:'Three degrees from the frame to the third tranche of achievement; default options, save buttons, manage personality removed; footnote one sentence.',
  groups:[
- {rows:[r('','称呼','Mika','val')]},
- {N:[['Mika 提到自己时用的名字，留空就是 Mika。App 的名字不变。','']]},
- {l:'基础风格和语气',rows:[r('','默认','Mika 平常的说话方式','radio'),r('','干练','','radio0'),r('','友好','','radio0'),r('','活泼','','radio0')]},
+ {rows:[r('','Name','ULTRON-PRO','val')]},
+ {N:[['ULTRON-PRO refers to its name, leaving it empty. ULTRON-PRO. App \'s name remains unchanged.','']]},
+ {l:'Basic style and tone',rows:[r('','Default','ULTRON-PRO usual way of speaking','radio'),r('','- I\'m good','','radio0'),r('','Friendly','','radio0'),r('','Lively','','radio0')]},
  {rows:[
-  Object.assign(r('','表情符号','','nav','默认','chg','改成就地三档'),{k2:'val'}),Object.assign(SEG('new',''),{}),
-  Object.assign(r('','回答篇幅','','nav','默认','chg',''),{k2:'val'}),SEG('new',''),
-  Object.assign(r('','进度说明','','nav','默认','chg',''),{k2:'val'}),SEG('new',''),
-  r('','恢复默认选项','','act','','del','点回「默认」就是')]},
- {l:'指令',rows:[{k:'ta',t:'语气、长度、措辞、格式……'}]},
- {N:[['0 字','','del'],['人格只改变 Mika 怎么说话，不改变 Mika 能做什么。','','chg','只改 Mika 怎么说话，从下一条消息起生效。',''],['改动从下一条消息起生效，所有对话都一样。','','del']]},
- {f:'del',n:'改了就生效（要你定）',rows:[r('','保存','','act','','del','')]},
- {f:'del',n:'整页去掉（要你定）',rows:[r('','管理人格','','nav','','del','')]}
+  Object.assign(r('','Emoticons','','nav','Default','chg','Change to third-place achievement'),{k2:'val'}),Object.assign(SEG('new',''),{}),
+  Object.assign(r('','Response Length','','nav','Default','chg',''),{k2:'val'}),SEG('new',''),
+  Object.assign(r('','Progress statement','','nav','Default','chg',''),{k2:'val'}),SEG('new',''),
+  r('','Restore Default Options','','act','','del','"Attendance" is')]},
+ {l:'Command',rows:[{k:'ta',t:'Language, length, wording, format..'}]},
+ {N:[['0 Word','','del'],['The personality changes only how ULTRON-PRO talks, doesn\'t change what ULTRON-PRO can do.','','chg','Just change the ULTRON-PRO how to talk, effective from next message.',''],['The changes will be effective from the next message, and all dialogues will be the same.','','del']]},
+ {f:'del',n:'It\'s effective if you change it',rows:[r('','Save','','act','','del','')]},
+ {f:'del',n:'Take the whole page off',rows:[r('','Manage Personality','','nav','','del','')]}
  ]},
-{id:'opt',title:'人格',h:'三个程度的弹框（现在）',gone:['弹框去掉','在页面上直接点三档'],
- note:'表情符号、回答篇幅、进度说明各点一次弹一个三选一的框。',
- groups:[{rows:[r('','表情符号','','val','','del',''),r('','少一点','','radio0','','del',''),r('','默认','','radio','','del',''),r('','多一点','','radio0','','del',''),r('','取消','','act','','del','')]}]},
-{id:'discard',title:'人格',h:'没保存就离开（现在）',gone:['确认框去掉（要你定）','改了就存，没有「没保存的改动」'],
- note:'现在改了没点保存就返回，会弹这个框。',
- groups:[{rows:[r('','放弃修改？','刚才的改动还没有保存。','val','','del',''),r('','继续编辑','','act','','del',''),r('','放弃','','act','','del','')]}]},
-{id:'manage',title:'管理人格',h:'管理人格（现在）',gone:['整页去掉（要你定）','只有一套人格，就是人格页上那一套；以前存过的其余几套不删，只是不显示'],
- note:'点一套弹面板：用这一套、改名、复制一份、删除；下面「新建人格」「预览完整提示词」。要改内容得先选用它，再回上一页调整。',
- groups:[{rows:[r('spark','我的风格','干练 · 回答更短','nav','在用','del',''),r('spark','周末模式','活泼 · 表情多一点','nav','','del',''),r('plus','新建人格','','act','','del','')]},
- {rows:[r('','预览完整提示词','','nav','','del','')]}]}
+{id:'opt',title:'Personality',h:'Three-degree bullet frames (now)',gone:['Take the frame off','Directly on the page'],
+ note:'Emoticons, response length, progress statement, one or three boxes at a time.',
+ groups:[{rows:[r('','Emoticons','','val','','del',''),r('','Less','','radio0','','del',''),r('','Default','','radio','','del',''),r('','More','','radio0','','del',''),r('','Cancel','','act','','del','')]}]},
+{id:'discard',title:'Personality',h:'Leave without saving (now)',gone:['- Check box off','Changed and saved. No "unsaved changes."'],
+ note:'Now change it and return without a touch, and you\'ll play this box.',
+ groups:[{rows:[r('','Giving up changes?','The changes just made have not been saved.','val','','del',''),r('','Continue editing','','act','','del',''),r('','Abandon','','act','','del','')]}]},
+{id:'manage',title:'Manage Personality',h:'Manager personality (now)',gone:['Take the whole page off','There\'s only one set of personality, the one on the personality page; the other sets that were saved are not deleted, but are not shown'],
+ note:'Click a set of panels: use this set, change name, copy one, delete; and the following "new personality" "prepare the full message". You have to choose to change the contents, then go back to the previous page.',
+ groups:[{rows:[r('spark','My style','..with a much shorter answer','nav','It\'s working','del',''),r('spark','Weekend Mode','Lively, more face','nav','','del',''),r('plus','New Personality','','act','','del','')]},
+ {rows:[r('','Preview Full Phrasing','','nav','','del','')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move it',def:'ULTRON-PRO, take care of it',move:'Move it',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -206,7 +206,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+   :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -234,7 +234,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Development tool','Communications','Efficiency','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -247,7 +247,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} Okay. → ${b} Okay.</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now.</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">Changed</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

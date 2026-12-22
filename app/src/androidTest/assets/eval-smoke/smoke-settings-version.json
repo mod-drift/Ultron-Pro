@@ -1,6 +1,6 @@
 {
   "id": "smoke-settings-version",
-  "goal": "帮我看一下这台手机的安卓版本是多少",
+  "goal": "Help me check the Android version of this phone",
   "apps": ["com.android.settings"],
   "category": "read",
   "requires": ["installed:com.android.settings"],

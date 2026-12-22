@@ -1,4 +1,4 @@
-<!-- 主循环给模型的提醒、说明与参考资料的来源标签。每条以「## 键」开头,下面是原文;{{名字}} 由代码填。 -->
+<!-- The source label for the alarm, description and reference to the model is to be recycled from the main. Each entry is to read## "Keys" starts,Here's the original.;{{Name}} By code. -->
 
 ## empty_reply
 Your reply was empty. Continue the task with your tools, or reply with your final answer to the user in text.

@@ -1,200 +1,200 @@
-# 电脑连接（MCP）：让电脑上和网页版的 AI 跟 ULTRON-PRO 说话
+# Computer Connection (MCP): Let computer and web version AI talk to ULTRON-PRO
 
-简体中文 | [English](mcp.en.md)
+CREDIT Chinese
 
-> 从电脑使用 ULTRON-PRO，先看[从电脑使用 ULTRON-PRO](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。想在终端或通过 Skill 使用，见 [CLI 与 Skill](cli.md)。
+> From the computer, use ULTRON-PRO, look at [Use ULTRON-PRO from computer](computer.md): How to choose between CLI+Skill and MCP, and how to connect. Use it at the terminal or via Skill, see [CLI and Skill](cli.md).
 
-打开「电脑连接」后，ULTRON-PRO 就是一个 MCP 服务器：电脑上或网页版的 AI（MCP 客户端）可以像你一样跟 ULTRON-PRO 说话，把你的原话交给它；ULTRON-PRO 在手机上用自己的方式去做（操作 App、用内置浏览器、处理文件），做的过程和结果它都看得到，原样告诉你。怎么做由手机上的 ULTRON-PRO 决定。
+When you open the "computer connection", ULTRON-PRO is a MCP server: a AI on a computer or on a web page can talk to ULTRON-PRO like you do, handing over your original words to it; ULTRON-PRO does it in its own way on a mobile phone (operates with App, uses an internal browser, processes files), and it does the process and results that you see, and it tells you exactly what it does on the phone.
 
-这些都在手机上「让 AI 用 ULTRON-PRO」那一页：侧栏最上面一行，设置里也有同一行。
+These are on the page on the phone "Let AI use ULTRON-PRO": the top line of the sidebar, and the same line in the settings.
 
-有两种连法，各有各的开关和令牌，可以都开：
+There are two ways of doing it, each with a switch and a token, and it can be opened:
 
-- **经 USB（推荐）**：手机用数据线连着电脑、开着 USB 调试，电脑上一条命令就能打开，不用碰手机。只在手机本机上监听，Wi-Fi 上连不到。
-- **经 Wi-Fi 或私有网络**：在手机的设置里打开，默认关着。电脑和手机在同一个 Wi-Fi，或在同一个私有 VPN 网络（组网工具建的虚拟局域网）里就能连上，不用路由器端口转发；这也是远程使用 ULTRON-PRO 的办法。
+- **via USB (recommended)**: Connect the phone to the computer with a data cable and turn on USB debugging. It can be opened with a command on the computer without touching the phone. It can only be monitored on the mobile phone itself and cannot be connected to Wi-Fi.
+- ** is open via Wi-Fi or private network **: in a cell phone setting, it is disabled by default. Computers and mobile phones are connected to the same Wi-Fi or to the same private VPN network (virtual local area network built by a network tool), without the use of router port; this is also a remote use of ULTRON-PRO.
 
-## 经 USB 连接（推荐）
+## Connect via USB (recommended)
 
-前提：电脑上有 adb，`adb devices` 里有这台手机；ULTRON-PRO 至少打开过一次（它要把脚本写到手机上）。
+Presumptuous: there's a phone on the computer, there's a phone on the phone, and there's a phone on the phone, and there's a phone on the phone.
 
-1. 在电脑上运行：
+1. Run on a computer:
 
    ```
-   adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh
+   adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/connect-computer.sh
    ```
 
-   它先启动 ULTRON-PRO 的手机助手（和「用电脑启动」一样，已经在运行就跳过），再打开 USB 方式，最后打印连接信息，形如：
+   It starts with a mobile phone assistant for ULTRON-PRO (like "start with a computer" and skips) and opens the USB mode, and finally prints the connection information, like:
 
    ```json
    {
        "transport": "streamable-http",
        "url": "http://127.0.0.1:8765/mcp",
        "headers": {
-           "Authorization": "Bearer <令牌>"
+           "Authorization": "Bearer <Earmark>"
        },
-       "token": "<令牌>",
+       "token": "<Earmark>",
        "port": 8765,
        "forward": "adb forward tcp:8765 tcp:8765",
        "boot": "17"
    }
    ```
 
-2. 把电脑上的 8765 端口转到手机上：
+2. Turn the 8765 port on the computer to the phone:
 
    ```
    adb forward tcp:8765 tcp:8765
    ```
 
-3. 在 MCP 客户端里添加一个 Streamable HTTP（也叫「HTTP」）类型的服务器：地址 `http://127.0.0.1:8765/mcp`，请求头 `Authorization: Bearer <令牌>`。配置文件的写法见下面「经 Wi-Fi 或私有网络连接」里的例子，把地址换成 `http://127.0.0.1:8765/mcp` 即可。
+3. Yes. MCP Add a new one to the client Streamable HTTP"and also called "HTTP) Type server: Address `http://127.0.0.1:8765/mcp`Requesting head `Authorization: Bearer <Earmark>`. The configuration file is written in the following way: Wi-Fi Or a private network connection. `http://127.0.0.1:8765/mcp` - Yeah.
 
-之后想再看连接信息：
-
-```
-adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json
-```
-
-打开以后：
-
-- 通知栏里常驻一条「ULTRON-PRO 正在运行」；ULTRON-PRO 退到后台也一直开着。远程连接没开时，手机上 设置 › 让 AI 用 ULTRON-PRO 顶部的卡片写着「只在身边能连」。
-- **拔插数据线**（或电脑上的 adb 重启过）之后，要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
-- 已经开着时再运行第 1 步的命令，令牌不变，已经配好的客户端照常能用。
-- **重启手机后自动关掉**，要再运行一次第 1 步的命令；这时令牌会换新的，客户端配置里的令牌也要换上。
-
-关掉（任一种都行，关掉后旧令牌立即作废，连接信息文件也删掉；下次打开换一个新令牌）：
+I want to read the connection later:
 
 ```
-adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off
+adb shell cat /sdcard/Android/data/com.wangzan101.ultronpro/files/mcp-usb.json
 ```
 
-或者在手机 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式 里关掉「经 USB 连接」，或者点通知上的「关闭」（Wi-Fi 那种开着的话也一起关）。
+After opening:
 
-脚本做的事也可以直接用命令做（打开后等一两秒连接信息文件才写好）：
+- Keep a field in the notice barULTRON-PRO The blogger says that the government is not in the process of implementing the law.ULTRON-PRO Backstage is open. When the remote connection is not open, it's on the phone. Settings › Jean. AI Use ULTRON-PRO The top card says, "Only close."
+- After **unplugging and unplugging the data cable** (or restarting adb on the computer), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
+- If you run the command in step 1 when it is already enabled, the token will remain unchanged and the configured client can still be used.
+- **Automatically shut down after restarting the phone**, you need to run the command in step 1 again; at this time, the token will be replaced with a new one, and the token in the client configuration must also be replaced.
+
+Turn off (any of them, the old token is disabled immediately after it is closed, and the connection information file is deleted; next time, open for a new token):
 
 ```
-adb shell am start-foreground-service -n com.wangzan101.mika/.mcp.McpService -a com.wangzan101.mika.mcp.USB_ON
-adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json
-adb shell am start-foreground-service -n com.wangzan101.mika/.mcp.McpService -a com.wangzan101.mika.mcp.USB_OFF
+adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/connect-computer.sh off
 ```
 
-## 经 Wi-Fi 或私有网络连接
+Or on the phone. Settings › Jean. AI Use ULTRON-PRO › Other connections "The men of the house are gone." USB Connect, or close on the dot notification (or click on the sign).Wi-Fi And if it's open, it's off.
 
-### 打开
+Scripts can also do it directly by command (to connect the information file in a second or two after opening):
 
-1. 打开 ULTRON-PRO 的 设置 › 让 AI 用 ULTRON-PRO › 其他连接方式，在「电脑在身边」里打开「经 Wi-Fi 连接」。网络访问默认关闭。
-2. 打开后通知栏里会常驻一条「ULTRON-PRO 正在运行」，表示 ULTRON-PRO 在后台监听；要关就回到上一步的开关关掉。
-3. 打开后，「经 Wi-Fi 连接」下面列出手机的地址（如 `http://192.168.1.5:8765`），点电脑能访问的那一个复制；再回到 让 AI 用 ULTRON-PRO 页，在「接一个新的 AI」的「填地址和令牌」里复制「请求头的值」（或者直接复制整段「MCP 配置」）。在 MCP 客户端里添加：地址后面加 `/mcp`，请求头 `Authorization: Bearer <令牌>`，例如
+```
+adb shell am start-foreground-service -n com.wangzan101.ultronpro/.mcp.McpService -a com.wangzan101.ultronpro.mcp.USB_ON
+adb shell cat /sdcard/Android/data/com.wangzan101.ultronpro/files/mcp-usb.json
+adb shell am start-foreground-service -n com.wangzan101.ultronpro/.mcp.McpService -a com.wangzan101.ultronpro.mcp.USB_OFF
+```
+
+## Connect via Wi-Fi or private network
+
+### Open
+
+1. Open the ULTRON-PRO Settings › to allow AI to open "linking through Wi-Fi" in "computers around" using ULTRON-PRO › and other connections. Network access is defaulted to close.
+2. A "ULTRON-PRO is running" is posted in the notification bar when it is open, which means that ULTRON-PRO is listening backstage; to turn off the switch, you can turn back on the previous step.
+3. After opening, "The Passion Wi-Fi "Close the address of the cell phone below (e.g. `http://192.168.1.5:8765`), click the copy that the computer can access; return Jean. AI Use ULTRON-PRO Page, "Take a new one." AI"Put your address and tokens" to copy "the value of the header requested" (or copy the whole paragraph directly)MCP Configure in. MCP Add to client: Add after address `/mcp`Requesting head `Authorization: Bearer <Earmark>`for example
 
    ```json
-   {"mcpServers": {"mika": {"url": "http://192.168.1.5:8765/mcp", "headers": {"Authorization": "Bearer <令牌>"}}}}
+   {"mcpServers": {"ultronpro": {"url": "http://192.168.1.5:8765/mcp", "headers": {"Authorization": "Bearer <Earmark>"}}}}
    ```
-4. 在客户端里连接或刷新工具，能列出 ULTRON-PRO 的工具就是连上了。
+4. Connect or refresh a tool to the client that lists ULTRON-PRO is connected.
 
-连别的 AI 都在 让 AI 用 ULTRON-PRO 页的「接一个新的 AI」里，页顶一段话列出能接的 AI，下面三种接法选一种（块与块之间写「或」，不是三步），按那个 AI 要你填什么来选，每样右边一个「复制」：**填地址和令牌**——AI 的 MCP 设置能填网址和请求头、或能粘一段 JSON 的（WorkBuddy、豆包工作、Cursor，Claude Code、Codex 的配置文件），分别复制服务器网址、请求头名称 `Authorization` 和请求头的值 `Bearer <令牌>`，传输类型选 HTTP，要粘整段的就复制分隔线下面的「MCP 配置（JSON）」；**只填网址，授权页输授权码**——只有一个网址框、填不了请求头的网页版 AI（claude.ai、Claude Desktop、Today），复制网址，在授权页里输入授权码，见下面「网页版 AI」；**发一段话，让它自己连**——会自己动手配置的 Agent（Manus、Claude Code、Codex），复制连接说明发给它，它自己选 Skill、CLI 还是 MCP 并连上。说明里带着访问令牌（远程就绪时还写明就连这台手机的公网地址、不走数据线），不用再单独给令牌，只发给你自己的 AI。授权码那种要先打开远程连接（没开时那一块只有「去打开」）；填地址和令牌开了远程连接或「经 Wi-Fi 连接」就能用。每次复制连接说明、请求头的值、MCP 配置或命令行的访问令牌，带出去的都是一个新令牌，一个 AI 一个；复制了没人用的令牌 7 天后失效。远程就绪后 让 AI 用 ULTRON-PRO 页顶上只剩「远程连接 · 已就绪」一行，下面是「接一个新的 AI」「和 ULTRON-PRO 的对话」，再下面「已接入的 AI」把所有连进来的 AI 列在一起（授权码接入的、凭令牌接入的、经数据线的），名字后面的小标签写经远程、Wi-Fi 还是 USB，下面写最近什么时候用过。点一个进去看它怎么接的、它交来的对话，最下面「移除」：它的令牌或授权当场作废，交来的对话留着。经数据线的拔线就断，不在这里移除。以前版本大家共用的那个访问令牌照样能用，用它连进来的也列出来，移除其中一个会换掉这个共用令牌，用它的一起断开（页上会先说清）。「其他连接方式」里是经 USB、经 Wi-Fi 的开关，还有「自建网关」和「命令行和 Skill」；「命令行和 Skill」页有访问令牌和「安装和命令文档」（打开[命令行说明](cli.md)）。使用 CLI 时网络方式用 HTTP 根地址和令牌文件（`mika connect --url http://地址:8765 --token-file …`），不需要 MCP 配置。常驻通知不想看到时，长按它在系统里关掉这一类通知，电脑连接照常可用。
+And the other. AI It's all here. Jean. AI Use ULTRON-PRO "Take a new page." AI"In the top of the page, list the answers. AIThe next three in three ways, one (write between blocks "or" instead of three steps), press that. AI What do you have to fill in for a copy of each item?**Fill in address and tokens**——AI It's... MCP Setup to fill the address and request header, or to stick a section JSON ..of theWorkBuddy♪ Bean bagwork, ♪Cursor，Claude Code、Codex , copy the server web site, request header name `Authorization` Value of the header of the request `Bearer <Earmark>`, transfer type selection HTTP, copy the entire section below the partition lineMCP ConfigureJSON）」；**Only fill in the web site.**: only one web page box that does not fill the request header AI（claude.ai、Claude Desktop、Today) Copy the web site and enter the authorized number on the authorized page, as shown in the "Web version" below AI」；**Just say something and let it go.**- We'll do it ourselves. Agent（Manus、Claude Code、Codex) Copy the link description to it. It's a choice. Skill、CLI Or is it? MCP And it's connected. It's a sign with access. It's not for you to give it to yourself. AI. The authorization code type opens the remote connection first (the piece is "go open" when it is not open); the address and token are filled with a remote connection or "mode" Wi-Fi Connect is enabled. Each time a connection is copied, the value of the header requested,MCP Configure or command line access tokens, all of which are new. AI One; copying a token that nobody uses. 7 Queens are not working. Remotely ready. Jean. AI Use ULTRON-PRO There's only "Loving Connect" on top of the page. · "Ready" line, "Take a new one." AI"and ULTRON-PRO "The dialogue" and "the accessed." AI"All connected in. AI Columns (authority code access, token access, data line) with small labels written by remote,Wi-Fi Or is it? USBThe following is written when it was recently used. One of the things that went in and looked at it was the conversation it was supposed to have, the one it was supposed to be "removed" at the bottom: its token or authorization was to be invalidated on the spot, and the conversation was left. The access license plate was broken by the data line, not removed here. The same access card pattern that you used in the previous version, which was listed in the list, was used to remove one of the shares, and to replace the one with the one that was to be cut off. USBI'm sorry. Wi-Fi The switch, the "self-built gateway" and the "order line and the Skill"Order line and SkillAccess tokens and "Setting and Command Documents" (open)[Command Line Description](cli.md)Photo by Flickr user /enclaved CLI Time-based network mode HTTP Root address and token file (%2)`ultronpro connect --url http://Address:8765 --token-file …`) ) ) , don't need MCP Configure. Computer connections are available when the permanent notice does not want to be seen, and long-term notice is disabled in the system.
 
-令牌和服务商的 API Key 一样加密存在手机上。关掉开关，端口就关了（USB 那种还开着的话，只留本机上的监听）。默认端口 8765 被手机上其他服务占用时，页面上会写「没能开启：…」，点「换个端口」换一个（1024–65535），改完立即生效；电脑上的 `connect` 和 `adb forward` 都以手机上显示的端口为准。
+The passwords and service provider's API-Key are encrypted on the phone. Turn off the switch, the port is closed (USB, if it is still open, leave the bug on the machine). The default port of 8765 is occupied by other services on the phone, and the page says "No:...", "1024-65535" replaced by "1024" and is immediately effective; both `connect` and `adb forward` on the computer are based on the port displayed on the phone.
 
-### 从电脑连接
+### Connect from computer
 
-- **同一个 Wi-Fi**：用列表里那个 Wi-Fi 地址（通常是 `192.168.*.*` 或 `10.*.*.*`）。
-- **私有 VPN 网络**：手机和电脑都加入同一个网络后，用列表里那个网络的地址（这类网络常用 `100.64.*.*` 到 `100.127.*.*` 一段）。
-- 手机走移动数据、或者对方是公网地址时，ULTRON-PRO 不接受连接。
+- **Same Wi-Fi**: Use the Wi-Fi address in the list (usually `192.168.*.*` or `10.*.*.*`).
+- **Private VPN Network**: After both the mobile phone and the computer join the same network, use the address of that network in the list (the range from `100.64.*.*` to `100.127.*.*` is commonly used in this type of network).
+- ULTRON-PRO does not accept the connection when the phone uses mobile data or the other party is a public network address.
 
-在 MCP 客户端里添加一个「HTTP」（也叫 Streamable HTTP）类型的服务器，填地址，并加上请求头 `Authorization: Bearer <令牌>`。不同客户端的配置文件写法略有不同，大多是这个样子：
+Yes. MCP Add a 'to the client 'HTTP* And I'm not sure I'm gonna be able to help you Streamable HTTP) type server, fill in the address, and add the header of the request `Authorization: Bearer <Earmark>`. The configuration file is written slightly differently from the client, mostly in this way:
 
 ```json
 {
   "mcpServers": {
-    "mika": {
+    "ultronpro": {
       "type": "http",
       "url": "http://192.168.1.23:8765/mcp",
-      "headers": { "Authorization": "Bearer <令牌>" }
+      "headers": { "Authorization": "Bearer <Earmark>" }
     }
   }
 }
 ```
 
-也可以先用命令行试一下（把地址和令牌换成自己的）：
+You can also try with a command line (to replace your address and token with your own):
 
 ```sh
 curl -s http://192.168.1.23:8765/mcp \
-  -H "Authorization: Bearer <令牌>" \
+  -H "Authorization: Bearer <Earmark>" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-## 远程连接
+## Remote connection
 
-远程连接在 设置 › 让 AI 用 ULTRON-PRO 顶部的卡片上打开，卡片写着它现在的状态。默认 **用 Tailscale**（不用服务器）；要换成 **自建网关**，在「其他连接方式 › 自建网关」点「用自己的服务器（自建网关）」（Tailscale 开着时要先退出 Tailscale 才能点），网关配对前点「改用 Tailscale」换回来。两种都由手机鉴权：每个请求要访问令牌或网页版 AI 的授权，和 Wi-Fi 连接共用一个访问令牌。
+Remote Connecting in Settings › Jean. AI Use ULTRON-PRO The top card opens, the card says its current status. Default **Use Tailscale**(no server); to replace **Self-build gateway**, in "Other Connections" › The site of the self-built gateway "uses its own server (self-built gateway)" (in the form of a self-built gateway) (in the form of a self-built gateway) is used to create a new user-friendly portal (in the form of a self-built gateway).Tailscale You have to quit when you open it. Tailscale The gateway is set up with a prefix. Tailscale* In exchange for the phone. Both are subject to mobile phone access: each request is to access a token or a web page version AI and Wi-Fi Connect to share an access token.
 
-### 用 Tailscale（不用服务器）
+### Use Tailscale (no server required)
 
-ULTRON-PRO 在手机里跑一个 Tailscale 节点，用你自己的免费 Tailscale 账号拿到一个公网 https 地址（`https://mika.<你的网络名>.ts.net`），claude.ai、ChatGPT 和任何地方的电脑都能连。不会自动开启，点了才开始：
+ULTRON-PRO runs a Tailscale node on the phone, gets a public network with your own free Tailscale account (https), claude.ai, ChatGPT and computers anywhere. It does not automatically turn on, but starts at a click:
 
-1. 在顶部卡片点「登录 Tailscale」，再点「去登录」，在浏览器里登录或注册 Tailscale（可用 GitHub、Google、Microsoft 账号）。
-2. 卡片写着「还差一步」时点「去开启」，在打开的网页上点「Enable Funnel」（同时打开 HTTPS 证书和公网权限，只做一次）。
-3. 卡片变成「已就绪 · 在哪都能连」，下面是 MCP 地址（`https://….ts.net/mcp`），点「复制」。接 AI 都在「接一个新的 AI」里：能填请求头或配置的用「填地址和令牌」；claude.ai、Claude Desktop、Today 用「只填网址，授权页输授权码」，见下面「网页版 AI」；Manus、Claude Code、Codex 也可以用「发一段话，让它自己连」，远程就绪时说明里已带上手机的公网地址。
+1. On top of the card point "Loging in Tailscale", and then "Go to login" and log in or register Tailscale (available account numbers for GitHub, Google, Microsoft).
+2. The card says "Go to the door" when it's close, and "Pilot" on the page that's open."Enable Funnel* Opened at the same time HTTPS Certificates and Internet privileges, only once).
+3. The card becomes "ready"  "Whereever it can be." Here we go. MCP Address (%1)`https://….ts.net/mcp`) , dot "copy" . AI "Take a new one." AIIn: "Address and tokens" to fill in the header or configuration of the request.claude.aiClaude DesktopToday Use "To address only, " to lose the authorized page. See the "Web version" below. AIManusClaude CodeCodex The Internet address of the mobile phone is also available in the remote-ready statement, which is "speak a message and connect it" (see below).
 
-加密在手机上才解开，Tailscale 的中转服务器看不到内容；第一次就绪前手机要申请证书，大约半分钟。这个地址是公开的（证书记录可查），会有扫描请求，没有令牌或授权一律拒绝。点就绪的卡片进「远程连接」页，那里的「退出 Tailscale」让这台手机离开你的 Tailscale 网络、关掉远程连接，并撤销网页版 AI 的授权。只有 arm64 手机带这个功能，别的手机只有自建网关。
+The #StandingCloseClauseCellCellCellCellTailscale The server that is on the list does not see the content; the first phone is required to apply for a certificate for about half a minute. The address is open (certificate record available). Tailscale"Let this phone leave you." Tailscale Network, shut down remote connections and cancel web pages AI The authorization. Only. arm64 The cell phone is this feature, and the other phones are self-built gateways.
 
-### 自建网关
+### Self-built gateway
 
-公网远程连接也可使用自托管网关：在「其他连接方式 › 自建网关」换成自建网关、配对后打开「允许远程访问」，用「复制 MCP 地址」「复制 MCP 配置」把 HTTPS 配置给支持 Authorization 请求头的客户端。手机主动连接，不需要同一 Wi-Fi 或 VPN。CLI / Skill 用 `mika connect --url <网关地址> --token-file <令牌文件>` 连，共用手机的局域网访问令牌，由手机鉴权；网关不管理访问令牌。首版为单用户、单设备，部署见[自托管远程 CLI / MCP](dev/remote-mcp.md)。网关终止 HTTPS，可读取转发内容，请使用可信网关。
+Public network remote connections can also be used for the hosting gateway: in "other connections" › Replace the self-build gateway with the self-build gateway, open "Application of remote access" after pairing, and use "Choose" MCP Address "Choose" MCP Configure HTTPS Configure to Support Authorization The client in the request header. The mobile phone is active, no one needs the same. Wi-Fi or VPN。CLI / Skill Use `ultronpro connect --url <Gateway Address> --token-file <token file>` The first edition is a single user, single device, and is available for deployment.[Remotely Host CLI / MCP](dev/remote-mcp.md). Gateway terminated HTTPS, retransmittances are read, using a credible gateway.
 
-### 网页版 AI（claude.ai、Claude Desktop、Today 等）
+### Web version of AI (claude.ai, Claude Desktop, Today, etc.)
 
-这类 AI 跑在别人的服务器上，配置里填不了请求头，只认授权登录（OAuth）。远程访问就绪后（Tailscale 出现了地址，或网关配好、打开了「允许远程访问」）：
+This type of AI runs on someone else's server, does not fill in the header, only recognizes the authorized login (OAuth). Remote access is available (Tailscale appears, or the gateway is installed, and "apologizing remote access" is opened:
 
-1. 在手机 设置 › 让 AI 用 ULTRON-PRO › 接一个新的 AI 的「只填网址，授权页输授权码」里复制网址（`https://….ts.net/mcp` 或 `https://你的域名/mcp`），下面是授权码。
-2. 在 AI 的「添加连接器」（名字因产品而异）里粘贴这个地址，点连接。
-3. 弹出的授权页由手机上的 ULTRON-PRO 提供（经 Tailscale 或网关转发）。核对授权完要跳回的网站，输入手机上显示的 6 位授权码，点「允许」。
+1. On the phone. Settings › Jean. AI Use ULTRON-PRO › Take a new one. AI The site is copied in the "Together Only, Authorization Pages" page.`https://….ts.net/mcp` or `https://Your domain name./mcp`) and the authorization code is below.
+2. Paste this address in the AI 'Additional connector' (name varies from product to product), point-to-point.
+3. The popup authorization page is provided by ULTRON-PRO on the phone (repeated via Tailscale or gateway). Checking the website where the authorization is to be jumped, enter the 6 position authorization number displayed on the phone, with a point of "permissible".
 
-授权码用一次就换，也可以点「换一个」；全局连错 5 次先锁一分钟。授权过的 AI 和别的 AI 一起列在「已接入的 AI」里，点进去可以单个「移除」，取消配对网关、退出 Tailscale 时也一并撤销。拿到的令牌和访问令牌权限一样（同样的对话、同样看手机上的「亮屏和解锁」开关），只是一小时一换、可以单独收回。要求手机和网关都是这个版本或更新；旧网关照常转发 MCP，只是网页版 AI 连不进来。
+The authorization code is changed once, or can be replaced by a "switch"; the whole is wrong 5 is locked for one minute. Authorized AI and other AI are listed together in the "accessed AI", and the drop-in is possible, as is the cancellation of the twinkling gateway and the withdrawal of Tailscale. The token is obtained as with access to the token (the same conversation, the same view on the cell phone "light screen unlock" switch) and can be removed in one hour. The mobile phone and the gateway are requested to be used as this version or updated; the old gateway is regularly transmitted to MCP, but the web page version is not accessible.
 
-## 工具
+## Tools
 
-连上之后，电脑或网页版 AI 只有三件工具。它们像你一样跟 ULTRON-PRO 说话：你的原话交给 ULTRON-PRO，由 ULTRON-PRO 自己决定是直接回答、开始在手机上做事，还是接着处理已经在办的事。别的 AI 和你在 ULTRON-PRO 里打字走的是同一条路，看到的也是同一段对话。
+After the connection, there are only three tools for a computer or web version of AI. They talk to ULTRON-PRO like you: ULTRON-PRO, and ULTRON-PRO decides whether to answer directly, start working on a cell phone or continue working on what is already done. Other AI and you type in ULTRON-PRO are on the same path, and you see the same conversation.
 
-| 工具 | 参数 | 做什么 |
+| Tools | Parameters | What for? |
 | --- | --- | --- |
-| `mika_send` | `text`（必填，你的原话）、`conversation`、`new`、`attachments`（可选） | 把一句话交给 ULTRON-PRO，等 ULTRON-PRO 回完这一句再返回（通常几秒；回得久时先返回 `replying: true`）。返回这段对话里新的内容和游标 `cursor`。回答 ULTRON-PRO 的问题、补一句要求、让它停下，都是再发一句话。没带 `conversation` 时接着这个 AI 最近的那段对话；你说了要开新对话，它传 `new: true`。`attachments` 是 `mika_file` 传完的上传编号，带附件的一句和在 ULTRON-PRO 里一样直接开始做。 |
-| `mika_read` | `conversation`、`cursor`（可选） | 看 `cursor` 之后的新内容：ULTRON-PRO 说的话、在办的事走过的每一步、在等你回答的问题、结果和文件。ULTRON-PRO 说了话、要你回答或处理、做完了时马上返回；普通的进展不单独返回，随下一次一起给，一步不少。不带 `conversation` 时列出最近的对话，包括你在手机上开的。 |
-| `mika_file` | 传：先 `name`、`size`，再 `upload_id`、`offset`、`data`（Base64，每块最多 128 KiB），放弃用 `upload_id`、`discard: true`；取：`conversation`、`file_id`、`offset` | 把电脑上的文件传给 ULTRON-PRO（每次最多 9 件、合计 200 MiB），或取走对话里的文件。图片直接作为图片返回，AI 能看、能给你看；别的文件按 Base64 分块读。 |
+| `ultronpro_send` | `text` (To be filled in, your original), `conversation`, `new`, `attachments` (optional) | Turn one sentence to ULTRON-PRO, and then return to ULTRON-PRO (usually for seconds; return to `replying: true` when it is long). Return to this conversation with new content and a cursor `cursor`. Answering the question of ULTRON-PRO, adding a request and stopping it is a second sentence. Without `conversation`, follow this recent AI conversation; you said you were going to open a new conversation, it was passed to `new: true`. `attachments` is the upload number of `ultronpro_file`, with the one in the attachment and the one in ULTRON-PRO. |
+| `ultronpro_read` | `conversation`, `cursor` (optional) | Look at new things that follow `cursor`: ULTRON-PRO says, every step of the way, every question you're doing, the result and the document. ULTRON-PRO says, asks you to answer, or to process, and then returns when you're done; ordinary progress does not go back alone, and next time, a lot of it. When you don't `conversation`, list the most recent conversations, including those you have on your phone. |
+| `ultronpro_file` | Pass: `name`, `size`, `upload_id`, `offset`, `data` (Base64, maximum 128KK7KT, each block), relinquished from `upload_id`, `discard: true`; taken from: `conversation`, `file_id`, `offset` | The picture returns as a picture, and the AI can see and show you; the other files are read in the Base64 section. |
 
-返回的文字就是这段对话此刻的样子，一行一项：谁说了什么（经别的 AI 说的标「via …」）、ULTRON-PRO 说了什么、派出的事、带的文件（每个带 `file_id`），最后是「In progress」下在办的事：状态、走过的每一步、在等什么（问题原文和选项）。长结果在 ULTRON-PRO 交给你的文档里，回话里是结论和要点。
+The text returned is what this conversation is about, one line: who said what (after another AI says "via" ), what ULTRON-PRO said, what sent, what with the file (each with `file_id`), and what was going on under "In5KT": state, every step through, what was waiting for (in original language and options). The long result is in ULTRON-PRO, which is in your file, and in your reply is the conclusion and the main point.
 
-- **等多久**：由手机定，AI 不用填。一次调用手机最多等 20 秒；各家 AI 等一次调用的上限不同，手机记下每个 AI 实际在多久时放弃，之后只等到那之前的四分之三。`mika_send` 到时间还没回完时返回 `replying: true`，用 `mika_read` 接着拿，不丢不重；就算某次被 AI 那头掐断，ULTRON-PRO 照常做，下次看从游标接上。
-- **接哪段对话**：带了 `conversation` 就接那段；没带就接这个 AI 最近说过话的那段，不论隔了多久。那段在手机上删了时开一段新的，返回里的 `note` 会说明。
-- **在手机上接着说**：别的 AI 开的对话就是普通对话，手机上打开就能接着说，是同一段对话、同一件事；它下次 `mika_read` 看得到你在手机上说的。
-- **能做的事和手机上一样**：授权过的 AI 就是你本人，交给 ULTRON-PRO 的事和在手机上打字一样，包括建定时、读你授权的文件夹、生成图片和音视频、操作手机上的 App。付款、确认、交给你亲手做的一步仍只能在手机上做。
-- **通知**：AI 正用 `mika_read` 跟着时，做完了它会告诉你，手机上不另发通知；它没在跟时照常通知。要你在手机上确认或接手的，总会通知。
-- **出错时**：返回一句能原样转给你的话，比如「ULTRON-PRO 还没设置模型，请在手机上打开 ULTRON-PRO 设置」。
+- **How long to wait**: determined by the mobile phone, no need to fill in the AI. The phone can wait up to 20 seconds for a call; each AI has a different upper limit for waiting for a call. The phone records how long each AI actually gives up, and then only waits three-quarters of the time before that. `ultronpro_send` returns `replying: true` when the time has not finished, and uses `ultronpro_read` to take it again, without losing or weighing it down; even if it is cut off by the AI ​​at one time, ULTRON-PRO will continue to do it as usual and will be connected from the cursor next time.
+- **Which conversation to pick up**: If `conversation` is brought, pick up the conversation; if not, pick up the conversation that the AI has recently spoken to, no matter how long it has been. If you delete a section on your phone and open a new one, the `note` in the return page will explain it.
+- **Continue talking on the phone**: The conversations opened by other AIs are ordinary conversations. You can continue talking when you open it on the phone. It is the same conversation and the same thing; next time it `ultronpro_read` can see what you said on the phone.
+- **You can do the same things as on your mobile phone**: The authorized AI is you, and the things you can do with ULTRON-PRO are the same as typing on your mobile phone, including setting up schedules, reading your authorized folders, generating pictures and audio and video, and operating apps on your mobile phone. The steps of payment, confirmation, and handover can still only be done on your mobile phone.
+- **Notification**: When AI is using `ultronpro_read` to follow, it will tell you when it is finished, and no other notification will be sent on the phone; when it is not following, it will notify you as usual. If you are asked to confirm or take over on your mobile phone, you will always be notified.
+- **: Return a sentence that can be passed to you as it is, for example, "ULTRON-PRO has not set a model. Please open the ULTRON-PRO settings on your phone".
 
-连上时，ULTRON-PRO 会告诉对方它在手机上能做什么（和 ULTRON-PRO 自己看的是同一份能力清单），并请对方把 ULTRON-PRO 的话原样给你看，尤其是问题、选项和要你在手机上做的那一步。
+When connected, ULTRON-PRO will tell the other person what it can do on the phone (and ULTRON-PRO is looking at the same list of capabilities) and ask the other person to show you what ULTRON-PRO says, especially the problem, the options and the step you have to make on the phone.
 
-亮屏和解锁、打电话、小应用这些，也是直接跟 ULTRON-PRO 说，比如「把手机解锁」「给 138… 打个电话问营业时间」「在记账本里记一笔 30 元午饭」。亮屏和解锁看手机 设置 › 手机操作 里的「亮屏和解锁」（默认开），和 ULTRON-PRO 自己的任务、定时任务、聊天软件共用这一个开关。
+The flashscreen unlocks, calls, small applications, and then goes directly to ULTRON-PRO, saying, "Locking your cell phone, "Calling 138... to open business time." "Set a 30 bell lunch in the bookkeeping book." The flashscreen unlocks the phone, sets the "lightscreen and beam lock" (defaultly open) in the cell phone operation, and shares this switch with ULTRON-PRO's own mission, scheduled task, chat software.
 
-## 安全
+## Security
 
-- **默认关闭**，打开后才监听；关掉立即停止。
-- **USB 方式只在本机（127.0.0.1）上监听**，Wi-Fi 和别的网络上连不到，电脑经 adb 的端口转发进来。手机上别的 App 也能连本机端口，所以照样要令牌，而且 USB 的令牌只认本机来的连接。
-- **只有电脑能打开 USB 方式、拿到它的令牌**：ULTRON-PRO 的这个服务只接受持有 `INTERACT_ACROSS_USERS_FULL` 权限的调用方，adb shell 有，普通 App 拿不到（这个权限也没法用 adb 授给别的 App）。令牌写在 ULTRON-PRO 的外部文件目录里（`/sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json`），安卓 11 起别的 App 读不到这个目录，只有 ULTRON-PRO 和 adb shell 读得到。
-- **每个请求都要带令牌**。令牌是 32 字节的随机数，按常量时间比较；同一个地址一分钟内错 5 次，就先封一分钟。
-- **不接受浏览器的请求**：带 `Origin` 请求头的一律拒绝，网页没法借你的浏览器碰到这个端口。
-- **只接受私有网络**：两端都必须是局域网、私有 VPN 网络或本机的地址，公网地址来的连接当场断开。
-- **连上的就是你本人**：持有令牌或授权过的 AI 能做的事和你在手机上一样，能看到、接着说你在手机上开的对话，所以令牌别给别人，授权页只在自己的 AI 上点「允许」。
-- **花钱和确认只能在手机上**：付款、需要你同意的操作、交给你亲手处理的一步，只能在手机上做，别的 AI 替你答不了。
-- 经别的 AI 说的话在对话里标着是从哪来的（「经 Claude」）。
-- 传输是明文 HTTP，只适合在自己信任的网络里用；令牌别发给别人，怀疑泄露就在「已接入的 AI」里移除用它的那个 AI，再给它复制一份新的。
+- **Close by default**, monitor only after turning it on; stop immediately after turning it off.
+- **USB mode only monitors on this machine (127.0.0.1)**. Wi-Fi and other networks cannot be connected. The computer forwards it through the adb port. Other apps on the phone can also connect to the local port, so a token is still required, and the USB token only recognizes connections from the local computer.
+- **Only the computer can open the USB mode and get its token**: This service of ULTRON-PRO only accepts callers with `INTERACT_ACROSS_USERS_FULL` permission, which is available in adb shell and cannot be obtained by ordinary apps (this permission cannot be granted to other apps using adb). The token is written in the external file directory of ULTRON-PRO (`/sdcard/Android/data/com.wangzan101.ultronpro/files/mcp-usb.json`). Other apps starting from Android 11 cannot read this directory, only ULTRON-PRO and adb shell can read it.
+- **Every request comes with a token**. The token is a 32-byte random number that is compared in constant time; if the same address is incorrect five times within a minute, it will be blocked for one minute.
+- **Do not accept requests from browsers**: Request headers with `Origin` will be rejected. Web pages cannot access this port through your browser.
+- **Only accept private networks**: Both ends must be LAN, private VPN network or the address of this machine. The connection from the public network address will be disconnected on the spot.
+- ** is on your own **: The same thing you can do on your phone, seeing and continuing your conversation on your phone, so the token is not for anyone else, and the authorized page is only allowed on your AI.
+- **Spending and confirmation can only be done on your mobile phone**: Payments, operations that require your consent, and steps that are left to you to handle can only be done on your mobile phone, and other AI cannot answer the questions for you.
+- The conversation was marked by other AI words ( "through Claude" ).
+- The transmission is an explicit HTTP, which is only suitable for use in a network that you trust; the token is not sent to anyone who suspects that the leak will remove the AI that used it in the "connected AI" and then copy it a new one.
 
-## 用不了时
+## When out of use
 
-- **列表里没有地址**：手机没连 Wi-Fi，也没连私有 VPN 网络。
-- **状态写「没能开启」**：端口可能被别的 App 占了；关掉再打开试试。
-- **USB 方式的脚本提示文件不存在**：先打开一次 ULTRON-PRO，等几秒再试；还是没有的话，手机上的 ULTRON-PRO 版本还不带这个功能。
-- **经 USB 连不上**（`curl` 报连接被拒或断开）：再运行一次 `adb forward tcp:8765 tcp:8765`；手机重启过的话，先再运行一次打开的命令。
-- **电脑上 8765 端口被别的程序占了**（转发报 `cannot bind`，或者连上后返回的不是 ULTRON-PRO 的内容）：电脑这边换一个空闲端口，比如 `adb forward tcp:18765 tcp:8765`，再把配置里的地址改成 `http://127.0.0.1:18765/mcp`。手机那边不用改。
-- **返回 429**：同一个地址错的令牌试了太多次，等一分钟再试。经 USB 时手机上所有连本机端口的都算同一个地址。
-- **电脑连不上**：确认两边在同一个网络；有的 Wi-Fi（比如访客网络）不让设备之间互相访问。
-- **事情没开始**（ULTRON-PRO 说开始了，过一会儿说没做成）：打开一下手机上的 ULTRON-PRO 再试。安卓有时不让后台的 App 自己开始干活，打开过 ULTRON-PRO 之后就好了。
-- **一直停在等解锁**：多半是手机锁屏了。在手机上解锁，或在 设置 › 手机操作 里开着「亮屏和解锁」时跟 ULTRON-PRO 说「把手机解锁」。
+- **No address in list**: The phone is not connected to Wi-Fi or a private VPN network.
+- ** status writing "not opening" **: Port may have been taken over by another App; turn it off and try again.
+- **USB mode script prompt file does not exist**: Open ULTRON-PRO first, wait a few seconds and try again; if it still does not work, the version of ULTRON-PRO on the mobile phone does not have this function.
+- **Unable to connect via USB** (`curl` reports that the connection is refused or disconnected): Run `adb forward tcp:8765 tcp:8765` again; if the phone has been restarted, run the opening command again.
+- 8765 ports on ** are occupied by other programs (transmitting `cannot bind` or not connected to ULTRON-PRO): change the empty port on the computer, for example, `adb forward tcp:18765 tcp:8765`, and change the address of the configuration to `http://127.0.0.1:18765/mcp`. The mobile phone is not changed.
+- **Return 429**: The wrong token with the same address has been tried too many times, wait a minute and try again. When using USB, all ports on the phone connected to the local port count as the same address.
+- **Computer cannot connect**: Confirm that both parties are on the same network; some Wi-Fi (such as guest network) do not allow devices to access each other.
+- ** didn't start, and later it didn't work: turn on the ULTRON-PRO on the phone. Andre sometimes doesn't let App work on its own, and then it's just after ULTRON-PRO.
+- ** has been waiting to unlock **: Mostly the phone is locked. Unlocking on the phone, or using the "lightscreen and unlock" in the "show" cell phone operation with ULTRON-PRO.

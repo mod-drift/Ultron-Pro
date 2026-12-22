@@ -1,66 +1,66 @@
-# 开发文档
+# Development documentation
 
-简体中文 | [English](README.en.md)
+CREDIT Chinese
 
-写给想读代码、改代码、补知识的人。用户文档在[上一级](../README.md)。
+Write to someone who wants to read, change, and complete their knowledge. User documents are on [Upper](../README.md).
 
-## 先读
+## Read first
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [architecture.md](architecture.md) | 按代码现状写的整体结构，带类名和文件路径：主循环、工具、手机操作、浏览器、沙箱、电脑连接、知识与技能 |
-| [roadmap.md](roadmap.md) | 已完成、接下来、已知问题与暂缓 |
-| [capabilities.md](capabilities.md) | 能力模块（architecture 第 6 节拆出）：手机、网页、沙箱、看图、视频、子任务、电脑连接 |
-| [ui.md](ui.md) | 界面与可见性（第 15 节拆出）：主题、导航、对话页、悬浮胶囊、诊断信息、界面语言等 |
-| [voice-input.md](voice-input.md) | 语音输入（第 16 节拆出）：语音目录、引擎选择、本机离线识别 |
-| [calls.md](calls.md) | AI 电话与语音通话（第 19 节拆出） |
+| [architecture.md](architecture.md) | Overall structure by code status, with class names and file paths: main cycle, tools, mobile phone operations, browsers, sandboxes, computer connections, knowledge and skills |
+| [roadmap.md](roadmap.md) | Completed, followed, known problems and moratoriums |
+| [capabilities.md](capabilities.md) | Competency module (%)architecture I'm sorry. 6 Section: Cell phones, web pages, sandboxes, viewers, videos, subtasks, computer connections |
+| [ui.md](ui.md) | Interface and Visibility (No. 15 Sections: themes, navigation, dialogue pages, suspension capsules, diagnostic information, interface language, etc. |
+| [voice-input.md](voice-input.md) | Voice input (No. 16 Section removed: voice catalogue, engine selection, offline recognition |
+| [calls.md](calls.md) | AI telephone and voice calls (discovered from 19) |
 
-## 写知识和技能
+## Write knowledge and skills
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [knowledge-format.md](knowledge-format.md)（[English](knowledge-format.en.md)） | 内置 App 知识（`APP.md`）、网站知识（`SITE.md`）和技能（`SKILL.md`）的格式 |
-| [skill-scripts.md](skill-scripts.md) | 知识和技能自带的脚本怎么放、在沙箱里怎么运行 |
+| [knowledge-format.md](knowledge-format.md)（[English](knowledge-format.en.md)） | Format for internal App knowledge (`APP.md`), web knowledge (`SITE.md`) and skills (`SKILL.md`) |
+| [skill-scripts.md](skill-scripts.md) | How do you put your own scripts of knowledge and skills in the sandbox? |
 
-## 专题说明
+## Topic description
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [phone-data.md](phone-data.md) | 手机数据直读直写：短信、通话、联系人、日历、健康、设置、开关、App 管理、通知、系统声音 |
-| [main-screen.md](main-screen.md) | 接手用户屏幕上的 App、做完放回用户屏幕 |
-| [app-access.md](app-access.md) | 应用访问规则、主动分享授权与标准手机工具的限制边界 |
-| [foldables.md](foldables.md) | 折叠屏布局规则、铰链避让、状态连续性与设备验收 |
-| [persona.md](persona.md) | 人格（可命名的自定义指令）：提示词位置、存储、对话绑定与安全边界 |
-| [account-signin.md](account-signin.md) | 用账号登录模型服务商（不填 Key）的设计，以及明确不做的部分 |
-| [chatgpt-signin-check.md](chatgpt-signin-check.md) | 上手机之前，在电脑上用 App 同一套代码走一遍「用 ChatGPT 登录」 |
-| [remote-mcp.md](remote-mcp.md) | 自托管远程 CLI / MCP 的部署、手机鉴权和断线语义；[英文部署说明](../../companions/relay/README.md) |
-| [teach-mika.md](teach-mika.md) | 人工示范怎样收成待确认的知识型技能 |
-| [anywhere.md](anywhere.md) | 只读 Web 控制台的手机端端点：对话与运行状态的契约、安全边界、已知限制与验证；网关侧见 [CONSOLE.md](../../companions/relay/CONSOLE.md)（英文） |
-| [assistant.md](assistant.md) | 默认数字助理：长按电源键叫出、系统交来的屏幕、和胶囊共用的发送与语音识别的影响 |
-| [capsule-controls.md](capsule-controls.md) | 悬浮胶囊：贴边半圆、快捷设置磁贴、全屏自动隐藏、扇形入口与对话页小画面缩放 |
-| [model-groups.md](model-groups.md) | 模型组：一个用途配多个模型，按策略选用、失败时换下一个 |
-| [doubao-asr.md](doubao-asr.md) | 豆包流式语音识别：凭据配置、实时识别路径与费用边界 |
-| [live-asr.md](live-asr.md) | 千问实时语音识别：自建识别服务怎么部署，以及接阿里云百炼 |
-| [wechat-images.md](wechat-images.md) | 微信本人私聊通道里收发图片 |
-| [adb-logs.md](adb-logs.md) | 用 ULTRON-PRO Logs 检查包在 USB 连接的手机上读取完整运行日志 |
-| [release.md](release.md) | 发版：改版本号、出签名包、发布到 GitHub；发布密钥、换钥证明和备份 |
+| [phone-data.md](phone-data.md) | Directly read: text message, phone call, contact, calendar, health, setting, switch, App management, notification, system sound |
+| [main-screen.md](main-screen.md) | Take the App on the user screen, and put it back on the user screen |
+| [app-access.md](app-access.md) | Application of access rules, active sharing of authorizations and standard mobile phone tools to limit borders |
+| [foldables.md](foldables.md) | Collapse screen layout rules, chain-resistance, state continuity and equipment acceptance |
+| [persona.md](persona.md) | Personality (named custom directive): Phrasing location, storage, dialogue binding on the security boundary |
+| [account-signin.md](account-signin.md) | Login of model service provider design (not Key) with account numbers, and clearly not done |
+| [chatgpt-signin-check.md](chatgpt-signin-check.md) | Before you get on the phone, use the same code on the computer and go "entry with the ChatGPT" |
+| [remote-mcp.md](remote-mcp.md) | Hosting remote CLI / MCP deployment, cell phone recognition and breakline semantics; [English deployment instructions](../../companions/relay/README.md) |
+| [teach-ultronpro.md](teach-ultronpro.md) | Manual demonstration of how to harvest knowledge-based skills that need to be identified |
+| [anywhere.md](anywhere.md) | Read-only endpoints for the Web console: contract for dialogue and operational status, secure boundaries, known limitations and authentication; see LD0KL on the side of the gateway |
+| [assistant.md](assistant.md) | Default Digital Assistant: Impact of transmission and speech recognition of long-time power-based key calls, system-generated screens and capsule sharing |
+| [capsule-controls.md](capsule-controls.md) | Suspended capsules: half-round side, fast-fixed disks, full-screen automatic hide, sector entrances and small zooming of dialogue pages |
+| [model-groups.md](model-groups.md) | Model group: one use with multiple models, selected by policy, replaced by one if failure occurs |
+| [doubao-asr.md](doubao-asr.md) | Bean-package speech recognition: certificate configuration, real-time identification path and cost boundary |
+| [live-asr.md](live-asr.md) | The question is, how does the self-building recognition service deploy and connect Ali Yuncheng? |
+| [wechat-images.md](wechat-images.md) | Wei-shin himself received and sent pictures in the private chat channel |
+| [adb-logs.md](adb-logs.md) | Read the full running log on the USB connected cell phone with the ULTRON-PRO Logs check box |
+| [release.md](release.md) | Release: re-number, sign-out package, release to GitHub; release key, change key certificate and backup |
 
-## 记录
+## Record
 
-按日期留下的一次性记录，写的是当时的情况，不随代码更新。
+The one-time record by date is a description of the situation and is not updated by code.
 
-| 文档 | 讲什么 |
+| Document | What? |
 | --- | --- |
-| [remote-device-access-check.md](remote-device-access-check.md) | 远程亮屏与解锁的验证记录（2026-10-31） |
-| [flashphone-v1.1.6-v1.1.12.md](flashphone-v1.1.6-v1.1.12.md) | 移植 FlashPhone v1.1.6–v1.1.13 通话改动的记录（英文） |
-| [triage-2026-11-18.md](triage-2026-11-18.md) | 远端 issue 分析（2026-11-18） |
-| [triage-2026-11-29.md](triage-2026-11-29.md) | open issue 分诊（2026-11-29） |
-| [miniapps-acceptance-2026-12-01.md](miniapps-acceptance-2026-12-01.md) | 小应用验收（2026-12-01） |
+| [remote-device-access-check.md](remote-device-access-check.md) | Remote light screen and unlocking authentication log (2026-10-31) |
+| [flashphone-v1.1.6-v1.1.12.md](flashphone-v1.1.6-v1.1.12.md) | Transplant FlashPhone v1.1.6-v1.1.13 call changes (English) |
+| [triage-2026-11-18.md](triage-2026-11-18.md) | Remote issue Analysis (2026-11-18) |
+| [triage-2026-11-29.md](triage-2026-11-29.md) | open issue Dialog (2026-11-29) |
+| [miniapps-acceptance-2026-12-01.md](miniapps-acceptance-2026-12-01.md) | Acceptance of small applications (2026-12-01) |
 
-## 仓库里别处的开发文档
+## Development documentation elsewhere in the repository
 
-- [`eval/README.md`](../../eval/README.md)：真机评测。
-- [`docs/experience/README.md`](../experience/README.md)：项目经验，排查过的几类问题各有什么信号、是什么机制、验证到什么程度。
-- [`tools/sandbox/README.md`](../../tools/sandbox/README.md)：沙箱原生程序和自带运行环境的重新构建。
+- [`eval/README.md`](../../eval/README.md): Real device evaluation.
+- [`docs/experience/README.md`](../experience/README.md): Project experience, what are the signals, what mechanisms, and to what extent have the various types of problems that have been investigated been verified.
+- [`tools/sandbox/README.md`](../../tools/sandbox/README.md): Reconstruction of sandbox native programs and built-in runtime environment.
 
-开发文档目前除知识格式外只有中文版。
+The development document is currently available only in Chinese, except for the knowledge format.

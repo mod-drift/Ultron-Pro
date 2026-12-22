@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="self_notify_channel">إجراءات ULTRON-PRO</string>
-    <string name="self_notify_channel_desc">ما يفتحه ULTRON-PRO أو يطلب منك رؤيته</string>
-    <string name="self_notify_open">عرض</string>
-    <string name="self_screen_notice">يريد ULTRON-PRO أن يعرض لك %1$s</string>
-    <string name="self_file_notice">لدى ULTRON-PRO ملف ليعرضه لك</string>
-    <string name="self_file_failed">تعذّر فتح هذا الملف</string>
-    <string name="self_browser_notice">اضغط لفتح %1$s في متصفحك</string>
-    <string name="self_browser_failed">تعذّر فتح هذه الصفحة</string>
+    <string name="self_notify_channel">Operation for ULTRON-PRO</string>
+    <string name="self_notify_channel_desc">ULTRON-PRO, what to open or show you</string>
+    <string name="self_notify_open">View</string>
+    <string name="self_screen_notice">ULTRON-PRO. I want you to see %1$s</string>
+    <string name="self_file_notice">ULTRON-PRO, I have a file for you</string>
+    <string name="self_file_failed">I can't open this file</string>
+    <string name="self_browser_notice">Click to open %1$s in the browser</string>
+    <string name="self_browser_failed">I can't get this page open</string>
 </resources>

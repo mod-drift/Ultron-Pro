@@ -1,0 +1,13 @@
+package com.wangzan101.ultronpro.core.cap.phone
+
+import com.wangzan101.ultronpro.core.tool.ToolContext
+import com.wangzan101.ultronpro.core.tool.Verb
+
+/** Share the workspace video to an App, only open the sharing page and do not send it out. */
+internal object ShareVideo : ShareFileTool("phone_share_video", "video", "Video", "/workspace/out/video/clip.mp4") {
+    override val verb = Verb.ShareVideo
+    override val label = "Share Video to App"
+    override fun available(ctx: ToolContext) = ctx.phone.screen.canShareVideo
+    override suspend fun share(ctx: ToolContext, packageName: String, path: String, text: String?) =
+        ctx.phone.screen.shareVideo(packageName, path, text)
+}

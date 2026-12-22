@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">待機 %1$d · メモリ内 %2$d</string>
-    <string name="proactive_learn_state_budget">今日の通知の読み取りの予算を使い切りました。学習は明日再開します。</string>
-    <string name="proactive_learn_state_store">トピックの保存先を今は開けません。あとでもう一度試します。</string>
-    <string name="proactive_learn_state_sending">バッチを送信中</string>
-    <string name="proactive_learn_last">最終学習 %1$s</string>
-    <string name="proactive_learn_never">まだ学習していません</string>
-    <string name="proactive_learn_apps">学習するアプリ</string>
-    <string name="proactive_learn_feed">取得 %1$d · 学習済み %2$d · バッチ %3$d(失敗 %4$d)· 採用 %5$d、却下 %6$d</string>
-    <string name="proactive_learn_contacts_feed">連絡先 %1$d · 名前 %2$d · 連絡先の分類 採用 %3$d、却下 %4$d</string>
+    <string name="proactive_learn_state">To be summarized %1$d in memory</string>
+    <string name="proactive_learn_state_budget">The budget for reading the circular today is exhausted and will continue tomorrow.</string>
+    <string name="proactive_learn_state_store">The library can't be opened now, so try again later.</string>
+    <string name="proactive_learn_state_sending">Sending a batch</string>
+    <string name="proactive_learn_last">Last time we summarized %1$s</string>
+    <string name="proactive_learn_never">I haven't done that yet</string>
+    <string name="proactive_learn_apps">From which App</string>
+    <string name="proactive_learn_feed">Take %1$d. Summarized %2$d. Batch %3$d. Subject adopts %5$d and discards %6$d</string>
+    <string name="proactive_learn_contacts_feed">Contact %1$d Name %2$d Contact Group adopts %3$d and discards %4$d</string>
 </resources>

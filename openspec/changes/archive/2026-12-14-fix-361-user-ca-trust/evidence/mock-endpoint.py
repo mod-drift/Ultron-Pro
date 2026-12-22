@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""模拟企业内网自签 HTTPS 的 OpenAI 兼容端点:GET /v1/models 与 POST /v1/chat/completions。"""
+"""Simulate the OpenAI compatible endpoints of self-signed HTTPS in the enterprise intranet: GET /v1/models and POST /v1/chat/completions."""
 import json
 import ssl
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -31,14 +31,14 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
             req = json.loads(self.rfile.read(length) or b"{}") if length else {}
             has_tools = bool(req.get("tools"))
-            # Mika 的「测试并保存」要求模型会调用工具:请求里带 tools 时回一个 tool_call
+            # ULTRON-PRO 'test and save' requires that the model call a tool: return a tool_call when a tools is in the request
             message = (
                 {"role": "assistant", "content": None, "tool_calls": [{
                     "id": "call_1", "type": "function",
                     "function": {"name": "test_tool", "arguments": "{}"},
                 }]}
                 if has_tools else
-                {"role": "assistant", "content": "来自内部 CA 端点的回复"}
+                {"role": "assistant", "content": "Reply from internal CA peer"}
             )
             body = {
                 "id": "test", "object": "chat.completion", "created": 0, "model": "internal-test-model",
@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-ctx.load_cert_chain("/tmp/mika-ca/server.crt", "/tmp/mika-ca/server.key")
+ctx.load_cert_chain("/tmp/ultronpro-ca/server.crt", "/tmp/ultronpro-ca/server.key")
 httpd = HTTPServer(("127.0.0.1", 8443), Handler)
 httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
 print("serving on 127.0.0.1:8443", flush=True)

@@ -1,244 +1,244 @@
-# ULTRON-PRO 能做什么：详细说明
+# WHAT ULTRON-PRO CAN DO: DETAILED DESCRIPTION
 
-简体中文 | [English](features.en.md)
+CREDIT Chinese
 
-你用一句话交代一件事，ULTRON-PRO 在手机上替你办。这里是 [README](readme/README.zh-CN.md) 里「能做什么」每一项的细节。
+You can tell me one thing, ULTRON-PRO, on your phone. Here's the details of everything that can be done in [README](readme/README.zh-CN.md).
 
-## 常用任务
+## Common tasks
 
-- 长按自己发过的文字消息，选择「存为常用任务」，编辑标题和任务内容后保存；也可以在「侧栏 › 常用任务」手动添加；在那里点一条就开一个新对话、填进输入框，看过再发，点右上「编辑」改、删、调顺序。
-- 点输入框旁的「＋」，进「常用任务」，选一条，只把内容填入当前输入框，改好后再发送；已有文字草稿时会先询问是否替换。
-- 编辑时，把光标放到每次要变化的位置，点「每次要填的空」，输入「联系人」「时间范围」等名称；也可以先选中要替换的文字再添加。编辑框和列表里只显示名称，不露花括号。调用时先填写这些内容，再填入当前输入框。同名项只填一次，最多 12 个不同项。
-- 填写后仍可修改再发送；取消填写或取消替换草稿，都不会覆盖原输入。具体填写值不写回常用任务，下次使用重新填写。
-- 列表保存在本机，沿用原来的推荐任务数据。旧任务保持原样，加了「每次要填的空」后才启用填写功能。保存、填写和调用不请求模型，也不会自动执行任务。
+- Long text messages you send, select "Staff as a common task" and edit the title and the task content; you can also add them manually to the "Siding Bar ›A common task"; click a new dialogue, fill in an input box, see re-issue and click "Edit" to the right.
+- Click to enter the "+" next to the box, enter the "common task" and select one, only filling the current input box and then sending it; if you have a draft text, you will ask for replacement.
+- When editing, place the cursor at each change, click " Empty to fill " , enter a name such as " Contact " Time Range " ; or select the text to replace and add. The edit box and list only show the name without brackets. Fill in these contents and then fill in the current input box when calling. Only one entry for the same name is filled, with a maximum of 12 different entries.
+- You can still modify it before sending it after filling it in; canceling filling in or canceling replacement of draft will not overwrite the original input. The specific filled-in values ​​are not written back to common tasks and will be filled in again next time.
+- Lists are saved on this machine, following the original recommended task data. Old tasks are kept as they were, adding " emptys to fill " before filling in. Save, fill in and call on the unrequested model and do not automatically perform tasks.
 
-## 小应用
+## Mini application
 
-- 跟 ULTRON-PRO 说「帮我做一个记账的小应用」，它会做出一个能长期用的小工具：有自己的数据和界面。在「侧栏 › 更多 › 小应用」里打开、新建或导入。
-- 在小应用里看、点、填都不调模型。ULTRON-PRO 也能在对话里往里记、从里查（比如「午饭 35」记进账本），它记的可以撤销。
-- 可以加数据来源（定时、网页条件、通知），自动往里记。每次修改是一个新版本，可以回到旧版本；「变化记录」里看谁改了什么。
-- 可以放到桌面、钉到悬浮胶囊；可以导出成文件分享，默认不带数据，别人导入后就能用。写成脚本的动作要用 Linux 沙箱，只在 arm64 手机上能用。
+- Tell ULTRON-PRO, "Do me a little accounting application," and it will make a little tool that can be used for a long time: have its own data and interfaces. Open, create or import in the "Siding Bar › more small applications".
+- Seeing, doing and filling in small applications without adjusting the model. ULTRON-PRO can also be recorded in conversations, from Richard (e.g., "Christ lunch" in the account book) and it can be revoked.
+- You can write it automatically by adding data sources (time, web conditions, notifications). Each change is a new version, and you can return to the old version; who changed it is in the Change Record.
+- It can be placed on the desktop or pinned to the floating capsule; it can be exported to a file for sharing. It does not contain data by default and can be used by others after importing it. Scripted actions require the use of the Linux sandbox, which is only available on arm64 phones.
 
-## 操作任何 App，不占你的屏幕
+## Operate any app without taking up your screen
 
-手机上装的 App 都能操作，不用事先适配：ULTRON-PRO 像人一样看屏幕、找按钮、点击输入，看得到就能操作。
+The App on the phone is all operational, without pre-adaptation: ULTRON-PRO looks at the screen, looks at the button, clicks on the input, and can do it.
 
-- 在一块单独的后台屏上打开 App、读界面、点击、输入、滚动，你照常用手机；对话页上的小画面实时显示它在做什么；不想看可以把这个任务的小画面关掉，只留右下角一个小按钮，要你处理时它会变橙色。
-- 两个任务要用同一个 App 时，后来的那个可以等前一个用完再接着做（最多等几分钟，界面上写「等另一个任务用完某 App」），两个任务互相等的情况会当场认出来，不会一直卡着。
-- 能逐屏读长列表和聊天记录，比如「帮我总结一下某个群今天都聊了些啥」。
-- 界面读不出来的 App（自己画界面、控件没有名字）也能用：ULTRON-PRO 用随 APK 自带的文字识别读屏上的字；配了能看图的模型时，还能看图找按钮和输入框。
-- 能把一段文字直接分享进某个 App（发消息、记笔记），收件人和发送仍由 ULTRON-PRO 在那一页上点。
-- 系统问「用哪个 App 打开」、装了两份的 App 问「打开哪一个」、一个 App 打开另一个 App（比如跳到付款页）时，ULTRON-PRO 认得出来：能处理的接着做，要你选或要你亲手处理的，会停下来请你在屏幕上操作。
-- 需要你亲手处理的事（登录、验证码、付款）会发通知请你接管：App 挪到主屏，你处理完交还，ULTRON-PRO 重新核实再继续。
-- 「帮我在这个页面……」：ULTRON-PRO 把你屏幕上正开着的 App 接到后台屏上，停在你看的那一页接着做，你的屏幕腾出来照常用。做完后它会问你要不要把 App 放回你的屏幕。接不过来时，就照常在后台屏上打开同一个 App。
-- 你自己打开 App 碰到开屏广告时，ULTRON-PRO 自动点「跳过」。在「设置 › 手机操作 › 自动跳过开屏广告」开关，默认打开，要用到 ULTRON-PRO 的无障碍。
-- 做完以后，ULTRON-PRO 打开的 App 默认留在后台、停在它做完的那一页：在最近任务里能找到，下次 ULTRON-PRO 再打开它也接着这一页，不会跳到你眼前。做完时正在放声音或视频的 App 会关掉；你说「让音乐接着放」或「做完就关掉」，ULTRON-PRO 照你说的办。
+- Open the app on a separate background screen, read the interface, click, enter, and scroll, and you can use your phone as usual; the small screen on the conversation page shows what it is doing in real time; if you don’t want to see it, you can turn off the small screen for this task, leaving only a small button in the lower right corner, which will turn orange when you want to handle it.
+- Two missions are to be used in the same App, and the latter can wait for the last one to run out (a few minutes, at most, the interface says "when the other mission runs out of a App"), and the two missions will be recognized on the spot and will not be stuck.
+- The group is able to read long lists and chat records, like "help me sum up what some group talked about today."
+- Apps with unreadable interfaces (you draw the interface yourself, and the controls have no names) can also be used: ULTRON-PRO uses the text that comes with the APK to recognize and read the words on the screen; when equipped with a model that can see pictures, you can also look at the pictures to find buttons and input boxes.
+- You can share a piece of text directly into an app (sending messages, taking notes), and the recipient and sending are still clicked on that page by ULTRON-PRO.
+- When the system asks "Who's App Opens" and the two-fold App asks "Who Opens Which One", one App opens another App (e.g. Jumping to Payment Page), ULTRON-PRO recognizes that: If you can handle it, you choose or you want to handle it, you will stop and you will operate on the screen.
+- Matters that require you to handle by yourself (login, verification code, payment) will be notified to ask you to take over: the App will be moved to the home screen, you will return it after processing, and ULTRON-PRO will re-verify before continuing.
+- "Help me on this page...": ULTRON-PRO puts the TV1KT on your screen, stops on the backstage, goes on the page you look at, and your screen is free to be used. After that, it asks if you want to put App back on your screen. If you don't, open the same App on the backstage as usual.
+- When you open a TVK0KT yourself to the open commercial, ULTRON-PRO automatically "jump." On the "Setting the phone operation ›Auto-jump the open commercial" switch, the default open-up is to be used for the accessibility of ULTRON-PRO.
+- When it's done, the ULTRON-PRO opens the App defaultly to stay back and stop on the page it finished: it's found in the recent mission, next time ULTRON-PRO opens it and then it goes on, and it doesn't jump into your eyes. The App that's playing sound or video at the end of the exercise will turn off; you say "let the music go on" or "Close it." ULTRON-PRO will do as you say.
 
-## 直接读写手机数据
+## Directly read and write mobile phone data
 
-不用打开 App，ULTRON-PRO 直接读写短信（验证码也能读）、通话记录、联系人、日历、健康数据、照片和文件、通知栏、剪贴板、位置、使用时长和系统设置；能开关 Wi-Fi、蓝牙、移动数据、勿扰，管理 App（停止、清数据、停用、卸载），发短信，录手机正在放的声音。
+App, ULTRON-PRO does not need to open direct read-writing (validation code readable), call records, contacts, calendars, health data, photos and documents, notice boards, clipboard, location, time of use and system setting; switch on Wi-Fi, Bluetooth, mobile data, no disturbance, manage App (stop, clear data, disable, unmount), texting, recording the sound of a mobile phone.
 
-- 内置助手一连上，ULTRON-PRO 就经它把这些权限一次授好，不用你点。发短信、删除直接做；卸载、清数据先问你。
-- 授不上的权限不影响原来的用法：ULTRON-PRO 照旧打开对应的 App 去操作。详见[手机数据](dev/phone-data.md)。
+- Once the built-in assistant is connected, ULTRON-PRO will grant these permissions through it at once, without you having to click. Sending text messages and deleting can be done directly; uninstalling and clearing data will ask you first.
+- The privileges that cannot be granted do not affect the original usage: ULTRON-PRO opens the corresponding App to operate as it is. See KK0KL for more details.
 
-## 内置浏览器
+## Built-in browser
 
-- 任何网站都能打开：在后台打开网页，用真实的点击和键盘输入操作页面，默认按电脑版网页打开。
-- 能读页面正文，也能读页面自己收到的数据；支持下载、上传。
-- 登录过的网站保持登录；侧栏「浏览器」里可以自己浏览，在这里登录的网站 ULTRON-PRO 办事时也能直接用。
-- 翻页快慢跟着「操作节奏」：默认「快」只等页面加载完；选了「标准」「像人」时同一个网站连着换页会停一停，对限制浏览快慢的网站停得更久。认得出风控拦截页，交给你处理而不是硬闯。
+- Any website can be opened: open the web page in the background, use real clicks and keyboard input to operate the page, and open it as the computer version of the web page by default.
+- Can read the text of the page and the data received by the page itself; supports downloading and uploading.
+- The login site is kept on login; the sidebar Browser can browse itself, and the site ULTRON-PRO is accessed here as it works directly.
+- Turning pages slowly and slowly follows the "operational rhythm": the default "fast" is only to be loaded; the same website is stopped when the "standard" is selected as "persons" and the same website is stopped for longer. The wind-control intercept page is recognized and you are not forced to break through.
 
-## ULTRON-PRO 自己的页面
+## ULTRON-PRO own page
 
-- ULTRON-PRO 可以把设置、浏览器、记忆、定时任务等页面打开给你看；也可以把工作区里的报告、图片、PDF 用 App 内查看器打开，发一条通知，或把一段文字放进剪贴板。
-- 它也可以在你点头后，把链接或搜索结果放到你眼前的浏览器里；需要登录的网站，它能先打开「给 ULTRON-PRO 登录」页让你自己登录，再继续办事。
-- ULTRON-PRO 不会点自己的界面，也不会给自己改权限、模型或预算；它只能打开页面，操作仍由你来做。
+- ULTRON-PRO can open settings, browser, memory, scheduled tasks and other pages for you to see; it can also open reports, pictures, and PDFs in the workspace with the in-app viewer, send a notification, or put a piece of text into the clipboard.
+- It can also put links or search results in the browser you see when you nod; it needs to log in to the website, which can open the "Log to ULTRON-PRO" page and then get you to log in.
+- ULTRON-PRO will not click on its own interface, nor will it change permissions, models or budgets for itself; it can only open pages, and the operation is still done by you.
 
-## 此刻的屏幕
+## The screen at this moment
 
-- 你在别的 App 里时，屏幕边上有一颗 ULTRON-PRO 悬浮胶囊，显示后台任务的进展、要你处理的事和结果。
-- **点一下胶囊**，沿胶囊所在那一边展开一圈扇形入口，从上到下是：
-  - 「看进度」「看结果」：有任务在跑或刚办完时才出现，点了打开那件事的卡片，可以插话、停止或看结果；后台网页在跑、有新提醒时换成「看后台网页」「看提醒」。
-  - 「问这一屏」：点一下把你正在看的这一屏挂到卡片里，补一句「这个怎么回」「帮我记下来」再发。长按可以先框选一块区域，按需做马赛克、方框、圆圈、箭头和文字后再挂上，不自动发出。打字卡片里长按相机也是同样的区域截图。
-  - 「说话」：点一下开始听，说完自动发出。没开语音输入时不显示。
-  - 「打字」：打开卡片，直接打字。
-  - 「常用任务」：列出你的常用任务，点一条直接发出；要先填空的，在卡片里填好再发。
-  - 「隐藏」：关掉胶囊，之后可在「设置 › 悬浮胶囊」重新打开；打开了「允许添加到快捷设置」并放好磁贴时，也可以点快捷设置磁贴。打开的卡片底部也有「关闭悬浮胶囊」。
-- 点扇形里的空白处，或再点胶囊那儿，扇形收起；这一下不会点到下面的 App。有任务在跑时，问这一屏、说话、打字、常用任务都另开一个新对话，不打断那件事。
-- 有事要你处理（要确认、要回答、要你接管、要你在手机上动一下手）时，胶囊变成橙色的一行提醒，点它直接打开那件事的卡片，不经过扇形；把手机交给你时，胶囊是屏幕顶上那一条，也不出扇形。扇形开着时来了这几种事，扇形自己收起。
-- 在「设置 › 悬浮胶囊 › 点开胶囊后的入口」可以拖动调整中间四个入口的顺序，也可以把任意一个换成新对话、语音通话、教 ULTRON-PRO、打开 ULTRON-PRO 或某一条常用任务；最上面的状态入口和最下面的隐藏标着「自动出现」，不能换也不能删。这一页还有「长按胶囊直接说话」开关。
-- 拖动胶囊贴边后，静置会缩成半圆并变淡，点按恢复，再点展开扇形；可添加安卓快捷设置「悬浮胶囊」磁贴快速开关。在「设置 › 悬浮胶囊」可选全屏时自动隐藏，退出全屏后恢复。展开的对话页小画面支持双指缩放，也有大小和恢复按钮。详见[胶囊控制](dev/capsule-controls.md)。
+- When you are in another app, there is an ULTRON-PRO floating capsule on the edge of the screen, which displays the progress of background tasks, the things you need to deal with, and the results.
+- **Click the capsule** to expand a fan-shaped entrance along the side where the capsule is located. From top to bottom:
+  - "Look at progress" "see results": a mission appears when running or just finished, and a card that opens the event is ordered to interject, stop or see results; a back-office page is replaced with a "see alarm" when running and new alarms.
+  - Ask this screen: Click this screen that you are looking at to the card, and add "How do you write this back" and "Do me write it down." The long one can check a section first, then hang it up as much as you want, and then do the Marseek, box, circle, arrow and text, and not automatically. The same same screenshot is used in the typecard.
+  - "Speak": Start with a click, start with an automatic voice. Do not show when you have no voice input.
+  - "Typ": Open the card, type it directly.
+  - "As usual tasks": list your usual tasks, click one to send; fill in empty ones, fill in the cards and then distribute them.
+  - "Hide": Turns off the capsule and then reopens it in "Setting the Zip-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staff-Staps-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stand-Stamp-Stamp-Stamp-Stack"
+- Click on an empty space in the fan shape, or click on the capsule again to collapse the fan shape; this time the app below will not be clicked. When there is a task running, ask this screen, speak, type, or use common tasks to open a new dialogue without interrupting that task.
+- When there is something for you to handle (to confirm, to answer, to take over, or to move your hands on the phone), the capsule turns into an orange line as a reminder. Click it to directly open the card for that matter without going through the fan shape; when the phone is handed over to you, the capsule is the one at the top of the screen and does not go out of the fan shape. When the fan is open, these kinds of things happen, and the fan closes up by itself.
+- The "Set the Zip-Pip-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop-Pop" can drag and reorder the four entrances in the middle, or can replace any one with a new conversation, voice-talking, ULTRON-PRO, open the ULTRON-PRO or a common task; the top state entrance and the bottom hide-Pop-Pop-Pop mark "Auto-A-A-A-A-A-A-Pop" cannot be replaced or deleted. This page also has a "Long-Pop-Pop-Pop-Pop-Pop" switch.
+- When you drag the capsule, the static is reduced to half a circle and then fades, and you press back, and you expand the fan; you can add the Andrea Express to the "suspend capsule" tape fast switch. Auto-hiding when you have the "Set the Ziploon suspension capsule" selected to hide and then resume after you have exited the full screen. The dialogue page small images are active in support of double-finger scaling, and there are size and recovery buttons. See LD0KL for more.
 
-## AI 接打电话
+## AI answers calls
 
-- 侧栏「AI 电话」打开电话页，分「接听」「拨打」「记录」三栏：来电时可以让 ULTRON-PRO 接听，也可以打开「自动接听来电」；在「拨打」里交代要办的事，ULTRON-PRO 打出去替你说（双卡手机可以选用哪张卡）；「记录」里看每通电话的文字记录。
-- 通话中对方问到只有你能答的事，ULTRON-PRO 会发通知「通话对方在等你回复」，你在通知里回一句，它转告对方。
-- 右上角齿轮是「电话设置」：通话语音、默认拨号 SIM（双卡手机才有）、通话摘要和录音，以及停用 AI 电话。还缺什么没准备好时，电话页顶上会提示，点进去是准备清单。
-- 「接听」栏「接起来怎么说」有三项：「开场白」是接起来先说的一句；「给 AI 交代」写这段时间要 AI 怎么应对（可设有效期，以前写在「通话目的与说明」里的内容已转成一条一直有效的交代）；「通话人设」选用什么口吻说。AI 每通电话最长 10 分钟，由 ULTRON-PRO 定。
-- 通话方式在「设置 › 模型 › 语音 › 通话方式」里选，应用内语音通话和 AI 电话共用；电话也可以在「侧栏 › 更多 › AI 电话」右上角的电话设置 › 通话语音里单独设：
-  - **标准**（推荐）：听 → 想 → 说。先把对方的话识别成文字，用聊天模型想好回复，再合成成声音，每句要等几秒。电话里的「听」要选服务商的识别模型，或者跟得上通话的语音包（SenseVoice、Dolphin）；手机自带识别听不到通话里的声音。
-  - **实时（高级）**：一个实时语音模型直接听和说，反应快、能随时打断，只有少数服务商有。比如在「模型」里接了 OpenAI 的 API Key（要有 Realtime 权限），就能在「实时模型」里直接选 `gpt-realtime-2.1`，默认音色 `marin`。通话音频会发给服务商，可能产生 API 用量费用。
-- 「通话人设」里选一张人设卡，ULTRON-PRO 就按它说话；第一张「不用人设」就是平常的说法。「怎么称呼你」和「机主资料」存在本机，机主资料只把打开的项告诉模型，而且只在你自己拨出的电话里用。只用于中文电话。用人设时，外拨带任务的标准通话会在拨号时先写好来意和常见回应（要先配好决策服务），对方说完直接选一句播；标准通话只接明显是对 ULTRON-PRO 说、和这件事有关的话。被认真问是不是机器人时，ULTRON-PRO 会如实说自己是 AI。
-- 常打的电话可以在「通话模板」里各存一份要办的事，可带电话类别（餐厅、理发、酒店等）和预存号码；存在本机，没有内置模板。「拨打」栏目标下面的「通话模板」一行可以新建、选用和管理模板：选一个，任务就填进目标，再按这次的情况改；也可以直接让 ULTRON-PRO 用某个模板打电话。号码栏的「从通讯录选」用系统联系人选择器选号码，不需要通讯录权限。
-- 「自动接听来电」打开后默认接陌生号码（通讯录里没存的号码，要允许 ULTRON-PRO 读取通讯录），在「接哪些来电」里也可以改成只接名单内号码、所有来电或某几类来电。
-- 不用先打测试电话：第一次 AI 接打完电话后，ULTRON-PRO 会发通知问一次「双方声音正常吗？」，选「不正常」就自动关掉自动接听，电话页顶上会提示去准备清单里的「手机通话音频」换一种接法，换好再打开。
+- The sidebar "AI" opens the phone page and divides the "Accept" "Dialing" "Records" column: when you call, you can either get a ULTRON-PRO to answer or you can open an "Auto-Recpond to Call"; when you say "Calling" to the Quote, ULTRON-PRO to say for you (which card to use); and "Record" to read the text of every call.
+- The other guy asked you the only thing you could answer, and ULTRON-PRO would send a call "calling you and you're waiting for your answer," and you'll tell him in the call.
+- Top right gear is "Telephone Settings": voice call, default dial-up SIM(twin-card cell phones), telephone summaries and audio recordings, and disablement AI Phone. When there's something not ready, the top of the page will be prompted to click on the list of preparations.
+- Three of the "Access" columns, "Close and say" are the words of the line that follow; how to deal with AI during the "Representation to AI" period (which is valid, and which was previously written in the "Place and description of the call" has been translated into a valid statement); and what is the word used by the "Celler" option. AI has a maximum of 10 minutes per phone, fixed by ULTRON-PRO.
+- The mode of call is selected in the "Setting the Zip model, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zip, Zi, Zi, Z
+  - ** standard ** (recommended): Listen, think, say. First, you recognize each other's words as text, you think back in chat models, you synthesize them into sound, and you wait for seconds each sentence. The "listen" on the phone is a model for the identification of the service provider, or you can follow the voicebags that you can talk to (SenseVoice, Dolphin); the phone does not recognize the sound on the phone.
+  - ** (Advanced) KK1KT: A real-time voice model listens and says that it is quick to react and can be interrupted at any time, and only a few service providers have it. For example, API Key (with Realtime permission) is taken in the "model" and can select `gpt-realtime-2.1`, the default sound `marin`, in the "real-time model." Telephone audio distribution to service providers can generate API usage costs.
+- The first "no one" is the usual. The "how to call you" and "no one" are available. The owner only tells the model of the opening items and only uses them on the phone you have set up. It is only for Chinese calls. When you dial a call, the standard call from outside is written in order to give you a meaning and a common response (with decision-making services) and the other person is given a direct answer; the standard call is clearly only about what ULTRON-PRO says, and about it. When you are asked whether it is a robot, ULTRON-PRO is like a AI.
+- The caller can have a copy of the caller's template, a telephone type (dinner, hairdresser, hotel, etc.) and a pre-stored number; there is an in-house, without an in-house template. The line "Call" under the "Call" column can create a new, optional and managed template: select one, the task is filled in, and this is changed by the situation; or ULTRON-PRO can call directly using a certain template. The number bar uses the "Selected From the Contacts" system to select a number without the need for a call entry.
+- The default delivery of a stranger number (no number in the address book, to allow ULTRON-PRO to read the address book) after the "Autophone Call" is opened can also be changed to a list number, all calls or some type of call.
+- The first AI call is called "Is the Voice Normal?" The "unnormal" is automatically turned off, and the top of the page is sent to prepare a "phone call" for a "phone call" on the list, and then to open it.
 
-## 电话结束后的跟进
+## Follow up after the call
 
-- 在「电话设置」的「记录」一组打开「生成通话摘要、待办和消息草稿」后，AI 电话结束时会用当前主模型整理已有转写，并在同一次请求里起草一条微信跟进消息。没有转写时不生成；只有寒暄、拒绝联系或没有可跟进内容时可以没有草稿。
-- 打开这通电话的记录，可查看摘要和「跟进消息草稿」，编辑保存后再复制到微信。草稿和通话记录一起保存在本机；不会查找联系人、打开微信或自动发送。
-- 生成失败时可以在原通话记录里重试摘要。已有摘要但没有草稿时，可点「写跟进消息」手动补写；无需再次调用模型，也不会批量发送历史转写。草稿需要你核对，特别是日期、价格和双方的承诺。
+- After the "records" group of "telephone settings" opened the "generated call summaries, to-dos and message drafts", the AI phone calls end with a current master model and a micro-mail follow-up message is drafted in the same request. They are not generated when they are not transcribed; only if they are cold, they refuse to contact or if they have no follow-up.
+- Opens the record of this call to view the summary and the "follow-up draft" and edits it and copys it to the micromail. The draft and the call record are kept together on this machine; no contact is found, micromails are opened or automatically sent.
+- When you fail to generate a call, you can retry the summary in the original call record. If a summary is available, but no draft, you can add "follow-up" manually; no more calls to the model, and no more bulk transfers of history. The draft requires your checking, especially with regard to dates, prices and commitments.
 
-## 定时与条件任务
+## Scheduled and conditional tasks
 
-- 「明早 9 点提醒我」「每天早上看看天气，下雨才告诉我」「每周五做某件事」。
-- 条件可以和上次比：「降价超过 50 块告诉我」比的是上次条件触发任务时的价格；「每次下雨都告诉我」连着几天下雨每天都说；也可以说「一天最多提醒一次」。
-- 到点在原对话里执行，结果送回来；定时任务页可以新建、编辑、暂停、立即执行、删除：开着的排在上面，关着的和没成功的一次性任务排在下面；每行写做什么、什么时候、上次结果。新建时默认只填做什么和什么时候，下面一句写明什么时候运行；条件、运行时段、时区、空闲时再运行、允许直接拨打一个号码收在「更多选项」里。熄屏、锁屏时能不能准时运行：「亮屏和解锁」在 设置 › 手机操作 的「熄屏和锁屏时」一组里，电池不受限制、精确闹钟在 设置 › 权限 里；有没设好的，定时任务页底会出一行「熄屏时可能不准时」，点了直接过去。每天或每周的同一条计划可以有多个时刻（如 `08:00, 12:30, 20:00`），点时刻旁边的按钮用选择器增删，也可以直接输入；首次执行从日历选日期、再用时间滚轮选时刻。统一暂停与管理。在创建它的对话里也可直接要求修改内容、条件、提醒或重复规则。
-- 点开一条定时任务，选择「执行记录」，可查看最近 10 次的触发时间和状态。
-- 在菜单里选择「复制一份」，可以沿用任务内容、条件和重复规则，改好时间后保存；结果会回到同一个对话。
+- "9 reminds me tomorrow morning, "Look at the weather every morning, it rains and tells me, "Do something every Friday."
+- The terms are comparable to the last time: "The price down exceeds the 50 block told me" compared to the price at the time of the last mission, "Every time I rain said" every day in a few days, or "a reminder at most once a day."
+- The point is executed in the original conversation and the result is returned; the time sheet can be created, edited, suspended, executed immediately, deleted: the one-off task that is open is placed below, and closed and unsuccessful; what each line is written, when, and when. The next sentence indicates what is done and when when when when when when is to be done when new. Conditions, running time, time zone, free time, run again, allow a number to be dialed directly into the "More Options" when off, locking up, can you run the "Lighting Barlock" on time? Settings › Cellular Operations The cell is in the "Close and Lock" group, and the battery is in the perfect alarm clock. Settings › Permissions In: There are time lines at the bottom of the time sheet that are not set, "it may not be timed out" and go straight past. `08:00, 12:30, 20:00`) The button next to the point is added, deleted or deleted by the selected person, and can be entered directly; the first time you execute a roll-and-roll date from the calendar, and then the time you use. Unanimously suspends and manages. You can also directly request changes to content, conditions, alarms or repetition rules in the dialogue you created it.
+- Click to create a time-bound task and select the "execution record" to see the trigger time and status of the most recent 10.
+- Select "copy one" in the menu, following the mission content, conditions and repetition rules, to save it after the time; the result will return to the same conversation.
 
-## 边聊边办：随时插话、随时停
+## Do things while chatting: interrupt at any time, stop at any time
 
-- 在对话页和语音通话里，直接跟 ULTRON-PRO 说就行。能马上答的，ULTRON-PRO 马上答；要动手的事（开 App、上网查、操作手机、发消息），ULTRON-PRO 说一声就去办，办着的时候可以接着聊别的。
-- 在办的事看输入框上方的进度条：收起时一行，展开看每件事的每一步和用时，可以停止，也可以查看详细过程。
-- 办着的时候直接说：补充或更正要求、问「办到哪了」、回答 ULTRON-PRO 问你的问题、说不办了，ULTRON-PRO 都照着做；问进度时照实情说，不编。ULTRON-PRO 办的是你说的那一整句原话，不改写；你没开口，它不会自己替你开始、回答或停掉一件事。
-- 要你处理时，对话里出一张卡片，就在卡片上办：要你选的，点选项；要你同意一次的，点「允许这一次」或「拒绝」（不花钱的还能点「本次任务内都允许」，这次任务里对同一个对象的同类操作不再问）；要你接管的，点「我来处理」，在手机上办完点「处理好了」。
-- 办好了，结果完整写在对话里；没办成，ULTRON-PRO 说清原因和下一步能怎么做。
-- 一句话可以同时办几件。要操作手机 App 的任务各用一块后台屏，超过同时操作手机的名额（一般 2 个，安卓 14 以下或低内存设备 1 个）的排队，前面的办完自动开始；只聊天、查网页的任务不占名额。
-- 离开对话页时，办好的结果和没办成的原因照样写回这条对话；办完、没办成、要你处理都会发通知。
-- ULTRON-PRO 回话用哪个模型，在「设置 › 模型 › 语音 › 通话方式」的「想」里选，聊天和通话都按这里来。「模型来源」可以选使用自定模型、使用主模型或使用轻量模型；没配轻量模型时用主模型。自定模型可以加「备援模型」，主用模型失败时按顺序接手；用主模型或轻量模型时，打开「同时使用其备援链」就沿用它在「模型」里设的备援。
-- 在对话里点「＋」：「换模型」给这个对话单独选主模型，「思考程度」单独调思考强度（当前主模型有档位时才有）。只影响这个对话的下一次任务，正在跑的任务不变。
-- 在一件事的详细过程里打字，是直接补给这件事：ULTRON-PRO 在下一步之前读到。
-- 详细过程里的每一步都能点开，看这一步具体点了什么、输入了什么、结果怎样。
-- 还在办也能进「运行过程」，每一步按时间往下长。
-- 长按办事过程中已发送、模型还没处理的消息，可以撤回或取回编辑；编辑会保留原来的引用，输入框已有草稿时不提供编辑；带着屏幕或网页上选中文字的消息不提供编辑。
-- 按停止后，ULTRON-PRO 会补几行交代：做了什么、看到了什么、发出了几次、哪些没做完。下次说「继续」它知道从哪接着做。
+- Just speak to ULTRON-PRO directly on the chat page and in voice calls. If you can answer it immediately, ULTRON-PRO will answer it right away; if you need to do things that need to be done (opening apps, searching online, operating mobile phones, sending messages), ULTRON-PRO will do it as soon as you say it, and you can continue talking about other things while you are doing it.
+- Look at the progress bar above the input box for things you are doing: collapse it to one line, expand it to see every step and time of each thing, you can stop it, and you can also view the detailed process.
+- When you do it, you say: "Addition or correction, "where?", answer the question of ULTRON-PRO, "No" and "ULTRON-PRO" and "No" to the point; "ULTRON-PRO" to the point, "no." When you ask the question, "ULTRON-PRO" to the point, "ULTRON-PRO" does the whole thing you said, "No"; "You don't say it, you don't start, answer or stop one thing."
+- When you are asked to do this, a card is sent out on the card: you have to choose, you have to order, you have to agree, you have to "permit" or "rejection" once (and you can "permit" this mission, you can do it without paying for it, and you don't ask for the same kind of thing with the same subject); you have to take over, you have to "I'll handle" and you have to "take care of it" on your cell phone.
+- If it is done, the result will be fully written in the conversation; if it is not done, ULTRON-PRO will explain the reason and what to do next.
+- You can do several things at the same time with one sentence. Tasks to operate mobile apps each use a background screen. If the queue exceeds the quota for operating mobile phones at the same time (generally 2, 1 for Android 14 or below or low-memory devices), the queue will start automatically after the previous tasks are completed; tasks that only chat or check web pages do not count against the quota.
+- When you leave the conversation page, the results of the completed tasks and the reasons why they were not completed will still be written back to this conversation; notifications will be sent when the tasks are completed, failed, and require you to handle them.
+- The model used for ULTRON-PRO replies is selected in the "ideline" of "set the › model, › voice, › mode of call." The "model source" allows for the use of self-defined models, the use of master models or the use of light models; the "main model" is used when no light model is available. The self-defined model is added to the "support model" and is taken in order when the model fails; when the main model or light model is opened, the "while using its support chain" is followed by the backup it has set in the Model.
+- The dialogue is based on a "+" "show" model, which is a single model for this dialogue, and a "thinking level" that is designed to adjust the intensity of the discussion separately (when the current main model has a slot). Only the next task that affects this dialogue, which is running, is the same.
+- To type in the detailed process of an event is to directly supply the event: ULTRON-PRO reads before the next step.
+- You can click on each step in the detailed process to see what was clicked, what was entered, and what the result was.
+- It's still going on, and it's going on "run" and going on and on and on and on.
+- Long press on a message that has been sent during the service process and has not been processed by the model, you can withdraw or retrieve the edit; the original reference will be retained when editing, and editing will not be provided when the input box has a draft; editing will not be provided for messages with selected text on the screen or web page.
+- ULTRON-PRO will add several lines after the stop: what it did, what it saw, how many times it sent, what it didn't finish. Next time it says "go ahead" it knows where to proceed.
 
-## 按住说话
+## Press and hold to speak
 
-- 对话页输入框没在打字时，按住说话，松开后字填进输入框，改了再发，不会自动发出；任务在跑时发出去就是插话。想说完直接发，按着往上滑进「在听」卡片，变绿写「松开 发送」时松开，字接在输入框已有的字后面一起发出。再往上滑过卡片到「松开 取消」再松开，这段就不要了。
-- 在别的 App 里，长按悬浮胶囊说话，松开直接发给 ULTRON-PRO（任务在跑时是插话，它在问你时是回答）；松在「改一改」上会打开卡片，字放在输入框里给你改。不想要长按说话，在「设置 › 悬浮胶囊 › 点开胶囊后的入口」关掉「长按胶囊直接说话」，之后长按胶囊什么都不做，扇形里的「说话」照常能用。
-- 默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，在「设置 › 模型 › 语音 › 语音输入」选一个服务商的语音模型；也可以在同一页下载离线语音包，不联网也能转文字，声音不离开手机。见[模型与登录](models.md#语音转文字)。
+- When the dialogue box is not typed, hold down the words, unload the post-words into the input box and re-release them, without automatically sending them; the task is sent out when you run. If you want to finish, you want to slide the "listen" card up, and then you write green "send it "off" and then you can release it after the word already in the input box. Then you slide the card up to "Close Cancel" and then you release it.
+- In other Apps, long-suspended capsules are spoken, released and sent directly to ULTRON-PRO (missions are interpositions, which answer when asked); Matsu opens the card on "change" and places the word in the input box. He does not want to press long-speech, closes the "long-speeched capsules" after "set, suspension, tsets the entrance to the capsules", then press long-speeched capsules and do nothing. The word in the fan is always used.
+- Use the voice recognition on your cell phone, and you write while you are not paying for it. › Model › Voice › Voice input's choice of a server voice model; it can also download offline voice packages on the same page, or transliterate without a connection, and sound does not leave the phone.[Models and Login](models.md#Voiceover Text)。
 
-## 朗读回答
+## Read the answer aloud
 
-- 在「设置 › 模型 › 朗读回答」选朗读用的声音：手机自带的系统语音合成，或已接服务商里能朗读的模型；选中的那一行点「听一下」试听，音色、语速就在它下面。不想让 ULTRON-PRO 出声就选最上面的「不用」，它就不读回答、也不主动说话。
-- 打开「每条回答自动朗读」，ULTRON-PRO 每条回答写完就读出来，默认关闭。回答多长都会读完，能边合成边读的模型自动边合成边读。
-- 朗读的模型出错时换哪个，在「设置 › 模型 › 高级设置 › 备用模型」里设。
+- The voice of the selected reading in the "Setting the › model › › › › 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。
+- Opens "Auto Read Every Answer", and ULTRON-PRO writes every answer and closes it by default. The answer is read for as long as it is capable of being read automatically while the model is read is read.
+- The model that you read is wrong, and is set in the "Setting the › Model, Advanced Settings, › Backup Model".
 
-## 自主 / 询问
+## Autonomy / Inquiry
 
-- 默认是**自主**：事情直接做完，付款前的确认、打电话、卸载或清数据也不先问。在 设置 › 手机操作 的「做事时」里关掉「自主模式」就是**询问**：只有花钱（真要付钱的下单、付款）、打电话、卸载或清数据先问你，发消息、发短信、提交、删除这些照样直接做完。详见[自主与询问](modes.md)。
+- The default is that ** asks **: The normal interface operation is performed as usual; payments, calls, outgoings, deletions, unloading or clearing of data, and changes in permissions are required to ask you first. After opening the "self-contained mode" in the "doing" that sets the cell phone operation, the normal interface does not gradually confirm the action, but the action that must be confirmed is still asked you first. See KK0KL for more.
 
-## 记忆
+## Memory
 
-- 记住你明确说过的事实、偏好和做事方式（列在记忆页的「关于你」「偏好」「做法」里），可以查看、修改，不要的点那一条删掉；只从你自己说的话里记；你明确让它记的照记，比如「记住我家 Wi-Fi 密码是……」。记忆保存在手机上，换手机时随安卓的备份和设备迁移带走。
-- 办过的事 ULTRON-PRO 也会各记一条摘要，你说「照上次那样」时它自己去查；这些不在记忆页列出。
+- Remember the fact, preference and way you do things that you clearly say (in the "Presentation" "Practice" "Practice" on the Memory page), and you can look at, modify, and delete the one that you don't want; you can only write it in your own words; you can clearly make it remember, like, "Remember my Wi-Fi password is...". Memory is kept on the phone, and it is taken away with Andre's backup and equipment when you change it.
+- ULTRON-PRO will take a summary of all the things that it did, and you said it looked at it itself "as it did the last time; these are not listed on the memory page.
 
-## 外观
+## Appearance
 
-- 「设置 › 语言与外观」里可以选跟随系统、一直浅色或一直深色，换强调色，从相册选一张背景图片（不想要了，点「背景图片」下面的「换回纯色背景」）；还能在单独一组里把 Logo 换成自己的图，悬浮胶囊和 App 里的 logo 跟着换，桌面图标不变，「恢复默认 logo」换回来。
+- Settings › Language and Appearances can follow the system, keep light or dark, and in the colour, select a background image from the album (no, click "back to the pure background" under "back"); and put it in a separate group. Logo I'll change it to my own, suspended capsules and... App - Yes. logo Change, desktop icons remain unchanged, "Recover the default" logo@saaa: #Save #Abstave #Abstave #AbdashTaife
 
-## 在微信、Telegram、Discord、Slack 里使用
+## Used in WeChat, Telegram, Discord, and Slack
 
-- 「设置 › 消息渠道」里可以连接微信、Telegram、Discord 或 Slack，在任何设备上给 ULTRON-PRO 发消息、远程派任务，它在手机上办完把文字和图片结果发回来。
-- 每个渠道都用你自己的账号或机器人直连，不经过共享中继服务器；默认只认你配对的那个账号的私聊，Telegram、Discord、Slack 可以在渠道页面里逐级打开群聊（别人默认只能聊天，不能替你用手机）。
-- 微信扫码绑定；Telegram、Discord、Slack 用你自己建的机器人，填令牌后在私聊里配对。各渠道怎么配置见[消息渠道](channels.md)。
+- Sets up a › message channel that connects to Twitter, Telegram, Discord or Slack, sends a message to ULTRON-PRO on any device, sends a remote task, and sends back text and photo results on the phone.
+- Each channel is directly connected with your own account or robot, without going through a shared relay server; by default, only the private chats of the account you are matched with will be recognized. Telegram, Discord, and Slack can open group chats step by step in the channel page (others can only chat by default and cannot use their mobile phones for you).
+- The micro-mail scan code is bound; Telegram, Discord, Slack, using your own robot, fill out the tokens and match it in private conversations. How do you configure the channels to see [Channels](channels.md)?
 
-## 读取通知：从通知里挑出值得提醒的
+## Read notifications: Pick out the ones worth reminding from the notifications
 
-- 在「设置 › 读取通知」打开后，ULTRON-PRO 读取你勾选的 App 的通知，交给你在模型页选好的模型（有轻量模型就用轻量模型；打开时不另外确认），挑出「值得提醒」的几条显示在悬浮胶囊上。点开后，这几条写成对话里 ULTRON-PRO 的一条消息，你直接回复想处理哪一条就行。默认关闭，需要授予通知使用权：点「授权」时，内置助手能用就由它代为打开，用不了再去系统设置。
-- 每个 App 只有一个勾：读或不读，勾上的既读通知也从中归纳。第一次打开时先替你选好默认短信 App，之后收到消息类通知（按安卓的通知类别和会话样式认）的 App 也自动勾上，直到你自己改名单。
-- 任务里可以问通知：ULTRON-PRO 把选了的 App 的通知原文加密留在手机上最多 2 天，归纳成每天、每周、每月的归纳，任务里可以问「今天谁找过我」。任务不会自动附上这些，要用时才去查。健康、财务、宗教、政治、性取向和伴侣关系这类推断一概不留。归纳出的话题、联系人和各级归纳不在界面上列出，由 ULTRON-PRO 自己用；想知道就在对话里问。
-- ULTRON-PRO 内部控制每天用的 Token。ULTRON-PRO 不会不等你开口就自己说话，也不会替你回复。关掉开关就不再读取和发送，读过的都不留：没处理完的通知、存着的通知原文，和归纳出的话题、联系人、各级归纳一起删掉；系统里的通知使用权要你自己在系统设置里收回。
+- After setting up a read notice, ULTRON-PRO reads your selected App notification and gives it to the model you selected on the model page (with light models, if you have light models; if you open them without additional confirmation), and selects the "remoteable" entries that appear on the suspension capsule. After the dot, these are written as a message from ULTRON-PRO in the dialogue, and you can simply reply to which one you want to handle. Default closes, when you give notice access: dot "authorizations" the inside assistant can be opened on it and can not go back to the system settings.
+- Each App has only one check mark: read or not read, and the read notifications checked are also summarized from it. When you open it for the first time, the default SMS app will be selected for you. After that, apps that receive message notifications (according to Android notification categories and conversation styles) will also be automatically checked until you change the list yourself.
+- The mission can be asked to inform that ULTRON-PRO keeps the selected App message encrypted to the top 2 days on the phone, and is summarized in daily, weekly, monthly, and that the mission can ask "Who has visited me today". The mission does not automatically attach these to it, but only to look into them. Inspections like health, finance, religion, politics, sexual orientation and partnership are not left. The topics, contacts and levels of aggregation are not listed on the interface, and are used by ULTRON-PRO itself; it is asked to ask who is looking for them in the dialogue.
+- Token used for daily internal control of ULTRON-PRO. ULTRON-PRO will not speak for you without waiting for you to ask, nor will it reply for you. Turning off the switch will no longer read and send, and nothing that has been read will be retained: unprocessed notifications, saved notification original texts, and summarized topics, contacts, and summaries at all levels will be deleted; the right to use notifications in the system must be revoked by yourself in the system settings.
 
-## 模型组
+## Model group
 
-- 把几个模型（可以来自不同服务商）放进一个组，在选主模型、看图模型、轻量模型的地方当作一个模型来选。在「设置 › 模型 › 高级设置 › 模型组」新建：起名字、选策略、添加成员并排好顺序。
-- 默认策略「按顺序切换」：前一个成员失败（限流、出错、鉴权失败等）才用下一个，不会把同一个请求并行发给几家。也可以选「按对话轮流」或「近期最快」。默认「同一对话固定一个模型」，只在失败时切换，避免频繁换前缀、保护缓存。
-- 主模型组里只能放支持工具调用的模型，看图组至少要有一个能看图的模型。成员失败时，这次请求（包括截图）可能发给组内另一个服务商。详见[模型与登录](models.md#模型组)。
+- Put several models (which can come from different service providers) in a group and use them as a model where the main model, the visual model, the light model are selected. New in the Setup Model, Advanced Settings, The Pixar Model Group: name, strategy, addition and order.
+- The default strategy is "sequenced switching": the previous member fails (restriction, error, failure of access, etc.), and does not send the same request to several families in parallel. Alternatively, you can choose "interview" or "most recent best." The default is "fixing a model to the same conversation" and switching only when it fails, avoiding frequent prefixing and protecting caches.
+- The main model group can only place models that support the tools to be used, and at least one can see the image. This request (including a screenshot) may be sent to another service provider in the group if the member fails. See LD0KL for more details.
 
-## 导出对话
+## Export conversation
 
-- 在对话页右上角「⋯」或侧栏长按一条对话，选「导出对话」。可以逐条勾选要导出的消息，格式选 Markdown、JSON、HTML 或 PDF（PDF 会打开系统的打印界面，在里面选「另存为 PDF」）。
-- 可以选是否带上工具步骤、附件、屏幕截图、时间和模型名；密钥一类的信息总会隐去，还可以再选「同时隐藏手机号、邮箱和路径」。带附件或截图时导出为 zip。导出前可以预览，文件存到你选的位置。
+- Select the "Export Dialogue" by a dialogue at the top right corner of the dialogue page. You can tick the messages to be exported by ticking the Markdown, JSON, HTML or PDF (PDF opens the system ' s print interface and select "Saving as PDF" on an article-by-article basis.
+- You can choose whether to bring a tool step, attachment, screenshot, time and model name; information like a key always goes away and you can also select "Search your cell phone number, mailbox and path at the same time". When you bring an attachment or screenshot, you can export to zip. You can preview before exporting, and the file is stored at the location you choose.
 
-## 熟悉的 App 和网站，做得更快更稳
+## Familiar apps and websites, faster and more stable
 
-没有任何说明，ULTRON-PRO 也能看着屏幕把事办成。有些 App 和网站另外写了使用知识（入口在哪、常见做法、要注意什么），ULTRON-PRO 用到时自动查阅，少走弯路。比如进了聊天 App 直接知道怎么找联系人、翻聊天记录；打开招聘网站知道怎么筛岗位、打招呼。另有几类事情的通用做法。
+There's no explanation for ULTRON-PRO to watch the screen do it. Some App and websites have a different version of the use of knowledge (where to get to, what to do, what to do with), ULTRON-PRO to look at it when it comes to, and less to go around. For example, in chat App you know how to find a contact, turn over the chat record; open the recruitment website to know how to screen jobs, say hello.
 
-已经写了使用知识的 App 和网站，清单见 [README](readme/README.zh-CN.md) 里「能做什么」下面的折叠段（没写到的照样能用）。知识持续增加，人人可以补充：它们是放在 [`core/src/main/resources/knowledge/`](../core/src/main/resources/knowledge/) 和 [`core/src/main/resources/skills/`](../core/src/main/resources/skills/) 下的纯文本文件，欢迎补充。
+The list of knowledge-using App and websites is shown in the folding section under "What can be done" in [README](readme/README.zh-CN.md) (which is not written). Knowledge is constantly growing and everyone can add: they are plain text files under [`core/src/main/resources/knowledge/`](../core/src/main/resources/knowledge/) and KK2KL, which are welcome to add.
 
-## 技能
+## Skills
 
-- 技能是 ULTRON-PRO 办某类事的做法说明。在「设置 › 技能」里查看、启用或停用、编辑全文、分享（带附件的发 zip，只有文字的发全文）、恢复上一版和删除；有来源的技能可以检查更新。
-- ULTRON-PRO 会从办成的事里整理出新技能，直接放进「我的技能」先试用：用它办成过事就转为正式，不灵就自动停用；不想要就关掉开关或删掉。你在对话里让它写下的做法也会存成技能。
-- ULTRON-PRO 还会自己记下各个 App 的操作经验和办成过的操作路线，下次做得更快、更稳。这些由它自己记、自己用、对不上自己停用，不在设置里出现。
-- 「我的技能」最后两行：「教 ULTRON-PRO」打开和侧栏同一个教学页，你在手机上做一遍，ULTRON-PRO 看着学成技能；「导入技能」：粘贴 GitHub 链接（owner/repo 也行）、SKILL.md 或 zip 文件的链接、技能全文，或者选本地的文件、文件夹，加入后直接试用。
+- The skills are... ULTRON-PRO Description of the practice of doing something. In " Settings › View, enable or disable, edit the full text, share (with attachments) in skills zip, only text is issued in full, previous version is restored and deleted; sourced skills can check for updates.
+- ULTRON-PRO will sort out new skills from what it does, and put them directly into my skills for trial: it will be officially and automatically shut down if it fails; it will be switched off or deleted if you don't want to. You will have skills to write it down in your conversation.
+- ULTRON-PRO will also record the operation experience and completed operation routes of each app by itself, so that it can be done faster and more stably next time. It remembers these by itself, uses them by itself, deactivates them if they are not correct, and does not appear in the settings.
+- The last two lines of "My Skills": "ULTRON-PRO" is the same teaching page as the sidebar, and you do it on your cell phone, and ULTRON-PRO looks at it as a skill; "Import Skills": A link to a GitHub (owner/repo also), a link to a SKILL.md or zip file, a full skill, or a local file, a folder, is added to the test.
 
-## 插件与环境变量
+## Plug-ins and environment variables
 
-- 在「设置 › 高级」的「扩展 › 插件」里点「安装插件」，选一个插件 zip 安装，可以给 ULTRON-PRO 增加它能读的技能。每个插件可以单独启用或停用，查看它带的技能和权限，卸载插件不影响对话和记忆。
-- 只带技能的插件只是文字，读不到你的数据。有的插件还带脚本工具，或者会改写系统提示词：这些脚本在手机上以 ULTRON-PRO 的身份运行（不进 Linux 沙箱），能读到对话、记忆和模型密钥，也能改动 ULTRON-PRO 的数据和设置。这类插件装好后会弹窗写明它能做什么并提醒这一点，只装你信得过的。
-- 「设置 › 高级 › 插件 › 环境变量」保存「名字 = 值」，比如插件需要的 API Key，插件脚本和提示词钩子运行时会收到这些变量。值在界面上默认隐藏。
+- In the "Setting › Advanced" "Set an Extension Plugin", select a zip installation that can add to the readable skills of ULTRON-PRO. Each plugin can be enabled or disabled separately, see the skills and privileges it carries and unmount the plugin without affecting dialogue and memory.
+- A skill-only plugin is only text and cannot read your data. Some of the plugins also have script tools or are rewritten with system hints: these scripts run on a mobile phone as ULTRON-PRO (not in Linux sandbox), read conversations, memories and model keys, and change ULTRON-PRO data and settings. When they are loaded, the plugins will write a window to what it can do and remind you of it, only to fill it with what you can trust.
+- The "Set up the advanced › plugin environment variable" saves the "name = value" such as the API Key required for the plugin, which is received when the plugin script and the hint hook run. Values are hidden by default on the interface.
 
-## 成批的事
+## Batch of things
 
-- 成批做事（比如逐个打招呼、投递）直接开始，不用先跟你确认名单；每两次之间隔开一段随机时间，做到网站自己说「到上限了」就停下告诉你。
+- The grouping (e.g. greeting, delivering) starts directly without first confirming the list; every two random intervals, the website stops to tell you when it says "to the top".
 
-## 过程可查
+## The process can be checked
 
-- 回答下面列出来源（读过的页面、截图）；每次任务都有可回看的过程记录。
-- 每次任务一行小结：总用时、和模型来回几次、用了多少 Token、多久看到第一次反馈；设置里的「Token 用量」按天、按服务商、按模型统计。
+- The sources (pages read, screenshots) are listed below the answer; each task has a process record that can be reviewed.
+- A summary of each task: how many times the time and model goes back and forth, how many times Token, how often do you see the first feedback; the "Token usage" in the settings is measured by day, by service provider, by model.
 
-## Linux 沙箱
+## Linux Sandbox
 
-- 每个对话一个工作区，可以跑 Python、Node 和 shell 命令，处理你发来的文件，把结果放进对话里(内容多的写成文档,对话里只说结论和要点),你要时再存到手机的「下载/Mika」。
-- 在其他 App 里分享单个或多个文件时，选择 ULTRON-PRO 就能把 PDF、文档、音频或图片等附件放进对话草稿。你可以补充说明后发送。一次最多 9 个文件，每个文件最大 200 MiB。
-- 长按对话选「终端」，或在设置 › 高级 › 运行环境里点工作区那一行、选「打开终端」，就能在这个对话的工作区里自己运行命令。它和 ULTRON-PRO 跑脚本用的是同一个工作区、同一套联网设置；ULTRON-PRO 看不到终端里的内容，终端里的命令也不进对话和运行记录。
-- 「侧栏 › 文件」集中查看各会话消息里的附件和导出文件，可按名称、会话、来源和类型筛选，打开、分享或加入会话草稿。类型按文件扩展名分为图片、PDF、音频、视频和其他文件。多选后可以一次把多个文件加入同一个会话的待发栏，也可以一次分享给其他 App。打开时默认筛选当前对话。文件库不备份文件，原文件被删除或失去访问权限时会显示不可用。
-- 默认联网，不需要时在「设置 › 高级 › 运行环境」关闭「允许脚本联网」。只支持 arm64 设备；其他设备照常安装，沙箱显示「此设备不支持」，对话里不能附图片和文件，输入框旁的「＋」照常有，换模型、教 ULTRON-PRO、技能、常用任务、剪贴板都能用。
-- 联网时这些命令也走「设置 › 高级 › 网络代理」（和 ULTRON-PRO 自己调模型、下更新、内置浏览器用的是同一个，见[模型与登录](models.md#网络代理)）。
-- 同一页能看到沙箱占了多少空间，按对话清理工作区里的文件；有任务在跑的对话不清。
+- Each conversation is a workspace. Python、Node and shell Orders, handle the files you sent, and put the results in the conversation.(Multi-content into document,The dialogue will only be about conclusions and points.),You'll save it in the cell phone download./ULTRON-PRO」。
+- When sharing single or multiple files in other apps, select ULTRON-PRO to put PDF, document, audio or image attachments into the conversation draft. You can add instructions before sending. Maximum of 9 files at a time, maximum 200 MiB each.
+- The long-select the "end" or "open the terminal" in the row setting the Advanced Operating Environment (ATM) working area, which is used to run the commands in this dialogue area. It and the ULTRON-PRO script are used in the same working area, the same network settings; the ULTRON-PRO does not see the content in the terminal, and the commands in the terminal do not enter the dialogue and running records.
+- The Sidebar › File focuses on attachments and exported files in each session message. You can select the name, session, source and type of message, open, share or add to the draft session. Type of file is divided into pictures, PDF, audio, video and other files by file extension. After multiple selection, you can add multiple files to the soybar for the same session or share them with other App. When open, you can select the current dialogue by default. The file is not backed up and the original file is not visible when deleted or access is lost.
+- Default networking, when necessary, to " set up an advanced › operating environment" to close "permissive script connection". Only arm64 devices are supported; other devices are installed as usual, and sandboxes are shown as "not supported" , no pictures and files can be attached to the dialogue, and "+" is entered next to the box, as usual, to change models, teach ULTRON-PRO, skills, common tasks, clipboard.
+- These commands go "set" when you're connected. › Advanced › Network agents” (and ULTRON-PRO You're using the same model, the next update, the same one as the inside browser.[Models and Login](models.md#Network agent)）。
+- On the same page, you can see how much space the sandbox takes up, and clean up the files in the workspace according to the conversation; the conversation with tasks running is unclear.
 
-## 电脑上的 AI 工具也能用（CLI / MCP）
+## AI tools on the computer can also be used (CLI / MCP)
 
-电脑上的 AI 工具可以通过 **CLI + Skill 或 MCP** 把任务交给 ULTRON-PRO、查进度并拿回结果，通常选一种即可，无需两套都配置；需要同时接入不同客户端时，也可以并用。手机 APK 是两者的共同前提，两种入口共用手机任务服务。怎么选、怎么连见[从电脑使用 ULTRON-PRO](computer.md)。
+The AI tool on a computer can give a task to ULTRON-PRO, check progress and retrieve the results from **CLI2KT+SkillT or MCP**, usually one of which is available, without two sets of configurations; it can also be used when accessing different clients at the same time. The APK is a common premise for both, and both access points share a mobile phone task service. How to select and how to connect to KK0KL.
 
-- **CLI + Skill**：适合支持 Skill、能执行命令的电脑 Agent。Skill 自带 CLI 脚本，无需另装全局 CLI 或配置 MCP；只在终端或脚本里使用时，单独装 CLI 即可。安装、升级和卸载见[电脑端 CLI / Skill 指南](computer-install.md)。
-- **MCP**：有 USB 快速连接（经 ADB 转发并使用令牌验证），需要在手机上另行开启的 Wi-Fi／私有网络连接，以及经 Tailscale（不用服务器）或自托管网关从外网连接，见[电脑连接说明](mcp.md)。付款这类确认仍只能在手机上处理。
+- **CLI + Skill**: Fit for support SkillComputers that can execute orders. Agent。Skill Take your own CLI Scripts, no need to load a different set CLI Or configuration MCP;only when used in terminals or scripts, separately CLI Right. Installation, upgrade and unloading are available.[Computer CLI / Skill Guide](computer-install.md)。
+- **MCP**: Yes USB Quick Connect (passed) ADB Forward and authenticate with token) needs to be opened on the cell phone Wi-Fi／Private network connections, and TailscaleAccess to the off-grid (without servers) or via the hosting gateway. See[Computer connection description](mcp.md)You can still handle such confirmations on your mobile phone.
 
-### 让电脑上的 AI 助手帮你安装
+### Let the AI assistant on your computer help you install it
 
-手机用数据线连上电脑，在手机上打开 USB 调试（开发者选项里别的开关不要动，除非 AI 助手请你打开；有的会清除手机数据），然后把下面这句话发给电脑上能执行命令的 AI 助手：
+The phone is connected to the computer with data lines, and the USB debugging is opened on the phone (other switches in the developer's option are not moved unless the AI assistant asks you to open; some remove the cell phone data), and then the following sentence is sent to the AI assistant who can execute the command on the computer:
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.md 的步骤，帮我把 ULTRON-PRO 安装到通过 USB 连着的安卓手机上。
+Please follow the https://github.com/mod-drift/Ultron-Pro/blob/main/docs/install-with-agent.md step and install ULTRON-PRO on the Android phone via USB.
 ```
 
-它会检查手机、下载安装、打开需要的权限，需要你在手机上点的时候会停下来告诉你。API Key 由你自己在 ULTRON-PRO 里填，不经过它。如果你也要求电脑访问，AI 助手会按你选择的接入方式继续配置。步骤见[用电脑上的 AI 助手安装](install-with-agent.md)。
+It checks the cell phone, downloads the installation, opens the required access, and you need to stop to tell you when the cell phone is on the spot. API Key is filled in by yourself in ULTRON-PRO, without going through it. If you also ask for access to a computer, AI assistant will continue to configure the access you choose. The steps are to see [Install with AI assistant on the computer](install-with-agent.md).
 
-## 系统要求
+## System requirements
 
-| 项目 | 要求 |
+| Item | Request |
 |---|---|
-| 安装、聊天、网页与沙箱任务 | 安卓 10 及以上（沙箱仅支持 arm64） |
-| 操作手机 App | 安卓 12 及以上；安卓 12、13 上后台操作可能影响主屏焦点 |
-| 推荐 | 安卓 14 及以上：后台屏有自己的焦点，不影响你在主屏打字；不同对话的任务同时进行也需要它 |
-| Linux 沙箱 | 仅 arm64 设备；其他设备照常安装，沙箱显示「此设备不支持」 |
-| 模型 | 支持工具调用的模型，可通过服务商 API、本地服务或账号登录配置，见[模型与登录](models.md) |
+| Install, chat, web page and sandbox tasks | Andre 10 and above (sandboxes only support arm64) |
+| Operating Cellular App | Andre 12 and above; Andre 12, 13 upstage operation may affect the main screen focus |
+| Recommendations | Andre 14 and above: The backscreen has its own focus, without prejudice to your typing on the main screen; it is also needed for the different dialogue missions to be conducted simultaneously |
+| Linux Sandbox | arm64 equipment only; other equipment installed as usual, sandbox display "This device is not supported" |
+| Model | Models to support tool calls, which can be configured via service provider API, local service or account login, see [Models and Login](models.md) |
 
-操作手机 App 要先在「设置手机操作」向导里配对一次无线调试（也可以用电脑经 USB 启动手机助手），每一步见[手机操作设置指南](setup-guide.md)。无障碍不用手动去开：配对成功后 ULTRON-PRO 会自己把它打开；从 GitHub 下载安装的 App，手动打开无障碍时常被系统拦下（提示「受限制的设置」），让 ULTRON-PRO 自己开能省掉这个麻烦。
+The operation of the App is first to have a wireless debugging in the Set Cellular Operation Wizard (or a computer to use USB to start a mobile phone assistant) and every step to see [Mobile Phone Operating Settings Guide](setup-guide.md). Accessibility is not manual: ULTRON-PRO opens it itself when pairing is successful; App, installed from GitHub downloads, is often blocked by the system when manually opening the access (tips "limited settings"), allowing ULTRON-PRO to save itself the trouble.
 
-## 试一试
+## Give it a try
 
-空对话页正中是一句问候，下面三条示例：先是给 ULTRON-PRO 点 star、关注作者这几条推广，点过的以后让给挑过的案例（只出手机上装了的 App，场景错开）。点一条，这句话会填进输入框，改了再发。点输入框开始打字时示例收起，只留问候；一收键盘就回来。也可以这样说：
+The empty dialogue page is a greeting, followed by three examples: first to give ULTRON-PRO points, to focus on the authors' promotions, then to give them a selection (only with App on the phone, with the scene staggered). One point, the sentence is filled in the input box, changed and then sent. The point input box starts with a quick drop, with a small drop-in; the keyboard returns
 
-- 「帮我总结一下微信群今天都聊了些啥」
-- 「打开小红书，帮我总结一下某个博主最近发的内容」
-- 「帮我订明天早上 9:40、9:50、10:00 的闹钟」
-- 「每天早上 8 点看看天气，下雨才告诉我」
+- "Put me in on what the Wisdom talked about today."
+- "Open the little red book and help me summarize what some blogger recently wrote."
+- "Call me an alarm clock for tomorrow morning for 9:40, 9:50, 10:00."
+- "8, every morning, looks at the weather, it rains."
 
-## 常见问题
+## FAQ
 
-常见问题单独放在了[常见问题](faq.md)里。手机操作方面的问题，见[手机操作设置指南的「遇到问题」](setup-guide.md#遇到问题)。
+The usual questions are placed in the [Common problems](faq.md).

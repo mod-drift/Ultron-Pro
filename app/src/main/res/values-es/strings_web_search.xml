@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="web_search_title">Búsqueda web</string>
-    <string name="web_search_sub">Permite que ULTRON-PRO busque en internet</string>
-    <string name="web_search_sub_google">Búsqueda integrada del modelo principal Gemini</string>
-    <string name="web_search_sub_you">100 búsquedas gratis al día sin clave</string>
-    <string name="web_search_sub_key">Requiere clave de API</string>
-    <string name="web_search_sub_deepseek">Puede compartir la clave con el chat</string>
-    <string name="web_search_sub_ollama">Requiere clave de API (sirve una cuenta gratis)</string>
-    <string name="web_search_sub_searxng">Tu propia instancia, con salida JSON activada</string>
-    <string name="web_search_provider">Servicio de búsqueda</string>
-    <string name="web_search_searxng_url">URL de la instancia</string>
-    <string name="web_search_api_key_required">Clave de API (obligatoria)</string>
-    <string name="web_search_missing_key">%1$s necesita una clave de API para funcionar.</string>
-    <string name="web_search_get_key">Obtener una clave de API</string>
-    <string name="web_search_api_key">Clave de API (opcional)</string>
-    <string name="web_search_invalid_endpoint">Introduce una URL HTTP o HTTPS sin parámetros de consulta.</string>
-    <string name="web_search_action">Buscar en la web</string>
-    <string name="web_search_google_unavailable_provider">La fundamentación con Google Search no está disponible en %1$s. Requiere un modelo principal de Gemini.</string>
-    <string name="web_search_google_unavailable_none">La fundamentación con Google Search requiere un modelo principal de Gemini en Ajustes › Modelo.</string>
-    <string name="web_search_google_unavailable_value">No disponible</string>
-    <string name="web_search_google_needs_gemini">Disponible cuando el modelo principal sea Gemini</string>
+    <string name="web_search_title">Web Search</string>
+    <string name="web_search_sub">Let ULTRON-PRO get online</string>
+    <string name="web_search_sub_google">Search with the main model of Gemini</string>
+    <string name="web_search_sub_you">Free 100 times a day without filling in keys</string>
+    <string name="web_search_sub_key">To API Key</string>
+    <string name="web_search_sub_deepseek">You can share the key with the conversation</string>
+    <string name="web_search_sub_ollama">API key, free account</string>
+    <string name="web_search_sub_searxng">Fill in the homecase address to open the JSON output</string>
+    <string name="web_search_provider">Search services</string>
+    <string name="web_search_searxng_url">Example Address</string>
+    <string name="web_search_api_key_required">API Key (Performance)</string>
+    <string name="web_search_missing_key">%1$s requires a API key to use.</string>
+    <string name="web_search_get_key">Get API keys</string>
+    <string name="web_search_api_key">API Key (optional)</string>
+    <string name="web_search_invalid_endpoint">Please enter a HTTP or HTTPS web site without query parameters.</string>
+    <string name="web_search_action">Search for Web Pages</string>
+    <string name="web_search_google_unavailable_provider">The Google search site is not available on %1$s, which requires a main model of Gemini.</string>
+    <string name="web_search_google_unavailable_none">Google search sites need to configure the main Gemini model in the Setup Pixar Model.</string>
+    <string name="web_search_google_unavailable_value">Not Available</string>
+    <string name="web_search_google_needs_gemini">Available after switching the main model to Gemini</string>
 </resources>

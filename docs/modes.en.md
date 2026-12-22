@@ -1,17 +1,34 @@
 # Autonomous and Ask
 
-[简体中文](modes.md) | English
+[CREDIT Chinese](modes.md) | English
 
-When ULTRON-PRO works for you, one switch decides which steps it checks with you first: "Autonomous mode" in the "While working" group under Settings › Phone control. It is **on by default**.
+When ULTRON-PRO works for you, one switch decides which low-risk steps it checks with you first: "Autonomous mode" in the "While working" group under Settings › Phone control. It is **off by default (Ask first)**. Missing or corrupted settings also fall back to Ask.
 
 | Mode | Behaviour |
 |---|---|
-| **Autonomous** (default) | ULTRON-PRO doesn't check with you first and just finishes the job, including the confirm before paying, placing calls, and uninstalling or clearing apps. When doing things in batches, the gap between outward actions is still kept. |
-| **Ask** (Autonomous mode off) | Three kinds of step are confirmed with you first. One is the step that spends money: an order or payment that actually charges you, or a confirm while the page shows an amount to pay; the card says where, what and how much. Free bookings and sign-ups, cancelling an order, requesting a refund and removing items from a cart are not spending money and are just done. The second is placing a phone call. The third is a reset or clear that can't be undone, such as uninstalling an app or clearing its data. The card says what will be done, and you can approve just this once or decline; for calls and resets you can also choose "Allow for this task": the same action on the same target (such as calling the same number) is not asked about again for the rest of this task, a different target is asked about as usual, and it expires when the task ends. The step that spends money is asked about every time. Once you approve, ULTRON-PRO can swipe or tap elsewhere in between and the approval still holds for the step you approved. The payment itself is done by you. Sending an SMS, deleting a single SMS / call log entry / contact / calendar event, answering and hanging up calls, saving video to the media library, and sending messages, posting, submitting forms, deleting and changing settings by tapping in apps are not asked about; they are just done. Whether saving images or audio to the gallery asks depends on the matching setting. |
+| **Autonomous** (off by default) | Ordinary screen actions (tapping buttons, scrolling, typing ordinary text, opening pages) no longer ask step by step. Payments, calls, outward sends, deletions, app uninstall or data clearing, permission changes and tool-declared risk actions still require your approval. The gap between outward actions in a batch is still kept. |
+| **Ask** (default) | Low-risk steps run as usual; mandatory actions show a confirmation card first. |
 
-- Changing the switch applies to all later tasks; a task already running that switches from Ask to Autonomous stops asking from its next step.
-- In both modes ULTRON-PRO asks you to take over for things only you should do, like payment passwords, logging in and verification codes. It also asks when information is missing or only you can decide (e.g. which of two contacts with the same name).
-- Whatever the switch says, two kinds of task always run in Ask: tasks handed over from a computer via the CLI / MCP (the payment step is never done in those), and tasks whose conversation contains notification text (words written by someone else).
-- In Ask mode: tasks you give ULTRON-PRO in a private chat on a chat channel, and scheduled tasks, can do the same things as tasks you give on the phone (send SMS, delete calendar events, save to the gallery, hang up, read notifications, read files, push results to your channel). Before placing a call or a reset/clear, ULTRON-PRO asks you in your channel: reply "1" to go ahead; any other reply, or no reply, means no. If a scheduled task has no bound channel to ask in, it skips that step and tells you plainly which step was not done; everything else is completed as usual. The step that spends money is only asked about on the phone; tasks not started on the phone don't pay. Tasks from group chats or strangers still can't do these.
+## Mandatory approvals
 
-You are responsible for actions you approve and for actions ULTRON-PRO takes for you in Autonomous mode. For anything important, turn Autonomous mode off and check the results; see the [disclaimer](disclaimer.en.md).
+Whatever the switch says, these actions always need your explicit approval for that step:
+
+- Payments, orders, transfers, and a confirmation while the page shows an amount to pay;
+- Placing, answering and hanging up phone calls;
+- Outward sends and submissions: messages, SMS, posts, forms, contacting people;
+- Destructive actions: delete, clear, revoke, swipe to delete;
+- Uninstalling an app, clearing app data, and modifying root commands;
+- Granting or changing permissions and changing system settings;
+- Tool-declared risk actions, and actions where the target cannot be determined.
+
+The confirmation card says what will be done. You can approve just this once or decline; a free tool-declared risk action can also offer "Allow for this task", which stops asking for the same action on the same target for the rest of this task and expires when the task ends. Payments always ask every time. Things only you should do, such as payment passwords, logging in and verification codes, still hand over to you.
+
+## Rules by source
+
+- Changing the switch applies to all later tasks; a running task follows it from its next step, but mandatory approvals still ask.
+- Group chats, tasks from a computer via CLI / MCP, and child tasks never do mandatory actions (`approval_unavailable`).
+- Owner tasks from a chat channel or a scheduled trigger ask you in your channel; with no reachable channel the step is skipped and reported plainly, and the rest continues.
+- An unattended phone task cannot ask you, so it skips mandatory actions.
+- Whatever the switch says, tasks from a computer via CLI / MCP, tasks whose conversation contains notification text written by someone else, and evaluation runs that answer confirmations automatically always run in Ask.
+
+You are responsible for actions you approve and for low-risk actions ULTRON-PRO runs for you in Autonomous mode. Check results for anything important; see the [disclaimer](disclaimer.en.md).

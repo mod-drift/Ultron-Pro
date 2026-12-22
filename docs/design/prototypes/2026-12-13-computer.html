@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>连接电脑：一个大按钮交给电脑上的 AI，自己动手连改成看文档，Wi-Fi 地址写在开关下面</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Connect to computer: a big button is handed to the computer, AI, and then you turn it into a document. Wi-Fi addresses are written below the switch</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* mark */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -77,19 +77,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 </style></head><body>
-<h1>连接电脑：一个大按钮交给电脑上的 AI，自己动手连改成看文档，Wi-Fi 地址写在开关下面</h1>
-<div class="lead">连接电脑让电脑上的 AI 工具（Claude Code、Codex）或你自己在终端里，把事情交给手机上的 Mika 去办。页面上「复制给电脑上的 AI」和「自己动手连」子页是同一件事做两遍：子页摊开 2×3 种组合、每种几步命令，真正只有手机能给的只是 Wi-Fi 地址。改后大按钮照旧，自己动手连改成一行打开文档，Wi-Fi 地址直接写在开关下面；监听端口、偏技术的脚注去掉。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Connect to computer: a big button is handed to the computer, AI, and then you turn it into a document. Wi-Fi addresses are written below the switch</h1>
+<div class="lead">Connecting computers allows the AI tool on the computer (Claude Code, Codex) or you to put things on the phone, to ULTRON-PRO. The page "Replicated to the computer, AI" and the "Staff yourself" subpages are done twice: the subpages open to 2x3, each step combination, and the only real cell phone can give is the Wi-Fi address. The big button is the same, and the first line opens the document, and the Wi-Fi address is written directly below the switch; the listening door, the one footnote is removed.</div>
+<div class="legend"><span><i class="dot del"></i>Delete it</span><span><i class="dot def"></i>ULTRON-PRO is self-directed, no options given</span><span><i class="dot move"></i>Move it</span><span><i class="dot chg"></i>Change</span><span><i class="dot new"></i>Emerging</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>状态卡</b>：照旧——没连过时一句用途、大按钮「复制给电脑上的 AI」，按钮下面的提示收成一句；连过之后显示最近一次请求，下面「电脑交来的任务」。端口被占时的「换个端口」照旧。<br>
-<b>自己动手连</b>：去掉子页（在电脑上用什么 2 选 1、怎么连 3 选 1、按组合出几步命令），改成一行，点开 GitHub 上的「从电脑使用 Mika」文档；连过之后的「再连一台电脑」组里也一样。<br>
-<b>允许电脑</b>：四个开关不动（经 USB、经 Wi-Fi、查看历史记录、远程亮屏与解锁）。<b>打开经 Wi-Fi 连接后，开关下面多一行本机地址</b>，点一下复制（几个地址都列出）；USB 那句脚注去掉，Wi-Fi 的安全提醒和远程解锁的说明留着。<br>
-<b>更多</b>：访问令牌、远程网关不动；<b>监听端口去掉</b>（默认 8765，被占时状态卡上「换个端口」照旧）；外网网关的配置步骤原来在子页里，挪进「远程网关」自己那一页。<br>
-<b>电脑连接通知（要你定）</b>：这一行只是跳到系统的通知频道设置，任何安卓手机上长按那条常驻通知也能关；它是用户反馈（#957）后加的，按规则要你点头才去掉。demo 里按去掉画。<br>
-<b>不动的</b>：三种入口（Skill、mika 命令、MCP）、三种连法、令牌、任务台、电脑交来的任务页、远程解锁的凭据、付款和确认只能在手机上。
+<section><h2>Changed</h2><div class="keep">
+<b>Status Card</b>As usual - no old line, no big button "copy to the computer AI" and a tip line below the button; then the last request is shown, and the next "computer hand over" is shown. The "change port" is the same as when the port is occupied.<br>
+<b>You can do it yourself</b>: Remove the subpage (what does 2 select 1 on the computer, how does 3 choose 1, grouping up several steps) and replace it with a line, opening the GitHub file "Use ULTRON-PRO from the computer" and then "one computer" as well.<br>
+<b>Allow Computers</b>: four switches (by USB, by Wi-Fi, by historical records, by long-range bright screens and unlocks).<b>After opening the connection via Wi-Fi, there is an additional line of local address below the switch</b>, click copy (all addresses listed); USB, footnote removed, Wi-Fi security alarm and remote unlocking instructions kept.<br>
+<b>More</b>Access to tokens, remote gateways;<b>- Get the wired port off</b>(Default 8765, "Replace port" on occupied status card; the configuration step for the Extranet was originally in the subpage, moving to the remote gateway itself page.<br>
+<b>Computer connection notification (to be determined)</b>This line is just a jump to the system notification channel setting, and any Andre phone is closed by the permanent notice; it is added after the user's feedback (#957) and you are asked to nod your head before you drop it. demo presses the painting.<br>
+<b>It's not moving</b>Three portals (Skill, ultronpro command, MCP), three serials, tokens, taskstations, computer-delivered task pages, remote unlocked documents, payment and confirmations can only be made on mobile phones.
 </div></section>
 <script>
 const IC={
@@ -148,49 +148,49 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, label]
+   Type: nav Value + Arrow | val Read Only | on/off Switch | radio Selection | radio0 Unelected | act Action | danger Red
+   Go to: del dev move chg new; empty = reserved */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'main',title:'连接电脑',h:'连接电脑（没连过）',
- note:'自己动手连从子页变成一行文档链接；监听端口去掉；USB 那句脚注去掉。',
+{id:'main',title:'Connect to computer',h:'Connect to computer (not connected)',
+ note:'You can move yourself from a subpage to a line of document links; you can access the listening port; and you can remove the footnote from USB.',
  groups:[
- {rows:[r('desktop','等待电脑连接','','val'),
-   Object.assign(r('','电脑上的 AI 工具（比如 Claude Code、Codex）可以把事情交给手机上的 Mika 去办，查进度、拿结果。','','val'),{}),
-   r('','复制给电脑上的 AI','','btn','复制'),
-   Object.assign(r('','发给它，它会自己装好工具、连上这台手机。手机用数据线连着电脑最省事。','','val','','chg','收成一句'),{rn:'发给它，它会自己装好工具、连上这台手机。'}),
-   r('list','电脑交来的任务','','nav','2 条')]},
- {rows:[Object.assign(r('wrench','自己动手连','用终端命令或 MCP 客户端，一步步来','nav','','chg','改成打开文档'),{rn:'自己动手连',s2:'看步骤文档（GitHub）'})]},
- {l:'允许电脑',rows:[r('usb','经 USB 连接','数据线连着、开了 USB 调试的电脑','on'),r('wifi','经 Wi-Fi 连接','同一 Wi-Fi 或私有 VPN 里的电脑，要带令牌','off'),r('clock','查看历史记录','对话、运行记录和 Trace','off'),r('lock','远程亮屏与解锁','锁屏时也能接电脑交来的任务','off')]},
- {N:[['手机重启后 USB 连接会关上，电脑再连时会自动打开。','','del']]},
- {l:'更多',rows:[r('hash','监听端口','','nav','8765','del',''),r('bell','电脑连接通知','','nav','','del','要你定'),r('cloud','远程网关','','nav','未配对')]}
+ {rows:[r('desktop','Waiting for computer connection','','val'),
+   Object.assign(r('','The AI tools on the computer (e.g. Claude2KT, Codex) can put things on the phone to ULTRON-PRO, check progress, get results.','','val'),{}),
+   r('','Copy to the computer. AI','','btn','Copy'),
+   Object.assign(r('','Send it to it, and it will install its own tools and connect to the phone.','','val','','chg','The harvest'),{rn:'Send it, it will install its own tools and connect to this phone.'}),
+   r('list','The mission of the computer','','nav','2')]},
+ {rows:[Object.assign(r('wrench','You can do it yourself','Use terminal command or MCP client, step by step','nav','','chg','Open Document'),{rn:'You can do it yourself',s2:'Watch Step Document (GitHub)'})]},
+ {l:'Allow Computers',rows:[r('usb','Connect via USB','Data lines are connected, and the computer that debugs USB is turned on','on'),r('wifi','Connect via Wi-Fi','The same Wi-Fi or private VPN computer with token','off'),r('clock','View History','Dialogue, running records and Trace','off'),r('lock','Remote Bright Screen and Unlock','You can also take the computer when you lock the screen','off')]},
+ {N:[['The USB connection will be closed when the cell phone is restarted, and the computer will be automatically opened when it is reconnected.','','del']]},
+ {l:'More',rows:[r('hash','Listen Port','','nav','8765','del',''),r('bell','Computer Connection Notifications','','nav','','del','You\'re on'),r('cloud','Remote Gateway','','nav','Not paired')]}
  ]},
-{id:'wifi',title:'连接电脑',h:'打开经 Wi-Fi 连接后',
- note:'原来地址只在「自己动手连 › 同一个 Wi-Fi」那一步里；改后直接写在开关下面，点一下复制。令牌照旧在更多里。',
+{id:'wifi',title:'Connect to computer',h:'Open after Wi-Fi connection',
+ note:'The address was only in the "Standing One Wi-Fi" step; then it was written directly under the switch, and then it was copied. The tokens were used in more.',
  groups:[
- {l:'允许电脑',rows:[r('usb','经 USB 连接','数据线连着、开了 USB 调试的电脑','on'),r('wifi','经 Wi-Fi 连接','同一 Wi-Fi 或私有 VPN 里的电脑，要带令牌','on'),
-   r('link','http://192.168.1.5:8765','点一下复制','val','','new',''),
-   r('clock','查看历史记录','对话、运行记录和 Trace','off'),r('lock','远程亮屏与解锁','锁屏时也能接电脑交来的任务','off')]},
- {N:[['Wi-Fi 连接不加密，只在家里、自己的热点这类信得过的网络里开。','']]},
- {l:'更多',rows:[r('key','访问令牌','a1b2c3…9f0e','val'),r('','复制 · 重新生成','','act'),r('hash','监听端口','','nav','8765','del',''),r('bell','电脑连接通知','','nav','','del','要你定'),r('cloud','远程网关','','nav','未配对')]}
+ {l:'Allow Computers',rows:[r('usb','Connect via USB','Data lines are connected, and the computer that debugs USB is turned on','on'),r('wifi','Connect via Wi-Fi','The same Wi-Fi or private VPN computer with token','on'),
+   r('link','http://192.168.1.5:8765','Just click it and copy it','val','','new',''),
+   r('clock','View History','Dialogue, running records and Trace','off'),r('lock','Remote Bright Screen and Unlock','You can also take the computer when you lock the screen','off')]},
+ {N:[['Wi-Fi connections are not encrypted and are only available in the home, in your own hotspots, and in the network where such letters are obtained.','']]},
+ {l:'More',rows:[r('key','Access tokens','a1b2c3…9f0e','val'),r('','Copy · Regenerated','','act'),r('hash','Listen Port','','nav','8765','del',''),r('bell','Computer Connection Notifications','','nav','','del','You\'re on'),r('cloud','Remote Gateway','','nav','Not paired')]}
  ]},
-{id:'manual',title:'自己动手连',h:'「自己动手连」子页（现在）',
- gone:['子页去掉','这一行改成打开 GitHub 上的「从电脑使用 Mika」文档；Wi-Fi 地址挪到开关下面，外网网关的步骤挪进「远程网关」页'],
- note:'2 × 3 种组合，每种 2～4 步：这些就是大按钮复制给 AI 的那段指引里写的，文档里也有，而且更全。',
+{id:'manual',title:'You can do it yourself',h:'Sub-page on "Do it yourself" (now)',
+ gone:['Take the page off','This line should read Open the "Use of ULTRON-PRO" document on GitHub; Wi-Fi address moved under switch and the step of the Extranet moved to the "Language Gateway" page'],
+ note:'2 x 3 combinations, each of which is a 2 ~ 4 step: These are the ones that are copied from the big button to the AI, and are also found in the document and more complete.',
  groups:[
- {l:'在电脑上用什么',rows:[r('','终端命令或 Skill','mika 命令；Skill 带着同样的脚本','radio','','del',''),r('','MCP 客户端','Claude Desktop、Cursor 这类支持 MCP 的应用','radio0','','del','')]},
- {l:'手机怎么连电脑',rows:[r('','数据线（推荐）','电脑装了 adb，手机开了 USB 调试','radio','','del',''),r('','同一个 Wi-Fi','或同一个私有 VPN','radio0','','del',''),r('','外网网关','要自己在服务器上部署网关','radio0','','move','步骤挪进远程网关页')]},
- {l:'步骤',rows:[r('','1. 准备电脑端工具','把安装指引发给电脑上的 AI 助手，或在电脑按指南手动安装。','btn','复制安装指引','del',''),r('','2. 连接手机','mika connect','btn','复制命令','del','')]}
+ {l:'What\'s on the computer?',rows:[r('','Terminal command or Skill','ultronpro command; Skill with identical scripts','radio','','del',''),r('','MCP client','Claude Desktop, Cursor such applications for MCP','radio0','','del','')]},
+ {l:'How can a phone connect to a computer?',rows:[r('','Data lines (recommended)','The computer is loaded with adb, the phone is on, USB debugging','radio','','del',''),r('','Same Wi-Fi','Or the same private VPN','radio0','','del',''),r('','Extranet gateway','You have to deploy the gateway on the server','radio0','','move','Step to Remote Gateway Page')]},
+ {l:'Steps',rows:[r('','1. Preparation of computer tool','Sends the installation guide to the AI assistant on the computer or manually installs it on the computer.','btn','Copy Installation Guidance','del',''),r('','2. Connecting cell phones','ultronpro connect','btn','Copy Command','del','')]}
  ]},
-{id:'relay',title:'远程网关',h:'远程网关（改后自己一页）',
- note:'原来点「更多 › 远程网关」是进「自己动手连」并预选外网网关；改后进它自己的一页，内容就是原来那一段（配对、开关、复制配置），不改。',
+{id:'relay',title:'Remote Gateway',h:'Remote gateway (renumbered one page for yourself)',
+ note:'The original point of "more › remote gateway" is to enter the "self-connect" and pre-select the outside gateway; then it is added to its own page, which is the original section (twinning, switching, copying configuration), without change.',
  groups:[
- {rows:[r('cloud','远程网关','要自己在服务器上部署网关','val'),r('','配对、开关和复制配置','照原来自己动手连里那一段','nav')]}
+ {rows:[r('cloud','Remote Gateway','You have to deploy the gateway on the server','val'),r('','Matching, Switching and Copy Configuration','You\'re gonna do the same thing you did','nav')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move it',def:'ULTRON-PRO, take care of it',move:'Move it',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -209,7 +209,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+   :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -237,7 +237,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Development tool','Communications','Efficiency','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -250,7 +250,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} Okay. → ${b} Okay.</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now.</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">Changed</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

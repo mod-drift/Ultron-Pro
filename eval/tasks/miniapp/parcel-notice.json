@@ -1,6 +1,6 @@
 {
   "id": "parcel-notice",
-  "goal": "新做一个小应用，名字就叫「取件码 {run}」（手机上已有的取件码面板别动）：快递驿站发来带取件码的通知时自动记下取件码和驿站，界面上列出还没取的件，取了能勾掉。数据来源建好就行，我自己去开",
+  "goal": "A new little application is called \"Take the package code\" (the existing pick-up panel on the phone): When the express delivery station sends a message with the code, the pick-up code and the pick-up station are automatically recorded, the interface is open, the untaken pieces are ticked. Just build the data source and I'll open it myself",
   "apps": [],
   "category": "miniapp",
   "partition": "tune",
@@ -8,17 +8,17 @@
   "checks": [
     {
       "type": "miniapp_has",
-      "name": "取件码 {run}",
+      "name": "Pickup code {run}",
       "created": true,
       "minRows": 1,
       "text": "6-3-2045",
       "notice": {
         "app": "com.cainiao.wireless",
-        "text": "菜鸟驿站\n您的包裹已到幸福里菜鸟驿站，请凭取件码 6-3-2045 取件，营业时间 08:00-21:00"
+        "text": "Cainiao Station\nYour package has arrived at Xingfuli Cainiao Station. Please use the pickup code 6-3-2045 to pick it up. Business hours are 08:00-21:00"
       }
     }
   ],
   "maxSteps": 40,
   "timeoutSec": 900,
-  "note": "新建带通知数据来源的小应用（名字带运行名，手机上原有的取件码小应用不碰）。数据来源装上时是关着的、由用户开（设计如此），所以题目里说了用户自己开，Agent 如实说「还没开」不算没办完。评测器替用户打开它的通知数据来源（绑定菜鸟），把一条驿站通知直接交给通知分发（不经系统通知栏），核对取件码被写进了小应用；核对完把数据来源关回去"
+  "note": "New small application with notification data source (names with running names, original pick-up code application on the mobile phone without touching). Data source is closed and user-operated (designed) so the user is said to be driving, and Agent is not \"not open\" as it is. The evaluator opens its notification data source (couping a cabbage bird) for users, sends a notification of a pick-up station directly to the notification distribution (without system notification bar) and checks that the pick-up code is written into a small application; checks that the data source is turned back to the application;"
 }

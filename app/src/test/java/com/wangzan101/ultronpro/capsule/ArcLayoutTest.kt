@@ -1,0 +1,136 @@
+package com.wangzan101.ultronpro.capsule
+
+import androidx.compose.ui.unit.IntRect
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.hypot
+
+class ArcLayoutTest {
+    // 1080×2400 screen, density 3, swingable range up and down 120..2280, x=1000 when the capsule center stops on the right
+    private val density = 3f
+    private val top = 120
+    private val bottom = 2280
+    private val half = ArcLayout.BUTTON_DP * 3 / 2
+
+    private fun right(n: Int, cy: Int = 1200) = ArcLayout.spots(n, DockSide.Right, 1000, cy, top, bottom, density)
+
+    @Test fun fiveAndSixUseDifferentRadius() {
+        assertEquals(124, ArcLayout.radiusDp(5))
+        assertEquals(165, ArcLayout.radiusDp(6))
+        assertEquals(150, ArcLayout.spanDeg(5))
+        assertEquals(160, ArcLayout.spanDeg(6))
+    }
+
+    @Test fun rightSideFansLeftward() {
+        val spots = right(5)
+        assertEquals(5, spots.size)
+        assertTrue(spots.all { it.x < 1000 })
+        // The one in the middle (θ=0) is the farthest to the left. Press up and down to arrange from top to bottom.
+        assertEquals(spots[2], spots.minBy { it.x })
+        assertEquals(spots.sortedBy { it.y }, spots)
+        // There's plenty of space: no moves, no contractions, the center of the center of the capsule, the outer center, a radius of the center of the circle
+        assertEquals(1200, spots[2].y)
+        assertEquals(1000 - 124 * 3, spots[2].x)
+        val outer = hypot((spots[0].x - 1000).toDouble(), (spots[0].y - 1200).toDouble())
+        assertEquals(124.0 * 3, outer, 1.0)
+    }
+
+    @Test fun leftSideMirrors() {
+        for (n in listOf(5, 6)) {
+            val l = ArcLayout.spots(n, DockSide.Left, 80, 1200, top, bottom, density)
+            val r = right(n)
+            assertEquals(r.size, l.size)
+            l.zip(r).forEach { (a, b) ->
+                assertEquals(-(b.x - 1000), a.x - 80)
+                assertEquals(b.y, a.y)
+            }
+        }
+    }
+
+    @Test fun adjacentButtonsDoNotOverlap() {
+        for (n in listOf(5, 6)) {
+            right(n).zipWithNext().forEach { (a, b) ->
+                assertTrue("n=$n $a $b", hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= ArcLayout.BUTTON_DP * 3)
+            }
+        }
+    }
+
+    @Test fun buttonsStayInsideNearTopAndBottom() {
+        for (n in listOf(5, 6)) for (cy in listOf(130, 2270)) {
+            right(n, cy).forEach {
+                assertTrue("n=$n cy=$cy $it", it.y - half >= top)
+                assertTrue("n=$n cy=$cy $it", it.y + half <= bottom)
+            }
+        }
+    }
+
+    @Test fun sixButtonsShrinkToFitLandscape() {
+        // Screen 2400x1080, with a range up and down 72.1032, with a height of 960px, and a button from 6 will be displayed in the original radius
+        val lTop = 72
+        val lBottom = 1032
+        val size = ArcLayout.BUTTON_DP * density
+        for ((side, cx) in listOf(DockSide.Right to 2200, DockSide.Left to 200)) for (cy in listOf(100, 552, 1000)) {
+            val spots = ArcLayout.spots(6, side, cx, cy, lTop, lBottom, density)
+            assertEquals(6, spots.size)
+            spots.forEach {
+                assertTrue("$side cy=$cy $it", it.y - size / 2 >= lTop)
+                assertTrue("$side cy=$cy $it", it.y + size / 2 <= lBottom)
+            }
+            spots.zipWithNext().forEach { (a, b) ->
+                assertTrue("$side cy=$cy $a $b", hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= size)
+            }
+        }
+    }
+
+    /** When the capsule center is at ([cx], [cy]), the space occupied by its large window (56dp square). */
+    private fun ballAt(cx: Int, cy: Int) = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
+    private val ball = CapsuleController.BALL_DP * 3 / 2
+
+    @Test fun frameMeasuresFromTheOuterEdge() {
+        // Leave another shadow on the side of the window outside the outer edge (or the capsule, more off); park right and move right from the right side of the screen, with the label reaching to [inner] at most
+        val pad = 24
+        val spots = right(5)
+        val f = ArcFrame.of(spots, DockSide.Right, 1000, 1200, screenWidth = 1080, inner = 36, half = half, pad = pad, keep = ballAt(1000, 1200))!!
+        val outer = maxOf(spots.maxOf { it.x } + half, 1000 + ball) + pad
+        val top = spots.minOf { it.y } - half - pad
+        assertEquals(android.view.Gravity.TOP or android.view.Gravity.RIGHT, f.placement.gravity)
+        assertEquals(1080 - outer, f.placement.x)
+        assertEquals(top, f.placement.y)
+        assertEquals(spots.map { ArcSpot(outer - it.x, it.y - top) }, f.spots)
+        assertEquals(ArcSpot(outer - 1000, 1200 - top), f.from)
+        assertEquals(outer - 36, f.reach)
+        // Stop the left mirror: press away from the left side
+        val left = ArcLayout.spots(5, DockSide.Left, 80, 1200, this.top, bottom, density)
+        val g = ArcFrame.of(left, DockSide.Left, 80, 1200, screenWidth = 1080, inner = 1044, half = half, pad = pad, keep = ballAt(80, 1200))!!
+        assertEquals(f.spots, g.spots)
+        assertEquals(minOf(left.minOf { it.x } - half, 80 - ball) - pad, g.placement.x)
+    }
+
+    @Test fun frameCoversTheCapsule() {
+        // The capsule must be in a fan window when it's out: a little more capsule to be picked up by a fan, without leaking to the App below.
+        // The outermost sector of the 5 and 6 button buttons is closer to the inside of the capsule. When only pressing the button, the outer half of the capsule falls outside the window.
+        for (n in listOf(5, 6)) for (cy in listOf(130, 1200, 2270)) {
+            val cx = 1000
+            val keep = ballAt(cx, cy)
+            val f = ArcFrame.of(right(n, cy), DockSide.Right, cx, cy, 1080, inner = 36, half = half, pad = 24, keep = keep)!!
+            val windowRight = 1080 - f.placement.x
+            val windowLeft = windowRight - f.cover.x
+            val windowTop = f.placement.y
+            assertTrue("n=$n cy=$cy", windowRight >= keep.right && windowLeft <= keep.left)
+            assertTrue("n=$n cy=$cy", windowTop <= keep.top && windowTop + f.cover.y >= keep.bottom)
+            // The capsule centre (the starting point for the expansion of the dynamic) is in the window, with at least one [ball] on the four sides
+            assertTrue("n=$n cy=$cy", f.from.x >= ball && f.from.y >= ball && f.cover.x - f.from.x >= ball && f.cover.y - f.from.y >= ball)
+            // Stop the left mirror
+            val lx = 80
+            val lk = ballAt(lx, cy)
+            val g = ArcFrame.of(ArcLayout.spots(n, DockSide.Left, lx, cy, top, bottom, density), DockSide.Left, lx, cy, 1080, inner = 1044, half = half, pad = 24, keep = lk)!!
+            assertTrue("left n=$n cy=$cy", g.placement.x <= lk.left && g.placement.x + g.cover.x >= lk.right)
+            assertTrue("left n=$n cy=$cy", g.placement.y <= lk.top && g.placement.y + g.cover.y >= lk.bottom)
+        }
+        // When it's expanded into a capsule, it's covered
+        val pill = IntRect(1084 - 600, 1200 - 84, 1084, 1200 + 84)
+        val p = ArcFrame.of(right(5), DockSide.Right, 1000, 1200, 1080, inner = 36, half = half, pad = 24, keep = pill)!!
+        assertTrue(1080 - p.placement.x - p.cover.x <= pill.left)
+    }
+}

@@ -1,18 +1,18 @@
 # ULTRON-PRO source inventory and migration risks
 
-> **Source reviewed before migration:** [wangzan101/Mika](https://github.com/wangzan101/Mika), `fa9e538eb62e421ddf8c5afb06bfe6ad09978461` (2026-12-20). Mika is licensed under Apache-2.0. This document records the upstream architecture before ULTRON-PRO changes.
+> **Source reviewed before migration:** [wangzan101/ULTRON-PRO](https://github.com/mod-drift/Ultron-Pro), `fa9e538eb62e421ddf8c5afb06bfe6ad09978461` (2026-12-20). ULTRON-PRO is licensed under Apache-2.0. This document records the upstream architecture before ULTRON-PRO changes.
 
 ## Module map
 
 | Area | Role and main entry points |
 |---|---|
-| `:app` (`app/src/main/java/com/wangzan101/mika`) | Android host, Compose UI, `MikaApp` process container, `MainActivity`, foreground `TaskService`, Android adapters, resources, app-private persistence and platform services. Feature packages include `chat`, `frontdesk`, `task`, `calls`, `voice`, `channel`, `browser`, `web`, `cap`, `mcp`, `miniapp`, `memory`, `skills`, `knowledge`, `settings`, `plugin`, `backup`, `takeover`, `a11y`, and `assist`. |
-| `:core` (`core/src/main/kotlin/com/wangzan101/mika/core`) | Pure Kotlin/JVM orchestration, domain contracts, tools, safety, providers, memory/knowledge/skills, scheduling, persistence contracts, traces and evaluation. `core/assembly/RunAssembler.kt` injects `CapabilityProvider`s; core does not depend on Android or concrete platform capabilities. |
+| `:app` (`app/src/main/java/com/wangzan101/ultronpro`) | Android host, Compose UI, `UltronProApp` process container, `MainActivity`, foreground `TaskService`, Android adapters, resources, app-private persistence and platform services. Feature packages include `chat`, `frontdesk`, `task`, `calls`, `voice`, `channel`, `browser`, `web`, `cap`, `mcp`, `miniapp`, `memory`, `skills`, `knowledge`, `settings`, `plugin`, `backup`, `takeover`, `a11y`, and `assist`. |
+| `:core` (`core/src/main/kotlin/com/wangzan101/ultronpro/core`) | Pure Kotlin/JVM orchestration, domain contracts, tools, safety, providers, memory/knowledge/skills, scheduling, persistence contracts, traces and evaluation. `core/assembly/RunAssembler.kt` injects `CapabilityProvider`s; core does not depend on Android or concrete platform capabilities. |
 | `plugins/` | Independently installable plugin packages and examples. A manifest can contribute skills, shell-script tools and prompt transforms; installed scripts run with app-level access and are security-sensitive. |
-| `companions/mika/` | Python phone CLI and desktop companion; no runtime dependencies declared for the CLI. |
-| `companions/mika-feishu/` | Python Feishu connector (`lark-oapi`, `qrcode`). |
+| `companions/ultronpro/` | Python phone CLI and desktop companion; no runtime dependencies declared for the CLI. |
+| `companions/ultronpro-feishu/` | Python Feishu connector (`lark-oapi`, `qrcode`). |
 | `companions/relay/` | Optional standalone Go remote gateway; not packaged in the APK. |
-| `companions/tailscale/` | Go Tailscale client cross-compiled to `arm64` and included in the APK as `libmikats.so`. |
+| `companions/tailscale/` | Go Tailscale client cross-compiled to `arm64` and included in the APK as `libultronts.so`. |
 | `tools/` | Development/build tooling: checks, release and translation tests, plugin/MCP catalogs, icon generation, voice-model publishing, and sandbox runtime build/patching. |
 | `eval/` | Structured task fixtures for core and Android instrumentation evaluations. |
 | `docs/`, `openspec/` | Multilingual user docs, architecture/operations docs, design artifacts and change proposals. |
@@ -51,11 +51,11 @@ Manifest components include the launcher and supporting activities, accessibilit
 
 ## Migration risks and decisions
 
-1. **Keep the Kotlin namespace and component class names.** `namespace = "com.wangzan101.mika"` determines existing manifest component FQCNs and is intentionally retained. Do not rename `MikaApp`, accessibility, assist, notification, call, task, receiver or provider classes as part of branding.
-2. **A new application ID cannot preserve the old Android identity.** Changing `applicationId` to `com.ultronpro.app` makes this a different installed package. Android will not treat it as an in-place Mika update; accessibility/voice-assistant/notification-listener/default-assistant grants, runtime permissions, alarms, ADB/Shizuku pairing and notification state must be re-established. Keeping class names and namespace minimizes code/system contract churn but cannot preserve those grants across package IDs.
+1. **Keep the Kotlin namespace and component class names.** `namespace = "com.wangzan101.ultronpro"` determines existing manifest component FQCNs and is intentionally retained. Do not rename `UltronProApp`, accessibility, assist, notification, call, task, receiver or provider classes as part of branding.
+2. **A new application ID cannot preserve the old Android identity.** Changing `applicationId` to `com.ultronpro.app` makes this a different installed package. Android will not treat it as an in-place ULTRON-PRO update; accessibility/voice-assistant/notification-listener/default-assistant grants, runtime permissions, alarms, ADB/Shizuku pairing and notification state must be re-established. Keeping class names and namespace minimizes code/system contract churn but cannot preserve those grants across package IDs.
 3. **App-private data does not move automatically.** Conversations, task state, memory, settings and workspaces are under the old package's private storage. Export/import can move supported non-secret data; Android Keystore credentials and pairing authorization are intentionally not portable and must be configured again. Do not silently copy encrypted files across package IDs.
-4. **Update package-aware integrations, not Kotlin packages.** The desktop CLI, diagnostics, self-checks, update metadata and tests may use the old package ID; audit each concrete `applicationId` use and preserve the `com.wangzan101.mika` source namespace/component names.
-5. **Branding assets are generated.** Replace the Mika icon/logo via `tools/brand/build_icons.py` and regenerate the launcher, notification and in-app marks. Preserve the generator and asset licenses; do not retain Mika artwork as the ULTRON-PRO mark or introduce movie artwork.
+4. **Update package-aware integrations, not Kotlin packages.** The desktop CLI, diagnostics, self-checks, update metadata and tests may use the old package ID; audit each concrete `applicationId` use and preserve the `com.wangzan101.ultronpro` source namespace/component names.
+5. **Branding assets are generated.** Replace the ULTRON-PRO icon/logo via `tools/brand/build_icons.py` and regenerate the launcher, notification and in-app marks. Preserve the generator and asset licenses; do not retain ULTRON-PRO artwork as the ULTRON-PRO mark or introduce movie artwork.
 6. **Keep the feature architecture and licenses intact.** Do not remove unfamiliar modules, binary AARs, runtime programs, fixtures or notices. Plugins execute with app-level access; sandbox code has a distinct runtime and licensing boundary.
 7. **Build validation has environmental prerequisites.** Core requires JDK 17 and Maven access; Android tasks additionally require Android SDK Platform 36 and Build Tools 35.0.0; app packaging cross-compiles Tailscale with Go. Instrumentation tests require a device/emulator. Baseline commands are `tools/check.sh core`, `tools/check.sh cli`, `tools/check.sh app`, and `tools/check.sh relay`.
 
@@ -63,10 +63,10 @@ Manifest components include the launcher and supporting activities, accessibilit
 
 - Imported the complete upstream working tree from commit `fa9e538eb62e421ddf8c5afb06bfe6ad09978461`; only upstream `.git` metadata was excluded. The local Git repository and origin remain `mod-drift/Ultron-Pro`.
 - Retained `:core`, `:app`, plugins, companions, sandbox/runtime artifacts, tests, evaluation fixtures, Gradle configuration, local AARs, dependency locks/catalogs, and all root/third-party/license notices. No unfamiliar feature module or dependency was removed.
-- Set `applicationId` to `com.ultronpro.app`; retained namespace `com.wangzan101.mika` and every manifest component class name. Updated package-aware CLI defaults, issue/update endpoints, release tooling, dev workflow, and user-facing Android strings. The companion CLI adds `ultron` while retaining `mika` as a compatibility command.
+- Set `applicationId` to `com.ultronpro.app`; retained namespace `com.wangzan101.ultronpro` and every manifest component class name. Updated package-aware CLI defaults, issue/update endpoints, release tooling, dev workflow, and user-facing Android strings. The companion CLI adds `ultron` while retaining `ultronpro` as a compatibility command.
 - Replaced the generated launcher, notification, in-app, documentation, and desktop marks with an original obsidian/cyan concentric design. `tools/brand/build_icons.py` now renders PNGs with Python's standard library, so regenerating assets does not require Pillow.
 - Updated the central theme palette to obsidian/graphite with electric cyan and subdued amber, and made dark mode the default for new/invalid theme settings; saved user-selected modes remain honored. Light and system-following modes remain available.
-- Replaced Mika signing-lineage reuse with a single new ULTRON-PRO release key. Required properties and the per-release certificate fingerprint check are documented in `docs/dev/release.md`; debug builds do not need signing credentials.
+- Replaced ULTRON-PRO signing-lineage reuse with a single new ULTRON-PRO release key. Required properties and the per-release certificate fingerprint check are documented in `docs/dev/release.md`; debug builds do not need signing credentials.
 
 ## Baseline verification status
 

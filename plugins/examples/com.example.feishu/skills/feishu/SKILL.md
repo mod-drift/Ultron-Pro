@@ -1,47 +1,47 @@
 ---
 name: feishu
-display: 飞书消息
-description: 在飞书里读消息、回消息、发到群或个人；也说明电脑端连接器转来的私聊怎么处理
-aliases: ["飞书", "Lark", "lark"]
+display: Flying Book Message
+description: reads in flying books, returns, sends to groups or individuals; it also shows how the personal conversations that are being carried out by the computer connectors are handled
+aliases:
 apps: ["feishu"]
 sites: ["feishu.cn"]
-terms: ["飞书", "群", "私聊", "艾特", "已读", "云文档", "连接器"]
+terms: ["Fly Book", "Call," "Punished," "Et," "Readed", "Logs Documents", "Conconnector"]
 ---
 
-## 什么时候用
+## When to use
 
-用户要在飞书（Lark）里读消息、找群、回消息、把一段话发到某个群或个人时用这个技能。用户只说「发消息」但点名了飞书，也用这里；点名别的 App 时用那个 App 的技能。
+Users use this skill when they read, find, return, send a message to a group or individual. Users use this skill when they say "send messages" but call them, and use them here; they use this App skill when they call other Apps.
 
-## 入口
+## Entrance
 
-- 手机上的飞书 App 用现有的手机操作工具打开，和操作其他 App 一样。
-- 电脑端飞书连接器转过来的私聊是一条普通任务，按任务正文处理；连接器负责把最终回复发回飞书。
+- The Feishu App on your mobile phone can be opened using existing mobile operating tools, just like other apps.
+- The private message transferred from the Feishu connector on the computer is a normal task and is processed according to the task text; the connector is responsible for sending the final reply back to Feishu.
 
-## 步骤
+## Steps
 
-1. **找会话**：按群名、备注名或最近消息找到目标；同名群和个人很多时，打开资料核对头像、成员或邮箱，别点错。
-2. **读**：打开会话读正文，需要时往上翻；留意发件人、时间、是否 @ 了你、有没有附件或云文档链接。未读以列表红点为准。
-3. **拟稿**：按用户的意思写清楚。用户只要稿子就只给稿子；用户说要发，写好就发，不用再问一遍。
-4. **发**：进到正确的会话，输入正文；群聊里需要 @ 人时用飞书的 @ 选择器，不要手打一个看起来像名字的字符串。
-5. **核对**：发出后在会话里找到这条消息的气泡，确认没有红色感叹号或「发送失败」。群消息还要看一眼是不是发到了对的群。
+1. ** to talk to **: Targets are found by group name, annotated name or recent news; when the same group and individuals are in high numbers, open the information check header, member or e-mail box, and do not make any mistakes.
+2. ** reads **: Opens the session to read the text and flips it up when necessary; notes the sender, time, whether @ has you, whether attachments or cloud documents are linked. Not read according to the list red point.
+3. ** draft **: Write as intended. Users only give the manuscripts; users send them when they want to, and do so without asking again.
+4. ** sends **: Enter the text to the right session; the @ selector for the group conversations that needs @ people using flying books does not hit a string that looks like a name.
+5. ** checks **: The bubble that was found in the message after it was sent, confirming that there was no red exclamation sign or "failure to send." The group also looks at the right group.
 
-## 飞书特有的地方
+## The unique place of Feishu
 
-- 群聊和单聊的输入框行为不同：群聊的 @、话题回复、引用回复都在输入框上方，发之前确认当前是「回复某条」还是「发新消息」。
-- 「已读」只代表对方看过，不代表回复了；不要拿已读状态当办成的证据。
-- 云文档链接打开后是另一套界面，读文档内容时不要把它当成聊天正文。
-- 消息撤回后会留下提示，不能把撤回前的预览当成还在的消息。
+- The input box for group conversations and monochambers differs: the @ for group conversations, the talking and the quotes are all above the input box, and confirmation is given whether the current "Reaction to a Article" or "New Messages" are available.
+- The word "read" represents only the other party, and does not mean that it has replied; do not take the read state as evidence.
+- After opening the cloud document link, you will see another set of interfaces. When reading the document content, do not regard it as the chat text.
+- A prompt will be left after the message is withdrawn. The preview before the withdrawal cannot be regarded as the still existing message.
 
-## 电脑端连接器转来的私聊
+## Private chat transferred from computer connector
 
-- 这类任务的正文来自电脑上的飞书连接器。按用户要求处理内容，把最终回复写清楚即可；连接器会负责发回飞书。
-- 没有明确回执时，不要声称「已经发到飞书」；可以说「回复已写好，连接器会发回」。
-- 不要在回复、日志或工具参数里写 webhook、token、App Secret。
+- The text of such tasks is derived from a computer's flybook connector.
+- When there is no explicit reply, do not claim that "a flyer has been sent"; it can be said that "the answer is written, the connector will be sent back".
+- Do not write webhook, token, or App Secret in replies, logs, or tool parameters.
 
-## 怎样算办成（核实证据）
+## How to calculate it (verify evidence)
 
-读：要点和时间都来自打开后的会话正文。发：会话里能看到这条已发出的消息，收件人/群和内容都对。连接器转来的任务：回复内容完整，且没有编造发送结果。
+Read: The points and the time are from the body of the session that is opened. Send: The message is available in the session, the recipient is in the / group and the content. The connector is transferred to the task: reply to the content and does not create the message.
 
-## 什么时候停下交给用户
+## When to stop and hand it over to the user
 
-需要登录、扫码、输入验证码，或者同名对象/收件人有不止一种可能要用户选的时候，停下交给用户。
+The user is stopped when login, sweep, entering a authentication code or the recipient of the same name / has more than one possible choice.

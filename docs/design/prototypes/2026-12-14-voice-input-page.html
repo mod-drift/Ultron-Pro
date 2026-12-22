@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
-<title>语音输入页：现在 vs 改后（可点击）</title>
+<title>Voice input page: Now vs modified (clickable)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#DCDCE1;font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Helvetica Neue",sans-serif;color:#1C1C1E}
@@ -100,14 +100,14 @@ button.row:active{background:rgba(0,0,0,.04)}
 .desc b{font-weight:600}
 </style></head><body>
 <div class="bar">
- <h1>语音输入页：现在 vs 改后</h1>
- <p>左边是现在手机上的样子（照真机画的）；右边是改后。改后和图片、视频模型页一个样子：最上面「不用」；「这台手机」一组列出系统识别和<b>下载好的语音包</b>，最后一行「语音包」点进去下载、删除；已接服务商里能听的模型一家一组；选中的那一行右边是「说一句试试」；最下面「添加服务商」。<br>语音包页改后：每项只写名字、能听哪些语言、多大，右边一个按钮（下载 / 取消 / 删除）；去掉从文件导入、复制下载地址、许可证、版本号、占用这些；镜像开关缩成一行放最下面。<br>两台都能点：选模型、说一句试试；进语音包页下载 / 取消 / 删除、开镜像，回来列表跟着变。上面切换几种情况。</p>
+ <h1>Voice input page: Now vs changed</h1>
+ <p>The left is the way the phone is now (a picture of the machine); the right is the change. The change is like a picture, a video model page: "No" at the top; the "this phone" group lists the system identification and<b>Download a good voice bag</b>The last line of "speaker" points is downloaded and deleted; the group of models that can be heard by the receiver; the line selected is "say one word" to the right; and the bottom line is "add the service provider".<br>Renumber the speech package page: each write a name, which language to listen to, how big, one button to the right (download / cancel / delete); remove the import from the file, copy download address, license, version number, and occupy these; and narrow the mirror switch to the bottom of a line.<br>Both can be called: select the model, say one word; download / in the voice package page delete /, open the image, and then come back with the list. Switching up several scenarios.</p>
  <div class="scen" id="scen"></div>
 </div>
 <div class="desc" id="desc"></div>
 <div class="stage">
- <div class="col"><div class="lab">现在<span>手机上现在的样子</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
- <div class="col"><div class="lab">改后<span>这次要改成的样子</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
+ <div class="col"><div class="lab">Now<span>The way it looks on the phone</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
+ <div class="col"><div class="lab">Changed<span>I'm gonna change this one</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
 </div>
 <script>
 const S=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -122,34 +122,34 @@ const lab=t=>`<div class="lab2">${t}</div>`;
 const foot=t=>`<div class="foot">${t}</div>`;
 const radio=on=>`<span class="radio${on?' on':''}"></span>`;
 const tags=a=>a.map(t=>`<span class="tag${t[0]==='!'?' warn':''}">${t.replace('!','')}</span>`).join('');
-// 真实的语音包清单(app/src/main/assets/voice-models/catalog.json)
+// Real voice pack list (app/src/main/assets/voice-models/catalog.json)
 const PACKS=[
- {id:'sensevoice',name:'SenseVoice Small',langs:'中文、英文、日文、韩文、粤语',lic:'FunASR Model License 1.1',mb:240,rec:true},
- {id:'dolphin',name:'Dolphin Base',langs:'40 种语言',lic:'Apache-2.0',mb:104},
- {id:'whisper-base',name:'Whisper Base',langs:'99 种语言',lic:'MIT',mb:161},
- {id:'whisper-small',name:'Whisper Small',langs:'99 种语言',lic:'MIT',mb:375}];
+ {id:'sensevoice',name:'SenseVoice Small',langs:'Chinese, English, Japanese, Korean, Chinese',lic:'FunASR Model License 1.1',mb:240,rec:true},
+ {id:'dolphin',name:'Dolphin Base',langs:'40 languages',lic:'Apache-2.0',mb:104},
+ {id:'whisper-base',name:'Whisper Base',langs:'99 languages',lic:'MIT',mb:161},
+ {id:'whisper-small',name:'Whisper Small',langs:'99 languages',lic:'MIT',mb:375}];
 const P=id=>PACKS.find(p=>p.id===id);
-// 聊天服务商带的语音转文字
-const ONLINE={bailian:['通义千问 · 阿里云百炼',[['fun-asr-realtime','Fun-ASR Realtime','边说边出字'],['paraformer-realtime-v2','Paraformer Realtime v2','边说边出字'],['qwen3-asr-flash','Qwen3 ASR Flash','说完再出字']]],
- siliconflow:['硅基流动',[['sf-sensevoice','SenseVoice Small','说完再出字']]]};
-const HEARD='明天早上八点提醒我开会';
+// Voice-to-Speech Text with Chat Service
+const ONLINE={bailian:['Ari Yen Yen Yen',[['fun-asr-realtime','Fun-ASR Realtime','And then you\'re gonna say something'],['paraformer-realtime-v2','Paraformer Realtime v2','And then you\'re gonna say something'],['qwen3-asr-flash','Qwen3 ASR Flash','I\'ll write after you\'ve said it']]],
+ siliconflow:['Silicon flow',[['sf-sensevoice','SenseVoice Small','I\'ll write after you\'ve said it']]]};
+const HEARD='Remind me to meet at 8:00 tomorrow morning';
 const SCEN=[
- {t:'现在：SenseVoice 已下载、在用',s:{sel:'sensevoice',inst:['sensevoice'],system:true,conn:[]},
-  d:'和你手机上现在一样：只接了 DeepSeek（不能转文字），下载了 SenseVoice 并在用。<b>现在</b>：手机自带、不用、SenseVoice 是同一组单选，却分在两张卡里，「选择」这个小标题没说是什么；「离线语音包」单独一张卡；故障转移链在选了模型后才冒出来。<b>改后</b>：「这台手机」一组里是系统识别和下载好的 SenseVoice，写明差别（边说边出字还是说完再出字、要不要联网、能听哪些语言）；同一张卡最后一行「语音包 · 已下载 1 个」，点进去下载、删除。'},
- {t:'一个语音包都没下',s:{sel:'system',inst:[],system:true,conn:[]},
-  d:'刚装好、还没下载语音包。<b>现在</b>：「选择」整组不出现，只有一行「离线语音包」。<b>改后</b>：「这台手机」里只有系统识别，下面一行「语音包 · 未下载」，副标题写下载后不联网也能转文字；点进去下载，下好回来它就出现在这一组里能选。'},
- {t:'下了两个，用 Whisper Base',s:{sel:'whisper-base',inst:['sensevoice','whisper-base'],system:true,conn:[]},
-  d:'下载了 SenseVoice 和 Whisper Base。<b>现在</b>：两个都在「选择」里，长得一模一样（本机 · 离线 / 说完再出字 / 免费），看不出该用哪个。<b>改后</b>：每个写着能听哪些语言，挑说的那种语言能听的就行。'},
- {t:'接了百炼和硅基流动',s:{sel:'fun-asr-realtime',inst:['sensevoice'],system:true,conn:['bailian','siliconflow']},
-  d:'接了能转文字的服务商。<b>现在</b>：在线模型和语音包混在「选择」一张卡里，靠副标题「来自聊天账号 …」区分。<b>改后</b>：和图片、视频页一样一家一组，组名是服务商；选中那一行右边「说一句试试」，说完按钮变「✓ 能用」，听到的话写在那一行下面。'},
- {t:'用流量下载',s:{sel:'system',inst:[],system:true,conn:[],metered:true},
-  d:'连的是移动数据或热点时，在语音包页点下载，照旧先问一句「用流量下载？」，两边一样。'},
- {t:'下载失败',s:{sel:'system',inst:[],system:true,conn:[],fail:true},
-  d:'GitHub 连不上时下载会失败，<b>现在</b>：错误是一长句，还提到从文件导入。<b>改后</b>：那一项下面写「下载没成功。打开下面的『通过镜像下载』再试」，按钮变「重试」，镜像开关就在下面一行。'},
- {t:'语音包有新版 / 坏了',s:{sel:'sensevoice',inst:['sensevoice','whisper-base'],pst:{sensevoice:'upd','whisper-base':'bad'},system:true,conn:[]},
-  d:'语音包出了新版本、或文件坏了（点「语音包」进去看）。<b>现在</b>：「有新版本，旧版本照常能用」配「更新」「删除」两个按钮；坏了是「已损坏，需要重新下载」配「重新下载」「删除」。<b>改后</b>：有新版是「更新」「删除」（旧版照常能用，也可以不要了）；坏了只有「重新下载」，原因写在那一项下面。'},
- {t:'手机没有自带识别',s:{sel:'sensevoice',inst:['sensevoice'],system:false,conn:[]},
-  d:'有些手机没装系统的语音识别。<b>现在</b>：「手机自带」灰掉，右边写「没有」。<b>改后</b>：「系统识别」那一行灰掉，副标题写明这台手机没有；其余照常。'},
+ {t:'Now: SenseVoice has been downloaded, is in use',s:{sel:'sensevoice',inst:['sensevoice'],system:true,conn:[]},
+  d:'Same as you\'re on your phone now: just take it. DeepSeek(I can\'t transcrib) Downloaded. SenseVoice And it\'s working.<b>Now.</b>: Cell phone, no, no,SenseVoice The same group of individuals, which were divided into two Kari, was not named under the subheading "Selection"; the "outline voice pack" was a single card; the malfunctioning transfer chain appeared after the model was selected.<b>Changed</b>The cell phone team is a system-recognised and downloaded. SenseVoiceWrite the difference (speaking or not, or not, or whether or not to network, or what language to listen to); and the last line of the same card, "Voice bag"  Downloaded 1 "One, click in, download, delete."'},
+ {t:'I didn\'t even put a voicebag down',s:{sel:'system',inst:[],system:true,conn:[]},
+  d:'<b> is now "choose" the whole group, with only one line of "offline speech pack." <b> is changed to "this phone is only system-recognized, and the following line "Speaker package not downloaded" can be trans-texted without subheading; dots download and come back to this group.'},
+ {t:'Two down, with Whisper 1KT',s:{sel:'whisper-base',inst:['sensevoice','whisper-base'],system:true,conn:[]},
+  d:'SenseVoice and WhisperK2KT. <b>: Now both are in the same "choice" and look exactly the same (this machine is offline /, and then text / free). It doesn\'t seem to be the language. <b> is changed to </b>: Every language that you can hear, picks, and selects.'},
+ {t:'I\'ve been able to get the platinum and silicon flow',s:{sel:'fun-asr-realtime',inst:['sensevoice'],system:true,conn:['bailian','siliconflow']},
+  d:'<b>: The online model and the voice pack are now mixed in a "choice" with a "choice" card, distinguished by a subheading "from chat accounts...". <b>: One group, like pictures, video pages, with the name of the server; the selected line to the right, "Say one, say one, and change the button to "Choose." The word is written under that line.'},
+ {t:'Download with flow',s:{sel:'system',inst:[],system:true,conn:[],metered:true},
+  d:'When moving data or hot spots, download at the voice wrapping point, ask "Downing in traffic?", both sides.'},
+ {t:'Download failed',s:{sel:'system',inst:[],system:true,conn:[],fail:true},
+  d:'GitHub failed to download when it failed, and <b> now has </b>: The error is a long sentence and also refers to import from the file. <b> changed it to </b>: The item reads "The download failed." Open the following "Dick through mirror" and turn the button "tick again" and "try again" and mirror switches are in the following line.'},
+ {t:'The voice bag has a new version of the /',s:{sel:'sensevoice',inst:['sensevoice','whisper-base'],pst:{sensevoice:'upd','whisper-base':'bad'},system:true,conn:[]},
+  d:'The voice package is new, or the file is broken (dot "spoken bag" to read). <b> now has "new version, old version is always available" with "updated" "deleted" buttons; the damage is "damaged, need to redownload" with "reduced" with "reduced". <b>: There is a new version "updated" "deleted" (used old version is always available, or not); only "redownloaded" is broken for the reason that it is written under that item.'},
+ {t:'The phone didn\'t have a self-identify',s:{sel:'sensevoice',inst:['sensevoice'],system:false,conn:[]},
+  d:'Some mobile phones are not equipped with a system for voice recognition. <b> now has "</b>" dusted, and "No" written on the right. The line "<b>" changed to "System Identification" has been scrapped, with a subtitle stating that the phone is not; the rest is normal.'},
 ];
 
 class App{
@@ -158,14 +158,14 @@ class App{
   this.mirror=true;this.test=null;this.fo=false;this.dlg=null;this.stack=[{t:'main'}];this.anim='';this.timers&&this.timers.forEach(clearTimeout);this.timers=[];this.render()}
  get top(){return this.stack[this.stack.length-1]}
  push(p){this.stack.push(p);this.anim='in';this.render()}
- pop(){if(this.dlg){this.dlg=null;return this.render()}if(this.stack.length>1){this.stack.pop();this.anim='out';this.render()}else this.toast('回到模型页')}
+ pop(){if(this.dlg){this.dlg=null;return this.render()}if(this.stack.length>1){this.stack.pop();this.anim='out';this.render()}else this.toast('Go back to the model page')}
  toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;this.el.appendChild(d);setTimeout(()=>d.remove(),2200)}
  render(){const keep=this.el.querySelector('.body')?.scrollTop;const r=this[(this.isNew?'n_':'o_')+this.top.t]();
   this.el.innerHTML=`<div class="sb"><span>01:24</span><i>5G ▂▄▆ 100%</i></div><div class="scr ${this.anim}"><div class="tb"><button class="bk" data-a="back">${I.back}</button><div class="t">${r.title}</div></div><div class="body">${r.body}</div></div>${this.dlgView()}`;
   if(!this.anim&&keep)this.el.querySelector('.body').scrollTop=keep;this.anim=''}
  dlgView(){const d=this.dlg;if(!d)return'';
-  if(d.k==='metered')return `<div class="mask"><div class="dlg"><h3>用流量下载？</h3><p>这个语音包约 ${P(d.id).mb} MB。现在连的是按流量计费的网络（比如移动数据或热点）。</p><div class="acts"><button data-a="dlgno">取消</button><button data-a="dlgdl">继续下载</button></div></div></div>`;
-  return `<div class="mask"><div class="dlg"><h3>删除语音包？</h3><p>「${P(d.id).name}」会从这台手机上删掉。正在用它时，语音输入${this.isNew?'改用系统识别':'回到「自动」'}。</p><div class="acts"><button data-a="dlgno">取消</button><button data-a="dlgdel" style="color:#E5483D">删除</button></div></div></div>`}
+  if(d.k==='metered')return `<div class="mask"><div class="dlg"><h3>Downloading with traffic?</h3><p>This voice deal. ${P(d.id).mb} MB. It is now connected to a network that is charged by traffic (e.g. mobile data or hot spots).</p><div class="acts"><button data-a="dlgno">Cancel</button><button data-a="dlgdl">Keep downloading.</button></div></div></div>`;
+  return `<div class="mask"><div class="dlg"><h3>Delete the voice bag?</h3><p>「${P(d.id).name}* Will be deleted from this phone.${this.isNew?'Change to System Identification':'Back to Auto.'}。</p><div class="acts"><button data-a="dlgno">Cancel</button><button data-a="dlgdel" style="color:#E5483D">Delete</button></div></div></div>`}
  later(f,ms){this.timers.push(setTimeout(f,ms))}
  pick(id){if(this.s.sel===id)return;this.s.sel=id;this.test=null;this.render()}
  runTest(id){this.test={id,k:'run'};this.render();this.later(()=>{this.test={id,k:'ok'};this.render()},1700)}
@@ -173,74 +173,74 @@ class App{
   this.dlg=null;this.st[id]=0;this.render();
   const tick=()=>{if(typeof this.st[id]!=='number')return;
    if(this.s.fail&&this.st[id]>=40){this.st[id]='fail';return this.render()}
-   this.st[id]+=12;if(this.st[id]>=100){this.st[id]='ok';if(thenPick&&this.isNew){this.s.sel=id;this.test=null;this.toast(`已下载，语音输入用 ${P(id).name}`)}return this.render()}
+   this.st[id]+=12;if(this.st[id]>=100){this.st[id]='ok';if(thenPick&&this.isNew){this.s.sel=id;this.test=null;this.toast(`Downloaded, voice input with ${P(id).name}`)}return this.render()}
    this.render();this.later(tick,320)};this.later(tick,320)}
  onlineModels(){return this.s.conn.flatMap(p=>ONLINE[p][1].map(m=>({p,id:m[0],name:m[1],how:m[2]})))}
 
- /* ================= 现在 ================= */
+ /* ================= Now ================= */
  o_main(){const s=this.s,sysSel=s.sel==='system';
   const choice=(id,name,sub,tg)=>{const on=s.sel===id,t=this.test&&this.test.id===id?this.test.k:null;
-   return row({a:'pick:'+id,lead:radio(on),t:name,mono:true,s:sub,below:tags(tg)+(t==='run'?`<div class="heard">正在听，请说一句…</div>`:t==='ok'?`<div class="heard">${HEARD}</div><div class="heard" style="color:#1F9D55">已验证</div>`:''),right:`<span class="try" data-a="otry:${id}">说一句试试</span>`})};
-  const ch=PACKS.filter(p=>['ok','upd','bad'].includes(this.st[p.id])).map(p=>choice(p.id,p.name,'本机 · 离线',['说完再出字','免费']));
-  this.onlineModels().forEach(m=>ch.push(choice(m.id,m.name,'来自聊天账号 '+ONLINE[m.p][0],[m.how])));
-  let b=`<div class="intro">在线服务使用你的服务商额度。</div>`+card(
-   row({a:s.system?'pick:system':'',dis:!s.system,lead:radio(sysSel&&s.system),t:'手机自带',s:s.system?'边说边出字，需要联网':'这台手机没有可用的语音识别',v:s.system?'可用':'没有'}),
-   row({a:'pick:off',lead:radio(s.sel==='off'),t:'不用',s:'输入框和胶囊不能按住说话'}));
-  if(ch.length)b+=lab('选择')+card(...ch);
-  b+='<div class="gap"></div>'+card(row({a:'packs',icon:I.dl,t:'离线语音包',s:'不联网也能转文字',chev:true}));
-  if(s.sel!=='system'&&s.sel!=='off')b+='<div class="gap"></div>'+card(row({a:'fo',icon:`<span class="ring">${I.refresh}</span>`,t:'<b style="font-weight:600">语音输入</b> 故障转移链',s:'无备用模型 · 点击配置',right:`<span class="ring">${I.down}</span>`})+(this.fo?row({a:'foadd',icon:I.plus,t:'添加备用模型'}):''));
-  b+=lab('更多选择')+card(row({a:'more',icon:I.plus,t:'接入其他语音服务',chev:true}))
-   +foot('手机自带的识别免费；在线的选项来自语音服务，选之前可以先说一句试试。');
-  return{title:'语音输入',body:b}}
+   return row({a:'pick:'+id,lead:radio(on),t:name,mono:true,s:sub,below:tags(tg)+(t==='run'?`<div class="heard"> is listening`:t==='ok'?`<div class="heard">${HEARD}</div><div class="heard" style="color:#1F9D55"> has verified </div>`:''),right:`<span class="try" data-a="otry:${id}">, say a word. Try </span>`})};
+  const ch=PACKS.filter(p=>['ok','upd','bad'].includes(this.st[p.id])).map(p=>choice(p.id,p.name,'Offline',['I\'ll write after you\'ve said it','Free']));
+  this.onlineModels().forEach(m=>ch.push(choice(m.id,m.name,'From Chat Account '+ONLINE[m.p][0],[m.how])));
+  let b=`<div class="intro"> service is available at your service line`+card(
+   row({a:s.system?'pick:system':'',dis:!s.system,lead:radio(sysSel&&s.system),t:'Take your cell phone',s:s.system?'You need to get a connection':'This phone has no voice recognition',v:s.system?'Available':'No, I\'m not'}),
+   row({a:'pick:off',lead:radio(s.sel==='off'),t:'No, I\'m fine',s:'The input frame and capsule cannot hold on to the talking'}));
+  if(ch.length)b+=lab('Selection')+card(...ch);
+  b+='<div class="gap"></div>'+card(row({a:'packs',icon:I.dl,t:'Offline voice pack',s:'You can transcrib without a connection',chev:true}));
+  if(s.sel!=='system'&&s.sel!=='off')b+='<div class="gap"></div>'+card(row({a:'fo',icon:`<span class="ring">${I.refresh}</span>`,t:'<b style="font-weight:600"> voice input </b> fail-transfer chain',s:'No backup model Click configuration',right:`<span class="ring">${I.down}</span>`})+(this.fo?row({a:'foadd',icon:I.plus,t:'Add Backup Model'}):''));
+  b+=lab('More selections')+card(row({a:'more',icon:I.plus,t:'Access to other voice services',chev:true}))
+   +foot('The recognition that comes with the mobile phone is free; the online option comes from the voice service, you can say a word to try before choosing.');
+  return{title:'Voice Input',body:b}}
 
- /* 现在的离线语音包页 */
+ /* Current offline voice package page */
  o_packs(){return this.packsPage()}
 
  n_packs(){const items=PACKS.map(p=>{const st=this.st[p.id];
-   const name=`${p.name}${p.rec?'<span class="rec">推荐</span>':''}`;
+   const name=`${p.name}${p.rec?'<span class="rec">Recommendations</span>':''}`;
    const pill=(a,t,c='')=>`<span class="try" data-a="${a}"${c?` style="color:${c}"`:''}>${t}</span>`;
-   if(st==='ok')return row({t:name,s:`${p.langs} · 已下载`,right:pill('del:'+p.id,'删除','#E5483D')});
-   if(st==='upd')return row({t:name,s:`${p.langs} · 有新版本`,right:`<span style="display:flex;gap:6px">${pill('pdl:'+p.id,'更新')}${pill('del:'+p.id,'删除','#E5483D')}</span>`});
-   if(st==='bad')return row({t:name,s:p.langs,below:'<div class="err2">文件损坏了，重新下载就好。</div>',right:pill('pdl:'+p.id,'重新下载')});
-   if(typeof st==='number')return row({t:name,s:`${p.langs} · ${p.mb} MB`,below:`<div class="bar2"><i style="width:${st}%"></i></div>`,right:`<span class="try" data-a="cancel:${p.id}"><span class="prog">${st}%</span> · 取消</span>`});
-   if(st==='fail')return row({t:name,s:`${p.langs} · ${p.mb} MB`,below:'<div class="err2">下载没成功。打开下面的「通过镜像下载」再试。</div>',right:pill('pdl:'+p.id,'重试')});
-   return row({t:name,s:`${p.langs} · ${p.mb} MB`,right:pill('pdl:'+p.id,'下载')})}).join('');
-  return{title:'语音包',body:`<div class="intro">下载后不联网也能把说话转成文字。</div>`+card(items)
-   +'<div class="gap"></div>'+card(row({a:'mirror',t:'通过镜像下载',s:'GitHub 连不上时打开',right:`<span class="sw${this.mirror?' on':''}"></span>`}))}}
+   if(st==='ok')return row({t:name,s:`${p.langs}. Downloaded`,right:pill('del:'+p.id,'Delete','#E5483D')});
+   if(st==='upd')return row({t:name,s:`${p.langs} · There's a new version.`,right:`<span style="display:flex;gap:6px">${pill('pdl:'+p.id,'Update')}${pill('del:'+p.id,'Delete','#E5483D')}</span>`});
+   if(st==='bad')return row({t:name,s:p.langs,below:'<div class="err2"> file is damaged. Just download it again. </div>',right:pill('pdl:'+p.id,'Redownload')});
+   if(typeof st==='number')return row({t:name,s:`${p.langs} · ${p.mb} MB`,below:`<div class="bar2"><i style="width:${st}%"></i></div>`,right:`<span class="try" data-a="cancel:${p.id}"><span class="prog">${st}%</span> Cancel </span>`});
+   if(st==='fail')return row({t:name,s:`${p.langs} · ${p.mb} MB`,below:'<div class="err2"> download failed. Open the "Dick through mirror" below. </div>',right:pill('pdl:'+p.id,'Try again')});
+   return row({t:name,s:`${p.langs} · ${p.mb} MB`,right:pill('pdl:'+p.id,'Download')})}).join('');
+  return{title:'Speech pack',body:`<div class="intro"> downloads without a connection to translate a speech to text`+card(items)
+   +'<div class="gap"></div>'+card(row({a:'mirror',t:'Download through mirror',s:'Open when GitHub is not connected',right:`<span class="sw${this.mirror?' on':''}"></span>`}))}}
  packsPage(){const items=PACKS.map(p=>{const st=this.st[p.id];
    let status,btns;
-   if(st==='upd'){status='有新版本，旧版本照常能用';btns=`<span class="oldbtn p" data-a="pdl:${p.id}">更新</span><span class="oldbtn t" data-a="del:${p.id}">删除</span>`}
-   else if(st==='bad'){status='<span style="color:#E5483D">已损坏，需要重新下载</span>';btns=`<span class="oldbtn p" data-a="pdl:${p.id}">重新下载</span><span class="oldbtn t" data-a="del:${p.id}">删除</span>`}
-   else if(st==='ok'){status=`已安装 · 第 1 版 · 占用 ${p.mb} MB`;btns=`<span class="oldbtn t" data-a="del:${p.id}">删除</span><span class="oldbtn x" data-a="redl:${p.id}">重新下载</span>`}
-   else if(typeof st==='number'){status=`下载中 ${st}%`;btns=`<span class="oldbtn t" data-a="cancel:${p.id}">取消下载</span>`}
-   else{status=st==='fail'?'<span style="color:#E5483D">下载没成功，可以重试，或在电脑上下好后从文件导入。</span>':'未下载';btns=`<span class="oldbtn p" data-a="pdl:${p.id}">下载</span><span class="oldbtn t" data-a="imp">从文件导入</span><span class="oldbtn x" data-a="copy">复制下载地址</span>`}
-   return `<div class="pk"><div class="n">${p.name}${p.rec?'<span class="rec">推荐</span>':''}</div><div class="m">${p.langs} · ${p.mb} MB · ${p.lic} 许可</div><div class="st">${status}</div><div class="bs">${btns}</div></div>`}).join('');
-  return{title:'离线语音包',body:`<div class="intro">下载后不联网也能把说话转成文字，声音留在手机上。手机自带识别用不了时，「自动」会用装好的语音包。</div>`
-   +card(row({a:'mirror',icon:I.link,t:'通过镜像下载',right:`<span class="sw${this.mirror?' on':''}"></span>`}))
-   +foot('GitHub 很慢或连不上时打开。镜像由第三方提供，下载完照样核对校验值。和「关于 Mika」里的「使用镜像下载」是同一个开关。')
+   if(st==='upd'){status='There\'s a new version. The old version is working as usual';btns=`<span class="oldbtn p" data-a="pdl:${p.id}"> Update </span><span class="oldbtn t" data-a="del:${p.id}"> Delete </span>`}
+   else if(st==='bad'){status='<span style="color:#E5483D"> is damaged and needs to re-download </span>';btns=`<span class="oldbtn p" data-a="pdl:${p.id}"> Redownload </span><span class="oldbtn t" data-a="del:${p.id}"> remove </span>`}
+   else if(st==='ok'){status=`Installed . 1 Version . Occupancy ${p.mb}KKK2KT`;btns=`<span class="oldbtn t" data-a="del:${p.id}"> delete </span><span class="oldbtn x" data-a="redl:${p.id}"> download </span>`}
+   else if(typeof st==='number'){status=`Downloading ${st}%`;btns=`<span class="oldbtn t" data-a="cancel:${p.id}"> cancel download of </span>`}
+   else{status=st==='fail'?'<span style="color:#E5483D"> download failed, so you can try again or import from the file after you have finished with the computer':'Not Downloaded';btns=`<span class="oldbtn p" data-a="pdl:${p.id}"> Download </span><span class="oldbtn t" data-a="imp"> Import </span><span class="oldbtn x" data-a="copy"> Copying Address </span> from File`}
+   return `<div class="pk"><div class="n">${p.name}${p.rec?'<span class="rec">Recommendations</span>':''}</div><div class="m">${p.langs} · ${p.mb} MB · ${p.lic} Permission</div><div class="st">${status}</div><div class="bs">${btns}</div></div>`}).join('');
+  return{title:'Offline voice pack',body:`<div class="intro"> downloads without a connection, and it translates the speech into text, leaving the sound on the phone`
+   +card(row({a:'mirror',icon:I.link,t:'Download through mirror',right:`<span class="sw${this.mirror?' on':''}"></span>`}))
+   +foot('GitHub opens very slowly or when it is not connected. The mirror is provided by a third party, downloading it to check the verification values. The same switch is used for "Microdown" in "ULTRON-PRO".')
    +'<div class="gap"></div>'+card(items)}}
 
- /* ================= 改后 ================= */
+ /* ================= After modification ================= */
  n_main(){const s=this.s;
   const tryPill=id=>{const t=this.test&&this.test.id===id?this.test.k:null;
-   if(t==='run')return `<span class="try" data-a="noop"><span class="spin"></span>在听…</span>`;
-   if(t==='ok')return `<span class="try ok" data-a="try:${id}">✓ 能用</span>`;
-   return `<span class="try" data-a="try:${id}">说一句试试</span>`};
-  const heard=id=>this.test&&this.test.id===id&&this.test.k==='ok'?`<div class="heard">听到：「${HEARD}」</div>`:'';
+   if(t==='run')return `<span class="try" data-a="noop"><span class="spin"></span>Listen...</span>`;
+   if(t==='ok')return `<span class="try ok" data-a="try:${id}">, with </span>`;
+   return `<span class="try" data-a="try:${id}">, say a word. Try </span>`};
+  const heard=id=>this.test&&this.test.id===id&&this.test.k==='ok'?`<div class="heard"> heard "${HEARD}" </div>`:'';
   const opt=(id,name,sub,{mono=false,dis=false}={})=>{const on=s.sel===id;
    return row({a:dis?'':'pick:'+id,dis,lead:radio(on&&!dis),t:name,mono,s:sub,below:on?heard(id):'',right:on&&!dis?tryPill(id):''})};
   const pack=p=>{const on=s.sel===p.id;
-   return row({a:'pick:'+p.id,lead:radio(on),t:`${p.name}${p.rec?'<span class="rec">推荐</span>':''}`,mono:true,s:`说完再出字 · 不联网 · 免费<br>${p.langs}`,below:on?heard(p.id):'',right:on?tryPill(p.id):''})};
+   return row({a:'pick:'+p.id,lead:radio(on),t:`${p.name}${p.rec?'<span class="rec">Recommendations</span>':''}`,mono:true,s:`I'll write after you've said it. · No network · Free.<br>${p.langs}`,below:on?heard(p.id):'',right:on?tryPill(p.id):''})};
   const got=PACKS.filter(p=>['ok','upd','bad'].includes(this.st[p.id])),left=PACKS.length-got.length;
-  let b=`<div class="intro">按住说话时，用哪个把你说的话转成文字。</div>`
-   +card(row({a:'pick:off',lead:radio(s.sel==='off'),t:'不用',s:'输入框和胶囊不能按住说话'}))
-   +lab('这台手机')+card(
-     opt('system','系统识别',s.system?'边说边出字 · 要联网 · 免费':'这台手机没有自带的语音识别',{dis:!s.system}),
+  let b=`When <div class="intro"> holds on to your words, which one of you will translate your words into text`
+   +card(row({a:'pick:off',lead:radio(s.sel==='off'),t:'No use',s:'Input boxes and capsules cannot be held to speak'}))
+   +lab('this phone')+card(
+     opt('system','System Recognition',s.system?'It\'s a word-and-word thing. It\'s a network. It\'s free':'This phone doesn\'t have a voice recognition',{dis:!s.system}),
      ...got.map(pack),
-     row({a:'packs',icon:I.dl,t:'语音包',s:got.length?`下载、删除 · 还有 ${left} 个可下载`:'下载后不联网也能转文字',v:got.length?`已下载 ${got.length} 个`:'未下载',chev:true}));
-  s.conn.forEach(p=>{b+=lab(ONLINE[p][0])+card(...ONLINE[p][1].map(m=>opt(m[0],m[1],m[2]+' · 按用量计费',{mono:true})))});
-  b+='<div class="gap"></div>'+card(row({a:'add',icon:I.plus,t:'添加服务商',s:'打开目录，已筛好「听」',chev:true}));
-  return{title:'语音输入',body:b}}
+     row({a:'packs',icon:I.dl,t:'Speech pack',s:got.length?`Download, delete and download ${left}`:'You can transcrib without the network when you download it',v:got.length?`Downloaded ${got.length}`:'Not Downloaded',chev:true}));
+  s.conn.forEach(p=>{b+=lab(ONLINE[p][0])+card(...ONLINE[p][1].map(m=>opt(m[0],m[1],m[2]+' :: Cost-based measures',{mono:true})))});
+  b+='<div class="gap"></div>'+card(row({a:'add',icon:I.plus,t:'Add Servicer',s:'Open the directory. Sift the listen',chev:true}));
+  return{title:'Voice Input',body:b}}
 
  click(e){const n=e.target.closest('[data-a]');if(!n)return;const a=n.dataset.a;e.stopPropagation();const s=this.s;
   const [k,id]=a.split(':');
@@ -256,15 +256,15 @@ class App{
    case 'del':this.dlg={k:'del',id};return this.render();
    case 'dlgno':this.dlg=null;return this.render();
    case 'dlgdl':{const d=this.dlg;this.dlg={...d,ok:1};this.startDl(d.id,d.thenPick);return}
-   case 'dlgdel':{const d=this.dlg;this.dlg=null;this.st[d.id]='none';if(s.sel===d.id)s.sel=s.system?'system':'off';this.toast('已删除');return this.render()}
+   case 'dlgdel':{const d=this.dlg;this.dlg=null;this.st[d.id]='none';if(s.sel===d.id)s.sel=s.system?'system':'off';this.toast('Deleted');return this.render()}
    case 'mirror':this.mirror=!this.mirror;if(this.mirror)s.fail=false;return this.render();
    case 'packs':return this.push({t:'packs'});
    case 'fo':this.fo=!this.fo;return this.render();
-   case 'foadd':return this.toast('打开备用模型列表');
-   case 'imp':return this.toast('打开文件选择器');
-   case 'copy':return this.toast('已复制下载地址。');
-   case 'more':return this.toast('打开「语音服务」页');
-   case 'add':return this.toast('打开服务商目录，已筛好「听」');
+   case 'foadd':return this.toast('Open the list of alternative models');
+   case 'imp':return this.toast('Open File Selector');
+   case 'copy':return this.toast('Copyed download address.');
+   case 'more':return this.toast('Open Voice Service page');
+   case 'add':return this.toast('Open the server directory. Sift it');
   }}
 }
 const A=[new App(document.getElementById('p-old'),false),new App(document.getElementById('p-new'),true)];

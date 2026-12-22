@@ -1,69 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="metrics_model">Modëlning oylinishi</string>
-    <string name="metrics_observe">Ëkran oqush</string>
-    <string name="metrics_act">Meshghulat</string>
-    <string name="metrics_other">Bashqa (kütüsh, qayta sinash)</string>
-    <string name="metrics_title">Ijra statistikisi</string>
-    <string name="metrics_sub">Yëqinqi bir qanche qëtimliq ijraning waqti, bërip-këlish qëtim sani we Token</string>
-    <string name="metrics_empty">Tëxi ijra statistikisi yoq. Mukagha bir ish buyrusingiz, bu yerge xatirilinidu.</string>
-    <string name="metrics_note">Peqet bu tëlëfondiki yëqinqi %1$d qëtimliq ijrala statistika qilinidu; waqit Muka bir terep qilishni bashlighandin tartip hësablinidu, tunji inkas — uning nëme qiliwatqanliqi tunji qëtim körün\'gen waqit.</string>
-    <string name="metrics_copy">JSON ni köchürüsh</string>
-    <string name="metrics_share">JSON ni hembehirlesh</string>
-    <string name="metrics_last_10">Yëqinqi 10 qëtim</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="metrics_model">Model thinking</string>
+    <string name="metrics_observe">Read Screen</string>
+    <string name="metrics_act">Operation</string>
+    <string name="metrics_other">Other (waiting, retrying)</string>
+    <string name="metrics_title">Run Statistics</string>
+    <string name="metrics_sub">Time used, number of backs and backs and Tokens last run</string>
+    <string name="metrics_empty">There is no running statistics. Let ULTRON-PRO do something, and here it is.</string>
+    <string name="metrics_note">Only the latest %1$d run on this phone; the first feedback is when it was first seen starting with ULTRON-PRO.</string>
+    <string name="metrics_copy">Copy JSON</string>
+    <string name="metrics_share">Share JSON</string>
+    <string name="metrics_last_10">Most recent 10</string>
     <plurals name="metrics_runs">
-        <item quantity="one">%1$d qëtim</item>
-        <item quantity="other">%1$d qëtim</item>
+        <item quantity="other">%1$d times</item>
     </plurals>
-    <string name="duration_h_m">%1$d sa\'et %2$d minut</string>
-    <string name="metrics_total">Jem\'iy %1$s</string>
+    <string name="duration_h_m">%1$d hour %2$d minutes</string>
+    <string name="metrics_total">%1$s</string>
     <plurals name="metrics_round_trips">
-        <item quantity="one">Modël bilen %1$d qëtim bërip-këlish</item>
-        <item quantity="other">Modël bilen %1$d qëtim bërip-këlish</item>
+        <item quantity="other">%1$d times back and forth with models</item>
     </plurals>
-    <string name="metrics_first_feedback_at">Tunji inkas %1$s</string>
-    <string name="metrics_retry_wait">Buning ichide qayta sinashni kütüsh</string>
-    <string name="metrics_input_tokens">Kirgüzüsh Token</string>
-    <string name="metrics_output_tokens">Chiqirish Token</string>
-    <string name="usage_cached">Ghemlekke mas kelgini</string>
-    <string name="metrics_no_usage">Ishlitish miqdari melum qilinmidi</string>
-    <string name="metrics_all_calls">Barliq logikiliq chaqirishlar</string>
-    <string name="metrics_all_http_calls">Barliq HTTP telepliri</string>
+    <string name="metrics_first_feedback_at">First feedback %1$s</string>
+    <string name="metrics_retry_wait">♪ of which try again and wait ♪</string>
+    <string name="metrics_input_tokens">Enter Token</string>
+    <string name="metrics_output_tokens">Output Token</string>
+    <string name="usage_cached">Cache</string>
+    <string name="metrics_no_usage">No charge</string>
+    <string name="metrics_all_calls">All Logical Calles</string>
+    <string name="metrics_all_http_calls">All HTTP requests</string>
     <plurals name="metrics_all_calls_value">
-        <item quantity="one">%1$d qëtim (yan yol chaqirishliri we qayta sinashlarni öz ichige alidu)</item>
-        <item quantity="other">%1$d qëtim (yan yol chaqirishliri we qayta sinashlarni öz ichige alidu)</item>
+        <item quantity="other">%1$d (including by-pass calls and retrying)</item>
     </plurals>
-    <string name="metrics_steps">Qedem sani</string>
-    <string name="metrics_observe_act">Ëkran oqush / meshghulat</string>
-    <string name="metrics_observe_act_value">%1$d qëtim / %2$d qëtim</string>
-    <string name="metrics_counted">Statistika qilin\'ghini</string>
+    <string name="metrics_steps">Number of steps</string>
+    <string name="metrics_observe_act">Read screen / operation</string>
+    <string name="metrics_observe_act_value">%1$d times / %2$d times</string>
+    <string name="metrics_counted">I'm counting</string>
     <plurals name="metrics_n_runs">
-        <item quantity="one">%1$d qëtimliq ijra</item>
-        <item quantity="other">%1$d qëtimliq ijra</item>
+        <item quantity="other">%1$d Runs every time</item>
     </plurals>
-    <string name="metrics_success_rate">Püttürüsh nisbiti</string>
-    <string name="metrics_success_value">%1$s (%2$d/%3$d)</string>
-    <string name="metrics_median_time">Waqitning ottura qimmiti</string>
-    <string name="metrics_median_feedback">Tunji inkasning ottura qimmiti</string>
-    <string name="metrics_avg_round_trips">Modël bilen otturiche bërip-këlish</string>
-    <string name="metrics_avg_round_trips_value">%1$s qëtim</string>
-    <string name="metrics_avg_tokens">Otturiche Token</string>
+    <string name="metrics_success_rate">Performance rate</string>
+    <string name="metrics_success_value">%1$s（%2$d/%3$d）</string>
+    <string name="metrics_median_time">Medium time</string>
+    <string name="metrics_median_feedback">Medium first feedback</string>
+    <string name="metrics_avg_round_trips">Average and model back and forth</string>
+    <string name="metrics_avg_round_trips_value">%1$s times</string>
+    <string name="metrics_avg_tokens">Average Token</string>
     <plurals name="metrics_copied">
-        <item quantity="one">%1$d qëtimliq ijraning xulasisi köchürüldi</item>
-        <item quantity="other">%1$d qëtimliq ijraning xulasisi köchürüldi</item>
+        <item quantity="other">Copyed %1$d run-in snuff</item>
     </plurals>
-    <string name="metrics_export_failed">Chiqarghili bolmidi, sanliq melumat bek chong bolushi mumkin, kichikrek da\'irini tallap sinap bëqing.</string>
-    <string name="metrics_where_time">Waqitning nege serp bolghanliqini körüsh</string>
-    <string name="metrics_overview">Omumiy ehwal</string>
-    <string name="metrics_time_split">Waqit nege serp boldi</string>
-    <string name="metrics_export">Chiqirish</string>
+    <string name="metrics_export_failed">If you don't, the data may be too big. Try a little bit smaller.</string>
+    <string name="metrics_where_time">Look where time is spent</string>
+    <string name="metrics_overview">Overview</string>
+    <string name="metrics_time_split">Where's the time spent?</string>
+    <string name="metrics_export">Export</string>
     <plurals name="metrics_summary_of">
-        <item quantity="one">Bu %1$d qëtimliq ijraning xulasisi</item>
-        <item quantity="other">Bu %1$d qëtimliq ijraning xulasisi</item>
+        <item quantity="other">This %1$d run-in snout</item>
     </plurals>
-    <string name="metrics_summary_sub">Her qëtimgha bir tür, ëlip özingiz tehlil qilsingiz bolidu</string>
+    <string name="metrics_summary_sub">One at a time, you can analyze it yourself</string>
     <plurals name="chat_steps_n">
-        <item quantity="one">%1$d qedem</item>
-        <item quantity="other">%1$d qedem</item>
+        <item quantity="other">%1$d Step</item>
     </plurals>
 </resources>

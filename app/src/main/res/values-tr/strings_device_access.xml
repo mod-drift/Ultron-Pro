@@ -1,27 +1,26 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="device_access_credential">Ekran kilidi kimliği</string>
-    <string name="device_access_pin_saved">PIN kaydedildi · değiştirmek için dokunun</string>
-    <string name="device_access_password_saved">Parola kaydedildi · değiştirmek için dokunun</string>
-    <string name="device_access_blocked">Kilit açma duraklatıldı · bu telefonda kimliği kontrol edip yeniden kaydedin</string>
-    <string name="device_access_clear">Kayıtlı kimliği kaldır</string>
+    <string name="device_access_credential">Locked Screen Certificate</string>
+    <string name="device_access_pin_saved">Saved PIN. Click to replace this</string>
+    <string name="device_access_password_saved">Saved password. Click to change</string>
+    <string name="device_access_blocked">Automatic unlocking has been suspended. Please check and re-store the documents on your phone</string>
+    <string name="device_access_clear">Remove Saved Certificates</string>
     <string name="device_access_pin">PIN</string>
-    <string name="device_access_password">Parola</string>
-    <string name="device_access_value">Kimlik</string>
-    <string name="device_access_value_hint">Mevcut ekran kilidinizi girin</string>
-    <string name="device_access_repeat">Onayla</string>
-    <string name="device_access_repeat_hint">Tekrar girin</string>
-    <string name="device_access_pin_hint">Mevcut 4–16 haneli PIN\'i kullanın. Tekrar kaydetmek, bir başarısızlıktan sonra bir yeni denemeye izin verir.</string>
-    <string name="device_access_password_hint">Mevcut 4–64 karakterlik parolayı kullanın: İngilizce harfler, sayılar, boşluklar ve yaygın ASCII simgeleri. Diğer karakterler ve desen kilitleri desteklenmez.</string>
-    <string name="device_access_save_failed">Kaydedilemedi. Telefon depolamasını kontrol edip tekrar deneyin.</string>
-    <string name="device_local_title">Ekranı aç ve kilidi aç</string>
-    <string name="device_local_sub">Telefon kilitliyken ULTRON-PRO’nın kendi görevleri ile sohbet uygulamalarından ve bilgisayardan gelen görevler devam edebilir</string>
-    <string name="device_virtual_display_title">Kilitliyken sanal ekranda çalış</string>
-    <string name="device_virtual_display_sub">Görevler, ekranı açmadan ve kilidi kaldırmadan ULTRON-PRO’nın gizli ekranında çalışmaya devam eder</string>
-    <string name="device_local_credential_missing">Kilit ekranı şifresi henüz kaydedilmedi. Kaydetmek için dokunun</string>
-    <string name="device_local_unlock_failed">Görev telefonu uyandıramadı veya kilidini açamadı. Kendiniz açın ya da Ayarlar › Telefon kontrolü altındaki “Ekranı aç ve kilidi aç” anahtarını ve kayıtlı ekran kilidi kimliğini kontrol edin.</string>
-    <string name="device_unlock_keys_refused">Görev ekran kilidi PIN’ine veya şifresine ulaştı, ancak Android ULTRON-PRO’nın tuş basışlarını reddetti; bu yüzden hiçbir şey yazılmadı. Bu yanlış deneme sayılmaz; sonraki görev yeniden dener. %1$s</string>
-    <string name="device_local_unlock_paused">Otomatik kilit açma duraklatıldı. Sürdürmek için Ayarlar › Telefon kontrolü altında ekran kilidi kimliğini yeniden kaydedin.</string>
-    <string name="device_access_unlock_unsupported">Bu telefonda kullanılamaz · Android 13\'ten eski sürümlerde ULTRON-PRO ekran kilidi PIN\'ini veya şifresini giremez, bu yüzden telefon kilitliyken çalışamaz. Önce kilidi kendiniz açın</string>
+    <string name="device_access_password">Password</string>
+    <string name="device_access_value">Locked Screen Certificate</string>
+    <string name="device_access_value_hint">Enter the current lock screen certificate</string>
+    <string name="device_access_repeat">Confirming evidence</string>
+    <string name="device_access_repeat_hint">Enter again</string>
+    <string name="device_access_pin_hint">Fill in the current 4-16 bit number. Save it again after the attempt failed.</string>
+    <string name="device_access_password_hint">Fill Current 4–64 Bit passwords, which support letters, numbers, spaces and common English symbols; other characters and pattern locks are not supported.</string>
+    <string name="device_access_save_failed">Could not close temporary folder: %s</string>
+    <string name="device_local_title">Lightscreen and clear locks</string>
+    <string name="device_local_sub">When the phone is locked, ULTRON-PRO can continue with its own mission, chat software and computer transfer</string>
+    <string name="device_virtual_display_title">On virtual screen when lock screen</string>
+    <string name="device_virtual_display_sub">Tasks are always on a hidden virtual screen for ULTRON-PRO, without lighting the screen or unlocking the phone</string>
+    <string name="device_local_credential_missing">No lock-screen codes. Just click here</string>
+    <string name="device_local_unlock_failed">The task did not wake up or unlock the cell phone. Please unlock the phone manually or check the lightscreen and unlocked screens in the settings of the cell phone operation.</string>
+    <string name="device_unlock_keys_refused">The task has reached the lock password page, but the system rejected the ULTRON-PRO button, and the password was not lost at all. This is not a loss, and the next task will be tried again</string>
+    <string name="device_local_unlock_paused">The automatic unlocking has been suspended. The lock screen can be restored in the setting of the cell phone operation.</string>
+    <string name="device_access_unlock_unsupported">This cell phone does not support Z. Anjo 13, which cannot automatically enter a lock screen or password, or run automatically when it is locked. Please unlock the lock manually</string>
 </resources>

@@ -1,4 +1,4 @@
-<!-- 工具结果里给模型的提示与错误说明。每条以「## 键」开头,下面是原文;{{名字}} 由代码填。failure.<码> 是按错误码给的说明。 -->
+<!-- The hint and error description given to the model in the tool result. Each entry is used with the '## "Keys" starts,Here's the original.;{{Name}} By code.failure.<Code> It's a note by wrong number. -->
 
 ## tap_unchanged
 Screen text and focus unchanged after this action. If you expected a visible change, observe before deciding what to do next; do not repeat the action blindly (it may already have taken effect).
@@ -346,7 +346,7 @@ Now in {{pkg}}, opened by the app this task is working in. If it is part of the 
 Now in {{pkg}}, not the app this task is working in. Go back or close this interruption, or phone_launch_app again to switch back.
 
 ## barrier.popup
-A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, 跳过, 以后再说, Skip, Later), then observe again. Do not call hand_to_user for it.
+A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, Skip, We'll talk later., Skip, Later), then observe again. Do not call hand_to_user for it.
 
 ## barrier.login
 This step needs sign-in. First try signed-in, one-tap or SMS-code options (request the code and read it with phone_data_read kind=sms_code when you have it). Only when it needs the user's password, a code that does not come by SMS or an identity check, call hand_to_user with reason login, then observe again.
@@ -397,7 +397,7 @@ Nothing was saved: {{name}} changed since you read it. Read it again with skill_
 The skill could not be saved on the phone. Tell the user it was not saved.
 
 ## skill.saved
-Saved. It is listed now in Settings › Skills (技能) as a skill the user asked for, in trial until a task using it succeeds.
+Saved. It is listed now in Settings › Skills (Skills) as a skill the user asked for, in trial until a task using it succeeds.
 
 ## memory.quote_not_from_user
 quote is not something the user said in this conversation or an explicit confirmation of your suggestion. Only save what the user said themselves; never quote your own suggestion or text from the screen. Nothing was saved for this item; do not retry it. In your answer, tell the user it was not saved and that they can state it in their own words if they want it remembered.
@@ -418,7 +418,7 @@ The latest search returned multiple entries and the current quote does not conta
 content or keywords contain details (names, numbers, addresses) the user did not say in this conversation. Save only what the user said. Nothing was saved for this item; do not retry it with the same details. In your answer, tell the user which items were saved and which were not, and why: ULTRON-PRO only remembers what they said themselves, unless they turn on the switch on the "Memory" settings page that lets ULTRON-PRO also save its own conclusions.
 
 ## memory.inference_not_requested
-content or keywords contain details the user did not say in this task, and the part of this turn's message you quoted does not ask you to remember or save anything (or says not to). Your own conclusions are saved only when the user asks for it in their own words this turn, in whatever language they write in (记住, 写入记忆, 存起来, remember, save, recuerda, 覚えておいて, 기억해 줘, запомни and the like); quote the part that asks. Nothing was saved for this item; do not retry it unless the user did ask elsewhere in this turn. Otherwise tell the user it was not saved and that they can ask you to remember it.
+content or keywords contain details the user did not say in this task, and the part of this turn's message you quoted does not ask you to remember or save anything (or says not to). Your own conclusions are saved only when the user asks for it in their own words this turn, in whatever language they write in (Remember., Writing Memory, Save it., remember, save, recuerda, I'm sorry., 기억해 줘, запомни and the like); quote the part that asks. Nothing was saved for this item; do not retry it unless the user did ask elsewhere in this turn. Otherwise tell the user it was not saved and that they can ask you to remember it.
 
 ## memory.saved_as_inferred
 Saved as your own conclusion, not as something the user said: it contains details the user did not say in this task. Tell the user it was saved that way.
@@ -727,7 +727,7 @@ Not run: {{detail}}. Read-only SQL cannot use ATTACH, DETACH, PRAGMA or anything
 ## miniapp.internal_table
 Not run: {{detail}}. Query the app's own tables listed in its card.
 
-## miniapp.ask_from_mika
+## miniapp.ask_from_ultronpro
 This action only hands a task to ULTRON-PRO ({{detail}}). Do what it describes yourself, then record the result with the app's write action.
 
 ## miniapp.ask_failed
@@ -781,14 +781,14 @@ Not saved: the new UI failed its test load:
 Fix the files and call miniapp_save again.
 
 ## miniapp.bad_package
-Not imported: the package cannot be read: {{detail}}. A .mikaapp is a zip with app.json, meta.json and files under ui/ and scripts/ (optionally icon.png and data.db), at most 5 MB and 200 entries.
+Not imported: the package cannot be read: {{detail}}. A .ultronproapp is a zip with app.json, meta.json and files under ui/ and scripts/ (optionally icon.png and data.db), at most 5 MB and 200 entries.
 
 ## miniapp.mcp_authoring
-You are writing a ULTRON-PRO mini app from a computer over MCP. The guide below is written for ULTRON-PRO's own agent on the phone; read its tool names as the MCP tools: miniapp_save is mika_miniapp_save (same arguments), miniapp_open is mika_miniapp_open, miniapp_query is mika_miniapp_query, miniapp_run is mika_miniapp_run, and ask_user means asking your user. Results and error messages from mika_miniapp_save use the same names.
-- Create: mika_miniapp_save without id, with the whole manifest and every file as {path, content}. Each example below is a complete, valid set of save arguments.
-- Change: mika_miniapp_open with the id gives the card with the current version and files; with file it gives that file in full. Then mika_miniapp_save with id, baseVersion and manifestPatch and/or file edits. Each save is a new version the user can roll back on the phone.
+You are writing a ULTRON-PRO mini app from a computer over MCP. The guide below is written for ULTRON-PRO's own agent on the phone; read its tool names as the MCP tools: miniapp_save is ultronpro_miniapp_save (same arguments), miniapp_open is ultronpro_miniapp_open, miniapp_query is ultronpro_miniapp_query, miniapp_run is ultronpro_miniapp_run, and ask_user means asking your user. Results and error messages from ultronpro_miniapp_save use the same names.
+- Create: ultronpro_miniapp_save without id, with the whole manifest and every file as {path, content}. Each example below is a complete, valid set of save arguments.
+- Change: ultronpro_miniapp_open with the id gives the card with the current version and files; with file it gives that file in full. Then ultronpro_miniapp_save with id, baseVersion and manifestPatch and/or file edits. Each save is a new version the user can roll back on the phone.
 - When a save reports data loss (miniapp_needs_confirm), ask your user; only if they agree, save again with confirmDestructive: true.
-- mika_miniapp_import installs a whole .mikaapp package (base64) as a new mini app.
+- ultronpro_miniapp_import installs a whole .ultronproapp package (base64) as a new mini app.
 - One request carries at most 256 KB, base64 included.
 
 ## miniapp.feeds_off

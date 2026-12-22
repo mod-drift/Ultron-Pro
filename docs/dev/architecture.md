@@ -1,841 +1,836 @@
-# ULTRON-PRO 架构
+#ULTRON-PRO ARCHITECTURE
 
-这份文档按代码现状描述 ULTRON-PRO 的整体结构,方便找代码。还没做的、做了一半的写在 [`roadmap.md`](roadmap.md)。
+This document describes the overall structure of ULTRON-PRO by code status, which is easy to find. It is not done yet, and is written in [`roadmap.md`](roadmap.md) in half.
 
-路径缩写:`core/…` = `core/src/main/kotlin/com/wangzan101/mika/core/`,`app/…` = `app/src/main/java/com/wangzan101/mika/`。
+Path abbreviation: `core/…` = `core/src/main/kotlin/com/wangzan101/ultronpro/core/`, `app/…` = `app/src/main/java/com/wangzan101/ultronpro/`.
 
-## 1. 模块与分层
+## 1. Modules and layering
 
-仓库有两个 Gradle 模块:
+There are two Gradle modules in the warehouse:
 
-- `:core`:纯 Kotlin(JVM),不依赖安卓。主循环、工具、能力的平台无关部分、上下文、核查、记忆、知识、触发器、运行记录都在这里,可以在电脑上用单测和假模型跑。提示词、内置知识与技能是它的资源(`core/src/main/resources/`)。
-- `:app`:安卓宿主。界面、前台服务、虚拟屏、无障碍、内置手机助手、WebView、沙箱、文件存储,以及 `:core` 里各个接口的安卓实现。
+- `:core`: Pure Kotlin (JVM), does not depend on Android. The main loop, tools, platform-independent parts of capabilities, context, verification, memory, knowledge, triggers, and run records are all here, and can be run on a computer with single tests and fake models. Prompt words, built-in knowledge and skills are its resources (`core/src/main/resources/`).
+- `:app`: Android host. Interface, front-end service, virtual screen, accessibility, built-in mobile assistant, WebView, sandbox, file storage, and Android implementation of each interface in `:core`.
 
-另有可选的独立 Go 网关 `companions/relay/`,用于单用户、单设备的公网远程 CLI / MCP。它不进入 APK,手机通过出站 WSS 接入;部署和手机鉴权见 [remote-mcp.md](remote-mcp.md)。
+There is also an optional independent Go gateway to the public network remote CLI / MCP for single users, single devices. It does not enter APK, mobile phones are accessed through the WSS exit station; deployment and cell phone access is LD0KL.
 
 ```
- 聊天页(app/chat/ui DeskChatOps)  语音通话(VoiceDeskBridge)
+ Chat Page(app/chat/ui DeskChatOps)  Voice call.(VoiceDeskBridge)
           └──────────┬──────────┘
-          FrontDesk(core/frontdesk,每条对话一个,DeskRegistry 管):陪用户说话,派单、补充、转达回答、取消
+          FrontDesk(core/frontdesk,One for each conversation.,DeskRegistry Pipe):Talk to the user.,Bills, supplements, answers, cancellations
                      │ DeskTaskPort(app/frontdesk/AppDeskTaskPort.kt)
- 其他来源  定时/条件触发 │ 父任务(子任务)│ 电脑(CLI / MCP)│ 微信/Telegram/Discord/Slack 渠道
+ Other sources  Time/Conditional trigger │ Father Job(Submission)│ Computer(CLI / MCP)│ Wessy./Telegram/Discord/Slack Channels
                      │
-          TaskService(前台服务,安卓宿主)
-          TaskCenter(每个对话一个 Run、并行上限、排队)· RunStore · Outbox
+          TaskService( Front desk service , Andre host )
+          TaskCenter(One for each conversation. RunParallel ceilings, queues)· RunStore · Outbox
                      │
-          TaskRun ── 一次运行:装能力、建 AgentLoop、收尾
+          TaskRun - Run : assembly capability, build AgentLoop, close
                      │
-          AgentLoop(只调度)← RunInbox(插话、回答、确认、交回、取消)
+          AgentLoop(Schedule only)← RunInbox(Intersect, answer, confirm, return, cancel.)
             ModelCaller · ContextBuilder/ContextCompressor · TurnPolicy/StopRules
-            ToolDispatcher → ActionExecutor(唯一执行入口)
-                     │  CapabilityProvider(核心不认识具体能力)
-          phone   web   sandbox   calls(AI 电话)  其余能力(见 §6)  (mcp 客户端)
+            ToolDispatcher → ActionExecutor( only implementer )
+                     │  CapabilityProvider(The core doesn't know the specific capabilities.)
+          phone   web   sandbox   calls(AI Telephone)  Remaining capacity(See §6)  (mcp Client)
 ```
 
-前台派出的每件事开一个挂在原对话下的子对话,进 `TaskService`;子对话里打的字不经前台,直接对它的任务说。AI 电话由任务里的 `phone_call_dial` 拨出、或来电待命接起,通话里的前台(`app/calls/PhoneDesk.kt`)只能请示主人,不派活(见 §19)。通知主动学习(§21)不直接开任务:值得提醒的通知在用户点开时写成对话里 ULTRON-PRO 的一条消息,归纳出的话题和当日归纳按档位带进任务上下文。
+Everything that's been sent from the front desk is a sub-dialogue that's hanging under the original conversation.,In `TaskService`;The words in the sub-dialogue are not on the front desk.,Directly to its mission.AI The phone was on the mission. `phone_call_dial` Allotment or call for pick-up.,The receptionist on the phone.(`app/calls/PhoneDesk.kt`)Only the master can be consulted.,No, no, no, no.(See §19). Notify active study(§21)No direct mission.:Reminder-worthy notifications are written in the user-point conversation ULTRON-PRO A message.,The topics summarized and the day they are summarized by slot are brought to the context of the mission.
 
-`:core` 里包之间的依赖方向(`PackageDependencyTest` 检查):
+Dependency direction between `:core` packages (`PackageDependencyTest` check):
 
-- 能力(`core/cap/<能力>/`)依赖核心,核心不引用任何能力,能力之间也互不引用;只有装配层(`core/assembly/`)同时认识几种能力。App 里 `cap/` 下各能力的目录同样互不引用。
-- App 的能力层(`cap/`)在下、各功能在上:能力层不引用界面(共用的 `ui/theme/` 除外,各功能的 `ui/` 子包都不行),也不引用对话、电话、任务、教学、胶囊、接管这些功能包。上层要的东西由上层注入(构造参数、回调)或向能力层注册:无障碍的原始事件经 `ScreenAccessibility.addEventListener` 分发,AI 电话认来电标签、教 ULTRON-PRO 收示范各自注册;要打开主界面按组件名(`SystemIntents.MAIN_PAGE_CLASS`)。「手机操作」的文案(`PhoneSetupCopy`)在 `cap/phone/setup/`,导出到下载目录的文件卡片(`SharedFile`)在 `cap/sandbox/`。
-- 工具引擎(`core/tool/`:`ToolDispatcher`、`ToolContext`、`AgentTool` 等)不引用界面状态(`core/screen/uistate/`)。引擎只经 `SurfaceLayer`(`core/tool/SurfaceLayer.kt`)用到有界面的那一层,接口里只有屏的 id、工具、参数和结果;实现是 `Interfaces`,由装配层开局造好、放进工具上下文,有界面的工具经 `core/screen/uistate/ScreenContext.kt` 里的扩展从上下文取读屏状态。
+- Capacity(`core/cap/<Capacity>/`)Reliance on core,Core does not quote any abilities,And not one can quote from another.;Only assembly floors.(`core/assembly/`)Several competencies are also recognized.App Lee. `cap/` The following directory of capabilities is also not quoted.
+- App Capability level(`cap/`)I'm on top of the function.:Capability Level does not refer to interface(Common `ui/theme/` Except,It's all functional. `ui/` Not even a bun.),The upper layer of the system is filled with information from the upper layer.(Construct parameters, echo)Or register to the competency level:Accessible original events `ScreenAccessibility.addEventListener` Distribution,AI Call the phone, sign the call, teach the call. ULTRON-PRO We'll show each other how to register.;To open the main interface by component name(`SystemIntents.MAIN_PAGE_CLASS`). The text of the "cellular operation"(`PhoneSetupCopy`)Yes. `cap/phone/setup/`,Export to Download Directory File Card(`SharedFile`)Yes. `cap/sandbox/`
+- Tool engines (`core/tool/`:`ToolDispatcher`, `ToolContext`, `AgentTool`, etc.) do not reference interface state (`core/screen/uistate/`). The engine only uses the layer with the interface through `SurfaceLayer` (`core/tool/SurfaceLayer.kt`). The interface only has the screen id, tool, parameters and results; the implementation is `Interfaces`, which is created by the assembly layer and put into the tool context. The tool with the interface reads the screen state from the context through the extension in `core/screen/uistate/ScreenContext.kt`.
 
-按品牌、系统皮肤分别适配(开发者选项引导、调试安全开关提示、通话音频提示、系统识别兼容……)统一查设备档案 `DeviceProfile`(`core/device/DeviceProfile.kt`):
-厂商族 `VendorFamily` 按 `Build.MANUFACTURER` 认、认不出再看 `Build.BRAND`,系统皮肤 `SystemSkin` 和版本按系统属性认;输入只用公开信息,由 App 读好传进来(`app/device/DeviceProfiles.kt`)。
-认不出皮肤按厂商族走,厂商族也认不出是 `VendorFamily.Generic`,走通用(AOSP)做法;续加品牌只往对应一族的名单里加,不在各处各自维护品牌名单。
+Harmonized equipment files by brand, system skin (developer option guide, debug security switch tips, call audio alerts, system recognition compatibility...) `DeviceProfile` (`core/device/DeviceProfile.kt`):
+The manufacturer `VendorFamily` recognizes, cannot recognize, and sees, `Build.BRAND`, system skin `SystemSkin` and version by system properties; input is only open information and is read in by App (`app/device/DeviceProfiles.kt`).
+Neither does the skin follow the manufacturer's family, nor does the manufacturer recognize the `VendorFamily.Generic` as a general (AOSP) practice; the renewal of brands is only to be added to the corresponding family list, and not maintained in each location.
 
-### 目录
+### Directory
 
-仓库根:
+Warehouse root:
 
-| 目录 | 放什么 |
+| Contents | What's it for? |
 |---|---|
-| `app/`、`core/` | 两个 Gradle 模块 |
-| `companions/` | 不进 APK、单独发布给用户的配套程序:`mika`(电脑端 CLI 与 Agent 技能)、`mika-feishu`(飞书连接器)、`relay`(Go 远程网关) |
-| `plugins/` | 官方插件;`plugins/examples/` 是给插件作者看的示例 |
-| `tools/` | 只给开发用的脚本:翻译检查、MCP 目录生成、标志资源生成、沙箱运行环境构建、日志拉取、离线语音包发布 |
-| `eval/` | 真机评测题 |
-| `docs/` | 用户文档(中英);`docs/dev/` 开发文档;`docs/design/` 设计稿、计划、原型和验收记录 |
-| `openspec/` | OpenSpec 变更记录(工具约定在根目录) |
+| `app/`、`core/` | Two Gradle modules |
+| `companions/` | Accompanying programs that are not in APK and are published separately to users: `ultronpro` (computer-end CLI and Agent skills), `ultronpro-feishu` (Flying Book Connector), `relay` (Go remote gateway) |
+| `plugins/` | Official plugin; `plugins/examples/` is an example for the plugin author |
+| `tools/` | Scripts for development only: translation check, MCP catalogue generation, marking resource generation, sandbox operating environment construction, log-script extraction, offline voice package release |
+| `eval/` | It's a real test |
+| `docs/` | User documents (CEF); `docs/dev/` development documents; `docs/design/` designs, plans, prototypes and acceptance records |
+| `openspec/` | OpenSpec Change Record (tool agreed in root directory) |
 
-`:core`(`core/…`)按职责分组,组下再分包:
+`:core` (`core/…`) is grouped by function and sub-contracted under the following groups:
 
-| 组 | 包 |
+| Group | Package |
 |---|---|
-| `agent/` | 主循环、上下文、压缩、停止规则;一轮对话里生成的音频、图片、视频记录(`GeneratedAudio` 等) |
-| `run/` | 运行契约、子任务、资源协调;`run/record/` 运行事件,`run/trace/` 追踪 |
-| `tool/`、`general/`、`action/` | 工具引擎与插件工具;通用工具;唯一执行入口 |
-| `capability/`、`assembly/`、`cap/<能力>/` | 能力接口;装配层;各能力(含 `cap/wechat/`、`cap/telegram/`、`cap/discord/`、`cap/slack/` 的协议客户端) |
-| `screen/` | 读屏:`uistate/`、`observation/`、`map/`(屏图,§20)、`user/`(用户发来的屏)、`vision/`、`visual/` |
-| `safety/` | `gate/`(确认闸、不可逆判定)、`guard/`(含脚本源码检查 `JsSource`)、`verify/`(核查与来源) |
+| `agent/` | Main cycle, context, compression, stop rules; audio, pictures, video records generated in a round of conversations (`GeneratedAudio`, etc.) |
+| `run/` | Run compact, subtask, resource coordination; `run/record/` running event, `run/trace/` tracking |
+| `tool/`、`general/`、`action/` | Tools engine and plugin tools; common tools; only implementation portal |
+| `capability/`、`assembly/`、`cap/<Capacity>/` | Capacity interface;assembly layer;Capacity(Ham `cap/wechat/`、`cap/telegram/`、`cap/discord/`、`cap/slack/` Protocol Client) |
+| `screen/` | Read screens: `uistate/`, `observation/`, `map/` (screens, §20), `user/` (screens sent by users), `vision/`, `visual/` |
+| `safety/` | `gate/` (confirmation gate, irreversible determination), `guard/` (script-based source inspection `JsSource`), `verify/` (verification and source) |
 | `learn/` | `memory/`、`knowledge/`、`skills/`、`teach/`、`replay/` |
-| `model/` | 模型调用;`chatgpt/`、`oauth/`(账号登录)、`decision/`、`usage/`(用量);16 位 PCM 与 WAV 的小工具 `Pcm16`(写头、读 WAV、重采样、音量,声音模型和 App 的语音、通话、录音共用) |
-| `device/` | 设备访问;`adb/`、`shell/`(内置手机助手)、`access/`(App 访问名单) |
-| `miniapp/` | 小应用:清单与校验(`MiniAppManifest`、`ManifestCheck`)、每个小应用的版本与库(`MiniAppStore`)、写入与撤销(`ActionEngine`)、数据来源(`Feeds`)、导入导出包(`MiniAppPackage`)、开局索引(`MiniAppIndex`)和 `miniapp_*` 工具 |
-| `frontdesk/` | 前台:陪用户说话、派单、任务板与汇报(§18) |
-| `calls/` | AI 电话能力:`PhoneCallsCapability` 和 `phone_call_*` 工具、电话端口(§19) |
-| `proactive/` | 通知主动学习:筛选、判定、归纳、话题与联系人(§21) |
-| `trigger/` | 定时与条件触发(§10) |
-| `remote/`、`mcp/` | `remote/`:电脑连接的本机服务、门口、中继客户端、任务服务与 HTTP 接口,以及和协议无关的手机工具(`PhoneTools`);`mcp/`:只做 MCP 的 JSON-RPC 适配(`McpRpc`、`McpEndpoint`)和对外的三件工具(`McpDeskTools`,话经 `remote/ExternalDesk` 交给对话的前台),依赖 `remote/`,反过来不引用 |
-| `search/`、`net/` | 网页搜索服务商;HTTP、代理、本机地址与限流 |
-| `export/` | 对话导出:Markdown、JSON 后端,脱敏与带附件时的 zip 打包(`ExportPackage`);警告文案和文档里的时间格式在 `ExportLabels`,各后端共用 |
-| `prompt/` | 提示词加载与人格 |
-| `self/`、`selfcheck/` | ULTRON-PRO 读自己的设置、打开自己页面的工具;兼容性自检 |
-| `workspace/` | 沙箱工作区的路径与文件读写 |
-| `eval/` | 评测的核对与打分 |
+| `model/` | Model call; `chatgpt/`, `oauth/` (account login), `decision/`, `usage/` (volume); 16 position PCM and WAV small tools `Pcm16` (head, read WAV, retick, volume, sound model and voice, telephone, audio sharing for App) |
+| `device/` | Device access; `adb/`, `shell/` (inline mobile phone assistant), `access/` (App access list) |
+| `miniapp/` | Small applications: List and Validation (`MiniAppManifest`, `ManifestCheck`), Version and Library for each small application (`MiniAppStore`), Writing and Undo (`ActionEngine`), Data Source (`Feeds`), Import Export Package (`MiniAppPackage`), Opening Index (`MiniAppIndex`) and `miniapp_*` Tool |
+| `frontdesk/` | Front desk: Talk to the users, hand orders, taskboards and reports (§18) |
+| `calls/` | AI telephone capacity: `PhoneCallsCapability` and `phone_call_*` tools, telephone port (§19) |
+| `proactive/` | Notification of active learning: screening, adjudication, summation, topic and contact (§ 21) |
+| `trigger/` | Time and condition trigger (§10) |
+| `remote/`、`mcp/` | `remote/`: Computer-connected HQ, door, trunk client, task service interface with HTTP, and cell phone tools not related to protocol (`PhoneTools`); `mcp/`: JSON-RPC fit (`McpRpc`, `McpEndpoint`) and three external tools (`McpDeskTools`, spoken to the front desk of `remote/ExternalDesk`), relying on `remote/`, which in turn does not quote |
+| `search/`、`net/` | Web search service provider; HTTP, agent, local address and restricted flow |
+| `export/` | Dialogue export: Markdown, JSON backend, zip pack (`ExportPackage`) for dissensitisation and attachment; time format in warning file and document is in `ExportLabels`, shared backend |
+| `prompt/` | Plugin Loading and Personality |
+| `self/`、`selfcheck/` | ULTRON-PRO Reads its own settings, opens its own page; compatibility self-checks |
+| `workspace/` | Path to sandbox working area and file reading and writing |
+| `eval/` | Check and score of assessments |
 
-`:app`(`app/…`)顶层每个包就是一个功能,该功能的页面放在它自己的 `ui/` 子包(如 `chat/ui/`、`settings/ui/models/`):
+Each `:app`(`app/…`) top layer package is a function, and the page of this feature is placed in its own `ui/` sub-package (e.g. `chat/ui/`, `settings/ui/models/`):
 
-| 包 | 放什么 |
+| Package | What's it for? |
 |---|---|
-| `chat/` | 对话、项目、附件与对话存储;聊天页接前台(`chat/ui/DeskChatOps.kt`) |
-| `frontdesk/` | 前台的安卓一侧:每条对话一个前台(`DeskRegistry`)、派单端口、相关记忆、兜底通知(§18) |
-| `task/` | 任务服务、任务中心、手机座位、定时触发、计划页 |
-| `calls/`、`voicecall/` | AI 接打电话;应用内语音通话(§19) |
-| `voice/` | 语音:语音目录、识别与朗读、按住说话,要读出来的文字怎么分段(`SpeechSplit.kt`:通话边收边切、朗读整条回答按长度切);`voice/ondevice/` 是本机离线识别(§16) |
-| `channel/` | 远程渠道登记表 `RemoteChannels`、渠道运行时接口 `ChannelRuntime`,以及各渠道共用的保活服务、任务路由、收件规则、网络切换(§2「送达」) |
-| `wechat/`、`telegram/`、`discord/`、`slack/` | 微信渠道,以及 Telegram Bot、Discord Bot、Slack 应用渠道(默认只收私聊,群聊开关打开后也收 @ 它的消息)(§2「送达」「群聊 @」) |
-| `proactive/` | 通知主动学习的监听、判定与归纳(§21) |
-| `teach/` | 教 ULTRON-PRO(§11) |
-| `capsule/`、`assistant/` | 悬浮胶囊与扇形入口;ULTRON-PRO 当默认数字助理时叫出的面板 |
-| `pocket/` | 口袋模式:任务运行时手机被遮挡且环境暗,盖上一层防误触,停下后还遮挡着就锁屏(一直开着,不给开关;手机没有距离、光线传感器时不起作用) |
-| `browser/`、`web/` | 用户用的浏览器;网页接管与网页文件 |
-| `cap/` | 各能力的安卓实现(`phone`、`web`、`sandbox`、`phonedata`、`audio`、`image`、`root`) |
-| `mcp/` | 让 AI 用 ULTRON-PRO(MCP 服务端)与 MCP 服务器(客户端)的运行时和页面 |
-| `miniapp/` | 小应用的安卓一侧(见下) |
-| `memory/`、`skills/`、`knowledge/` | 记忆与个人技能的存储和页面;App 知识、经验路线和屏图的文件存储 |
-| `settings/` | 设置、服务商与密钥、`FeatureFlags` |
-| `media/`、`export/`、`files/`、`backup/` | 图片、音频、视频端口与朗读;对话导出(HTML 后端在 `export/html/`,PDF 经系统打印另存);文件页;备份 |
-| `plugin/` | 插件的安装、登记与页面 |
-| `terminal/` | 用户终端的会话管理(`TerminalHub`,按工作区开 shell,不经模型);页面在 `ui/terminal/` |
-| `takeover/`、`device/` | 接管;锁屏识别与解锁,设备档案(`DeviceProfiles`),系统组件包名常量(`SystemPackages`) |
-| `self/`、`selfcheck/` | 自身工具的安卓实现;兼容性自检 |
-| `record/` | 运行记录存储与追踪导出 |
-| `about/`、`download/` | 关于与 App 更新;通用的带校验下载器(`VerifiedDownload`)和下载地址白名单(`DownloadUrls`),App 更新和离线语音包共用 |
-| `i18n/` | 界面语言与文字 |
+| `chat/` | Dialogue, project, attachment and dialogue storage; chat pages to the front desk (`chat/ui/DeskChatOps.kt`) |
+| `frontdesk/` | On the Andre side of the front desk: one desk per conversation (`DeskRegistry`), single port, associated memory, background notice (§18) |
+| `task/` | Mission service, mission centre, cell seat, time trigger, plan page |
+| `calls/`、`voicecall/` | AI to answer the call; voice call in the application (§ 19) |
+| `voice/` | Voice: Voice catalogue, recognition and reading, hold on to words, how to read text (`SpeechSplit.kt`: close side by line, read full answer by length); `voice/ondevice/` is home-to-air recognition (§ 16) |
+| `channel/` | Remote channel registration form `RemoteChannels`, channel running time interface `ChannelRuntime`, shared life-preserving services, task route, receipt rules, network switching (§ 2 "carrying") |
+| `wechat/`、`telegram/`、`discord/`、`slack/` | Micro-mail channels, and Telegram Bot, Discord Bot, Slack applications (defaultly private chat only, and @ information when the switch is open) (§ 2 "Community" @) |
+| `proactive/` | Notification of active learning listening, adjudication and summation (§ 21) |
+| `teach/` | ULTRON-PRO (§ 11) |
+| `capsule/`、`assistant/` | Suspended capsules and fan entrances;ULTRON-PRO panel when default digital assistant |
+| `pocket/` | Pouch mode: Cell phones are blocked and dark when the mission is running, covered with a layer of error protection, and closed when stopped (open and off-put; cell phones are not working when they are not distanced and light sensors) |
+| `browser/`、`web/` | Browser for users; web take-over and web files |
+| `cap/` | Andres of abilities (`phone`, `web`, `sandbox`, `phonedata`, `audio`, `image`, `root`) |
+| `mcp/` | Let AI run time and page with ULTRON-PRO (MCP server) and MCP server (client) |
+| `miniapp/` | Anjore side of the small application (see below) |
+| `memory/`、`skills/`、`knowledge/` | Storage of memory and personal skills and pages; file storage of App knowledge, experience routes and screens |
+| `settings/` | Settings, service providers and keys, `FeatureFlags` |
+| `media/`、`export/`、`files/`、`backup/` | Pictures, audio, video ports and readings; dialogue export (HTML backend in `export/html/`, PDF printed system to save); file page; backup |
+| `plugin/` | Installation, registration and page of plugins |
+| `terminal/` | User terminal session management (`TerminalHub`, open by workspace, shell, without model); page on `ui/terminal/` |
+| `takeover/`、`device/` | Takeover; lock screen recognition and unlocking, equipment archive (`DeviceProfiles`), system package name constant (`SystemPackages`) |
+| `self/`、`selfcheck/` | Andres realization of their own tools; compatibility self-check |
+| `record/` | Run record storage and tracking export |
+| `about/`、`download/` | For updates with App; common downloader with checking (`VerifiedDownload`) and downloading white list (`DownloadUrls`), App updates and offline voice packages |
+| `i18n/` | Interface Language and Text |
 
-`ui/` 只放全局共用的:`MainActivity`、`Navigation`、`components/`、`theme/`、`viewer/`、`terminal/`(终端页面)、Markdown 渲染。
-顶层的 `MikaApp` 只做容器:进程里共用的服务各建一份。对话页 `ChatViewModel` 的装配在 `chat/ChatAssembly.kt`,聊天里在本机放的音频、视频、朗读和视频封面在 `media/ChatMedia.kt`,启动时清上次进程留下的东西、一次性整理的杂务是 `StartupChores.kt` 里的一张清单,每件在后台各自跑,一件失败不影响别的。
-`miniapp/` 是小应用的安卓一侧:运行时(`MiniApps`,库连接用 `AndroidSqlDb`)、界面页(`MiniAppActivity`,经 `MiniAppBridge` 读写)、数据来源开关(`MiniAppFeeds`)、通知数据来源(`NoticeFeedListener` 监听、`NoticeFeedDispatcher` 分发)、导出导入与目录(`MiniAppTransfer`、`MiniAppMarket`),列表和各页在 `miniapp/ui/`。
-备份(`BackupEngine`)导出前先把各小应用库的 WAL 写回主文件;恢复换文件前关掉全部库连接,换完再重开、按恢复的登记对齐通知监听和计划的闹钟。
+`ui/` is only shared globally: `MainActivity`, `Navigation`, `components/`, `theme/`, `viewer/`, `terminal/` (terminal page), Markdown render.
+`UltronProApp` is a top-level `UltronProApp` only container: the shared service of the process is each set. The dialogue page `ChatViewModel` is equipped with `chat/ChatAssembly.kt`, the audio, video, reading and video cover in the chat is on the `media/ChatMedia.kt`, the last process left at the start, the one-time sorting of the chores is a list in `StartupChores.kt`, each running in the back, and one failure is without prejudice.
+`miniapp/` is on the Anjo side of small applications: running time (`MiniApps`, library connection with `AndroidSqlDb`), interface page (`MiniAppActivity`, read and written through `MiniAppBridge`), data source switch (`MiniAppFeeds`), notification of data source (`NoticeFeedListener` listening, `NoticeFeedDispatcher` distribution), export of import and directory (`MiniAppTransfer`, `MiniAppMarket`), list and pages at `miniapp/ui/`.
+Backup (`BackupEngine`) returns the main file of WAL from the small application libraries before export; closes all library connections before re-establishing the file, restarts, updates the record-keeping to listen and scheduled alarm clocks.
 
-对话存储(`app/chat/ConversationStore.kt`)在进程内维护一张摘要表:每个对话一项(标题、置顶、归档、分支、项目、前台父对话等旁挂字段和文件时间;首句、轮数、引用的记忆读过正文后才填)。
-首次用到时在锁外全量扫一遍目录(只看旁挂文件和文件时间,不读正文),之后每个写入口就地更新这一项;侧栏列表、分页、项目成员、子对话都只读这张表,不再每次列目录。
-对话文件的编解码只有一处(`ConversationCodec`):一个 JSON 数组、一轮一个对象,字段就是 `Turn` 的属性,读不懂的单独一轮跳过。
+The Dialogue Storage (`app/chat/ConversationStore.kt`) maintains a summary table within the process: one field and file time per dialogue (title, roof, archive, branch, project, front-parent dialogue, etc.); first sentence, round, quoted memory read the body of the document only to fill in).
+When used for the first time to scan the directory in full by lock (only the attached documents and file time, not the text), the item is updated at each entry; the sidebar list, page break, project members, sub-dialogues are read only this table and no more columns are included in the directory.
+The decoding of the dialogue file is only one (`ConversationCodec`): a JSON array, one object in a round, the fields are `Turn` attributes, and a single round that cannot be read.
 
-清单里登记的组件(Activity、Service、Receiver、Provider)保持原来的全名不动:系统里存着这些全名(无障碍授权、通知使用权、快捷设置磁贴、闹钟),改了包名会让用户的授权和已排的闹钟失效。`a11y/`、`assist/`、`sandbox/`、`shell/`、`setup/` 这几个小包就是为此留的入口。
+The components registered in the list (Activity, Service, Receiver, Provider) remain intact: the full names (accessible authorization, notice of access, fast-fixing of disks, alarm clocks) are stored in the system, and the change of the name of the package would render the user's authorization and the clock already scheduled invalid.
 
-## 2. 任务与运行
+## 2. Tasks and operations
 
 ### Run
 
-一次运行由 `RunSpec`(`core/run/RunContracts.kt`)描述:`id`、`goal`、`threadId`(对话)、`priorTurns`、`provenance`、能力子集 `capabilities`、`readOnly`、`parent`、`stepBudget`。
+One run by `RunSpec` (`core/run/RunContracts.kt`) described: `id`, `goal`, `threadId` (dialogue), `priorTurns`, `provenance`, capability subset `capabilities`, `readOnly`, `parent`, `stepBudget`.
 
-- `RunProvenance`(`core/run/RunProvenance.kt`)记这次运行从哪来、用户在不在:`RunOrigin` = Ui / Channel / Trigger / Mcp / Child;`Attendance` = Present / Reachable / Unattended。
-- 电脑(Mcp)派来的、定时或条件触发(Trigger)的任务,原文不是用户在对话里当场说的:开局上下文在原文前多一段来源说明(`ContextKind.TaskSource`,ULTRON-PRO 的说明、压缩时保留),写明它从哪来。系统提示词把用户存下的限制(记忆、个人技能里的「不要…」「只在…时」)当作常设规则:只有用户在对话里明说才放开,这种原文和它里面「不行就自己判断」之类的兜底句都放不开;冲突或条件不满足时不动目标 App,报告是哪条规则拦下的。
-- 各来源能拿到哪些能力(付款必问、子代理、自身端口、设备导入、建定时与管定时、通知原文、推机主渠道、存相册与媒体生成)只在 `OriginCapabilities`(`app/task/OriginCapabilities.kt`)这一张表里定义,按 `RunProvenance` 查:机主自己的任务(`RunProvenance.ownerTask`:手机上发起的、渠道私聊里机主交来的、定时触发的)能力一样,只有自身端口只给手机上发起的,建定时、管定时不给定时触发的;群聊里起的任务(`groupChat`,`TaskLaunchOps` 按对方是不是群设)只能建定时、管定时;MCP 有子代理且付款必问;子任务都没有。`RunToolStage` 装工具时查表,再叠加条件检查、只读、有没有人在、功能开关等本次条件。
-- 运行阶段 `RunPhase`:Queued、Preparing、Running、WaitingUser、Parked、Paused、Finishing、Aftercare、Ended、Interrupted。
-- 「这一步谁发起」是另一回事,见 §4 的 `Origin`。
+- `RunProvenance`(`core/run/RunProvenance.kt`) records where this run comes from and whether the user is present: `RunOrigin` = Ui / Channel / Trigger / Mcp / Child; `Attendance` = Present / Reachable / Unattended.
+- Computer(Mcp)Sending, timing or condition triggers.(Trigger)Tasks,The original was not spoken by the user on the spot in the conversation.:Add a new source description to the opening context(`ContextKind.TaskSource`,ULTRON-PRO , when compressed),Write where it comes from. System hints leave user limits on the user("Don't..." "only at...")As a permanent rule:Only when the user speaks clearly.,It's not a word for words like "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no or "no" or "no" or "no or "no" or "no" or "no or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no" or "no.;Stay on target when conflict or conditions are not met App,Which rule was the report stopped.
+- What capabilities can be obtained from all sources?(Payment must be made by asking, sub-agent, own port, equipment import, time and time set, notification of original, driver's main channel, record-keeping and media generation)Only `OriginCapabilities`(`app/task/OriginCapabilities.kt`)This is defined in the table.,Press `RunProvenance` Cha.:The owner's own mission.(`RunProvenance.ownerTask`:It's a time trigger from the phone, a private chat.)It's the same.,Only the self-ports are on the phone.,Set time, set time, not set time.;The mission from the chat.(`groupChat`,`TaskLaunchOps` We're gonna have to do it.)It's only time-fixing.;MCP I'll ask you if I have a son and pay.;No submissions.`RunToolStage` Checklist for tool loading,Add conditions check, read-only, available, functional switches, etc.
+- Run phases `RunPhase`:Queued, Preparing, Running, WaitingUser, Parked, Paused, Finishing, Aftercare, Ended, Interrupted.
+- "This step who initiated" is another thing, see §4's `Origin`.
 
-### 任务中心
+### Mission Center
 
-`TaskCenter`(`app/task/TaskRegistry.kt`,由 `TaskService` 持有)管运行的启动、排队与收尾:
+Start, queue and close of the `TaskCenter` (`app/task/TaskRegistry.kt`, held by `TaskService`) tube:
 
-- 每个对话同时只有一个 Run。同一对话里任务进行中用户又发消息，默认作为插话交给正在跑的 Run（`TaskService.begin`）；用户也可以在输入框上选「排队」，这句会进这个对话的持久队列（`FollowUpQueue`），当前任务结束后成为下一件。
-- 不同对话的任务可以同时进行。任务总数有一个宽的常量上限(`TaskCapacity`:一般 4 个,低内存设备 2 个),只防一下子开太多;超过的进先进先出队列,有 Run 结束时依次补上(跳过对话里已有 Run 的)。真正受限的只有操作手机:同时操作手机的任务数由手机座位决定,见 §8。聊天页一律按对话跟进任务:任务进行中照样能切换、查看别的对话、新建对话,交给服务的另一个对话的任务(对话页、悬浮胶囊、浏览器页、定时、电脑)直接开始或进队列,不丢(`TaskService.begin`)。点停止只停这个对话的任务(`TaskActions.cancelIn`),不碰别的对话正在跑的那个。
-- 定时任务到点时,如果原对话正有任务在跑,就在这个对话里排队等它结束(`queueInConversation`),不当成插话,也不丢。
-- 运行状态写进 `runs-v3.json`(`app/task/FileRunStateStore.kt`,原子替换写入)。
-- `app/task/TaskCenterState.kt` 只是界面要显示的状态(运行列表、并行上限、插话状态等)。
+- Each conversation is accompanied by only one Run. The active user in the same dialogue sends a message, defaulting to the running Run (`TaskService.begin`) as a plugin; the user can also select " queue" in the input box, which will be the last line of this dialogue (`FollowUpQueue`), and the next after the current task.
+- Missions from different dialogues can be played simultaneously. The total number of tasks has a wide constant upper limit (`TaskCapacity`: generally 4, 2 for low-memory devices), just to prevent too many tasks from being opened at once; those that exceed the limit are put into the first-in-first-out queue, and will be filled in sequence when the Run ends (skip the ones that already have Run in the dialog). The only real limitation is the operation of the mobile phone: the number of tasks that can be operated simultaneously is determined by the seat of the mobile phone, see §8. The chat page always follows up the task according to the conversation: during the task, you can still switch, view other conversations, create a new conversation, and the task of another conversation assigned to the service (conversation page, suspension capsule, browser page, timing, computer) can be started directly or queued without losing (`TaskService.begin`). Clicking Stop only stops the task of this conversation (`TaskActions.cancelIn`), and does not touch the one that is running in other conversations.
+- When the timed task expires, if there is a task running in the original conversation, it will be queued in this conversation and wait for it to end (`queueInConversation`). It will not be regarded as an interruption and will not be lost.
+- The running status is written into `runs-v3.json` (`app/task/FileRunStateStore.kt`, atomic replacement writing).
+- `app/task/TaskCenterState.kt` is just the state to be displayed on the interface (running list, parallel upper limit, interrupt state, etc.).
 
-### 收件箱与插话
+### Inbox and Interruptions
 
-运行中从外面进来的东西都经 `RunInbox`(`core/run/RunInbox.kt`),种类是 `RunInput`:Steer(插话)、Redirect、Answer、Confirm、HandBack、Cancel。
+All the things that come in from outside are through `RunInbox` (`core/run/RunInbox.kt`), which are the `RunInput`:Steer (interpolation), Redirect, Answer, Confirm, HandBack, Cancel.
 
-- **插话是补充**:做过的一概保留。每句插话都撤掉此刻还在等的模型请求(`AgentLoop.routedOrRedirect`),接在已有历史后面重问,发过的消息一字不改,请求前缀照样只增不变。已经进了执行入口的工具调用照常做完、结果照记,下一次问模型之前再接上插话(`AgentLoop.appendSteers`)。Steer 和 Redirect 走同一条路。
-- **打断时已经显示的字留下**:撤掉的那次请求如果已经流式显示出一段字(界面上的 `TaskState.Running.preview`),`AgentLoop.keepInterrupted` 把这段字作为一条只有文字的回复记进历史,接在插话前面,模型重问时看到的和用户看到的一样;思考内容和写了一半的工具调用本来就不显示,不记。
-  没显示出字(没开流式显示、还没出字、重试时清空了)或这一批没有插话时什么也不记。
-  界面上的实时文字当场清掉,撤掉之后网络线程迟到的字不再显示。
-  这段字还发一个运行事件 `reply_interrupted`(截断、脱敏后),`TaskRun` 把它挂到紧接着交给模型的那句插话上(`SteerNote.interrupted`),对话页在这句插话上方用淡色显示,下面一行小字「被你的新消息打断」;随这一轮存进对话(`Turn.interruptedReplies`,和 `steers` 一一对应,没打断的是空串),重开对话时照样显示。
-  它只给界面,不进以后几轮给模型的上文。
-- **插话之前已经说完的回复留下**:不带调用的回复已经显示出来、记进了历史,这时才取到插话(回复刚好先说完、插话随后才到,或交出前整理来源时到的插话),`AgentLoop.keepFinished` 把界面上的那段字发成运行事件 `reply_finished_before_steer`(脱敏后,不截短:界面要显示全文),当场清掉实时文字,再接上插话。
-  `TaskRun` 同样挂到这一批的第一句插话上(`SteerNote.finished`),对话页在插话上方照回答的样子显示(不标「打断」),随这一轮存下(`Turn.finishedReplies`,和 `steers` 一一对应);没显示过字时什么也不挂。
-  对话页上还没交给模型的插话排在正在长出来的回答后面(`steersAroundDraft`):那段回答是插话到之前就在写的,写完或被打断时留在原处,不会从插话下面跳到上面。
-- **插话什么时候进上下文**:`AgentLoop.appendSteers` 在每一步调模型之前取收件箱;模型给出不带工具的回答时先看一眼,有新插话就继续干。回答交出之前(核对、整理来源之后)用 `RunInbox.closeUnlessSteered` 在同一把锁里看和关:还有插话就不收尾、带着它接着做,没有才关上收件箱,此后的话才成为下一件事。模型自己调 end_not_done 时刚到的插话同样让它接着做;守卫叫停、出错照样结束。
-- **等待提前结束**:收件箱给出「有插话还没交给模型」的信号(`core/run/SteerSignal.kt`),装在整个运行的协程上下文里。
-  撤掉也什么都不丢的调用经 `waitOrSteer` 包起来,插话一到就提前结束:纯等待和只问看图模型的工具(声明 `AgentTool.yieldsToSteer`:wait、phone_wait、phone_event、web_wait_for、describe、find_visually,由分发器统一包)、`phone_run` 里的等字、`do_steps` 按条件等界面的每一段、网页换页之前的停留(`PageDwell`)、同一网站或 App 里两次对外动作之间的间隔(`ActionExecutor`)。
-  被截断的调用报 `skipped_for_new_message`、这次什么也没做;在 `do_steps` 里这一步和后面的子步一起跳过。
-  动作做完之后等界面安静、判效果的那一下不截断(它给的是动作的结果)。
-  模型调用的重试等待本来就在模型请求里,随它一起撤掉。
-- **节奏保护不丢**:停留和间隔被截断时,动作本身不做(工具结果说明为什么、要的话再调一次)。两者都按时刻算(间隔从上一次对外动作做完算起,停留从这一页来的时刻算起),没停够的部分不算停过,下一次换页或对外动作之前照样补足余下的时间;插话只是让模型现在就能想,不会让下一次动作来得更快。
-- **一次多步途中**:`do_steps` 在两步之间发现有插话,就停在那里,结果写明「为处理新消息而跳过」(`skipped_for_new_message`),不算失败(`core/agent/BatchRunner.kt`)。某一步做完正在按条件等界面时有插话,等待也马上停下(那一步的 `wait.stopped` 是 `new_message`),后面的子步照样跳过。
-- **界面上马上有回音**：`TaskRun.steer` 送进收件箱成功就把这句话标成「已收到，下一步调整当前任务」(`SteerState.Received`)；任务暂停/接管中显示「已收到，任务继续后处理」；交给模型时改成「已加入当前任务」；没赶上收尾、排到下一件时是「当前任务已结束，已排到下一件」。对话页和悬浮胶囊的对话卡片都在这句话下面写这行小字(`steerLabel`)。
-- **撤回与编辑插话**:默认仍直接插给当前任务。
-  对话页长按尚未交给模型的消息,可以撤回或取回编辑;`RunInbox.withdrawSteer` 与 `takeSteers`、收尾共用一把锁,已交给模型或已收尾时返回失败。
-  成功后标为 `SteerState.Withdrawn`,对话页和胶囊不再显示,也不计入已加入的插话。
-  任务尚未交给服务时从 `ChatViewModel.held` 撤回。
-  编辑恢复正文与引用,输入框已有草稿、引用或附件时不提供编辑;悬浮胶囊带着屏幕、浏览器页带着页面说明插的话不提供编辑(`editableSteer`):取回来时输入框开头是屏幕标记或几行页面说明原文,删掉就丢了屏幕和页面,改坏就认不出页面。
-  电脑追加的插话(`SteerNote.remote`)也显示在对话里,但不提供撤回和编辑,收件箱也拒绝撤回(编辑会把只归当前任务的话变成手机插话、可能转成下一件事;撤不撤由电脑定);`remoteSteers` 把 `Withdrawn` 按 `not_applied` 报,不多出对外状态。
-- **没来得及处理的插话**:运行结束时还没消费的插话,如果用户没按停止,就成为这个对话的下一件;按了停止的丢掉(`TaskRun.handoffUnconsumed` 只管收尾时未消费的)。运行已关闭后才到的插话,由 `TaskRun.steer` 收不进收件箱时排成下一件,或 `TaskService.begin` 发现任务已收尾时排成下一件。
-- **排队（`FollowUpQueue`，`app/task/FollowUpQueue.kt`）**：用户明确选「排队」的话和没赶上收尾的引导都进同一个按对话分开的 FIFO，落盘在 `files/followups-v1.json`（临时文件 + 落盘 + 原子改名；坏文件挪到 `.corrupt-时间戳`）。
-  所有增删都先写盘再发布内存状态，写失败不出现「已排队」的界面状态；主对话先等服务空下来的那段也只落盘、不提前开始。
-  附件先复制进对话工作区，再把其中的路径随原话入队；胶囊截图也先保存。
-  服务用 `TaskCenter.tryStart(..., followUp)` 在同一个锁里决定开始还是放回队列；`onRunEnded` 只取**这个对话**的下一件，按 `claimNext` 一次一件；`cancelQueued` 之后也会取下一件，免得排在后面的项搁浅。
-  容量队列里的项同样保留到真正 `markRunning` 才移除，容量排队时取消则同时移除。
-  `claimed` 只在内存里：进程在取走和登记运行之间被杀，重启后这条仍是待处理；登记后运行记录里的 `followUpId` 负责去重和清账，不会重复执行。
-  停止当前任务不取消明确排队的项；进程被杀或退出后队列文件保留，不在启动时自动开始，下次打开对话时 `ChatViewModel.openConversation/switchTo/refresh` 调 `TaskService.drainFollowUps`。
-  界面用 `app.followUpQueue.changes` 显示输入框上方排队条；引导 fallback 由穿插话那行 `SteerState.Next` 表示，不重复显示。
-- **停止**:Cancel 是控制信号,不在插话后面排队。`TaskRun.cancel` 同时取消子任务;接管中就结束接管;排队中的直接移出队列。
-- **停止后的交代**:界面当场显示已停止,输入框空出来;随后补上几行交代当作这一轮的回答(做过什么、看到了什么、成批的事发出了几次和是哪些、哪些没做完),结局照旧是取消(评测、结果分类、学习都按取消算)。
-  `TaskService` 收尾时先把运行编号登记进 `TaskCenterState.summarizing`(界面据此在「已停止」下面写「正在整理已做的事…」),记下「已取消」那一轮,再在进程级作用域里由 `TaskRun.stopSummary` 写,写好用 `ConversationStore.updateTurn` 改进那一轮,写好或写不成都拿掉登记;不挡着收尾、下一件事和再点停止。
-  写法在 `StopSummary`(`core/agent/StopSummary.kt`):只读这次的运行记录(活动、那一步的用意、最近读到的两段、停下时写了一半的字,有上限,不带画面),请一次模型(轻量模型优先,出错换主模型,不给工具,总共 12 秒),没模型、出错、超时就按记录直接拼(`StopSummary.plain`)。
-  对外动作(发送、提交)按活动上的 `outward`(`ActionExecutor` 照不可逆判定标上)数。
-  什么也没做、也没写出字的只说已停止。
-  下一轮的上文里写成「你中途停止了这次任务,停止前:…」(`Conversation.context`),「继续」知道从哪接着做。
-  之前几轮读到的原文不进上文,要用时模型自己查(`history_read`,见「之前几轮的记录」)。
+- The ** plugin is a complete retention of **: All that has been done. Every intervention removes the model request (`AgentLoop.routedOrRedirect`) that is still waiting, re-examines the message after history, keeps the message and the prefixing of the request unchanged. The tool that has been entered to execute the entry is done as usual, results are recorded, and then plugs are inserted before the next query. Steer and Redirect go the same way.
+- **Keep the words that have been displayed when interrupting**: If the canceled request has already displayed a paragraph of words in the stream (`TaskState.Running.preview` on the interface), `AgentLoop.keepInterrupted` will record the words in the history as a reply with only text, and connect it before the interruption. What the model sees when asking again is the same as what the user sees; the thinking content and the half-written tool call are not displayed or remembered.
+  No words (no opening display, no words, no empty retries) or nothing in this batch without any interpositions.
+  The real-time text on the interface is removed on the spot and the late text of the network line after it is removed is not shown.
+  This word also sends a running event, `reply_interrupted` (cut off, dissensitized), which is hung on the next entry to the model (`SteerNote.interrupted`), where the dialogue page is shown in a light colour, and the next line, "broken by your new message" ; and with this round-in-the-art dialogue (`Turn.interruptedReplies`, and `steers`, which is empty).
+  It is for the interface only, not for the next rounds of the model above.
+- **Replies that have been finished before interrupting are left**: Replies without calls have been displayed and recorded in the history. At this time, the interrupt is retrieved (the reply happened to be finished first, the interrupt arrived later, or the interrupt arrived when the source was sorted out before handing over), `AgentLoop.keepFinished` sends the paragraph on the interface as a running event `reply_finished_before_steer` (after desensitization, no truncation: the interface should display the full text), clear the real-time text on the spot, and then insert the interjection.
+  `TaskRun` is also hung on the first intervention in this batch (`SteerNote.finished`), where the dialogue page appears above the plugin as the answer (without "break"), with the wheel (`Turn.finishedReplies`, corresponding to `steers`); nothing is hung when no words are shown.
+  The dialogue page does not yet pass the model after the reply (`steersAroundDraft`) that is being grown: the reply is written before the entry, remains where it is written or interrupted and does not jump from below the plugin.
+- **When does the interrupt enter the context**: `AgentLoop.appendSteers` Get the inbox before each step of the model; take a look when the model gives an answer without tools, and continue with new interrupts. Before handing over the answer (after checking and sorting out the sources), use `RunInbox.closeUnlessSteered` to read and close it in the same lock: if there are still interjections, don’t finish them, take them with you and continue to work, only close the inbox if there are no more, and the next words will become the next thing. When the model adjusts end_not_done by itself, the newly arrived interrupt will also be allowed to continue; if the guard calls a stop or an error occurs, it will still end.
+- ** is waiting for the early end of **: The inbox gives a signal (`core/run/SteerSignal.kt`) "with plug-in not given to the model" and is placed in the context of the entire operation.
+  Unpacked and undisclosed calls are made via `waitOrSteer`, and the plug-in ends early: a tool to wait and ask only about the image model (declarations `AgentTool.yieldsToSteer`: wait, phone_wait, phone_event, web_wait_for, describe, find_visually, packaged by distributors), the words in `phone_run`, `do_steps`, each segment of the interface, every stop before page change (`PageDwell`), the same website or two external moves in App (`ActionExecutor`).
+  The cut-off caller `skipped_for_new_message`, this time nothing; this step in `do_steps` goes with the subsequent steps.
+  The quiet, uninterrupted interface after the action is done (it gives the result of the action).
+  The model is called for re-testing, and it is already in the model request, and it is removed.
+- **Rhythm protection is not lost**: When the dwell and interval are cut off, the action itself is not performed (the tool results will explain why, and adjust it again if necessary). Both are calculated based on time (the interval is calculated from the completion of the last external action, and the stay is calculated from the time from this page). The part that has not been stopped is not counted as stopped. The remaining time will still be made up before the next page change or external action; interrupting only allows the model to think now, and will not make the next action come faster.
+- **A trip of many steps.**:`do_steps` We found a little intertwining between two steps.,Just stop right there.,It says, "Staffing out to handle new news."(`skipped_for_new_message`),Not a failure.(`core/agent/BatchRunner.kt`). There are intertwines when a step is being completed, etc.,Wait and stop right now.(That step. `wait.stopped` Yes. `new_message`),The back steps are the same.
+- The ** interface immediately received an echo to the **: `TaskRun.steer` successfully sent into the inbox, and marked this sentence as "Received, next adjusts the current task" (`SteerState.Received`); the suspension of the / takes over shows " Received, the task continues to be processed"; the change to "Access to the current task" when the model is handed over; the failure to close the line to the next item is "The current task is finished and the next one is in the list." The dialogue page and the suspended capsules write this line (`steerLabel`) below this sentence.
+- **Withdraw and edit interrupt**: By default, it is still directly inserted into the current task.
+  The dialogue page long presses the message that has not been given to the model and can be withdrawn or retrieved for editing; `RunInbox.withdrawSteer` shares a lock with `takeSteers`, and has been handed over to the model or returned to failure when it has been finished.
+  The successful entry is marked `SteerState.Withdrawn`, and the dialogue pages and capsules are no longer displayed and do not include the inserted entries.
+  Unable to perform service from `ChatViewModel.held`.
+  Edit to restore the body and references, and not edit when the box is drafted, quoted or attached; or edit without the suspension capsule with screen, browser page and page description (`editableSteer`): When you return, enter the box with the screen tag or with a few lines of page description, remove the screen and page, and change the page, without recognizing the page.
+  The additional computer plug-in (`SteerNote.remote`) also appears in the conversation, but does not provide withdrawal and editing, and the inbox refuses to withdraw (the editor will turn the current task into a cell phone plug-in, possibly the next thing; the computer will not take it away); `remoteSteers` press `Withdrawn` to `not_applied`, not much outside.
+- **Interruptions that have not been processed in time**: Interruptions that have not been consumed at the end of the run. If the user does not press stop, they will become the next item in this conversation; those that press stop will be discarded (`TaskRun.handoffUnconsumed` only takes into account those that have not been consumed at the end). Interruptions that arrive after the run is closed are queued as the next one when `TaskRun.steer` cannot be received in the inbox, or queued as the next one when `TaskService.begin` finds that the task has been completed.
+- **Queue (in Queue)`FollowUpQueue`，`app/task/FollowUpQueue.kt`）**: Users clearly lined up and followed the same conversation with the untimely guide FIFO♪ Falling in ♪ `files/followups-v1.json`(Temporary documents) + Drop the disc. + Atom rename; bad files moved to `.corrupt-Timetamp`）。
+  All additions and deletions are written before posting memory, and the failure does not result in a "queued" interface; the part where the primary dialogue is empty is also set aside and does not start earlier.
+  The attachments are copied into the dialogue area and the path is followed; the capsules are also stored.
+  The service uses `TaskCenter.tryStart(..., followUp)` to decide whether to start or to put back in line in the same lock; `onRunEnded` to take only the next ** for this ** conversation, press `claimNext` one at a time; `cancelQueued` will also take the next one after, before the item is left in the back.
+  The item in the capacity queue is also reserved for the real `markRunning` to be removed, and the item is removed when the capacity line is cancelled.
+  `claimed` is only in memory: the process is killed between removal and registration operations, and after restarting this item remains pending; the `followUpId` in the post-registration running records is responsible for re-engineering and clearing and will not be repeated.
+  Stops the current task without removing the item that is clearly queued; the process is killed or the queue file is left unattended, not automatically starting when started, and next time you open the dialogue `ChatViewModel.openConversation/switchTo/refresh` to `TaskService.drainFollowUps`.
+  Interface displays the queue bar above the input box in `app.followUpQueue.changes`; guides fallback by the line with the plug-in `SteerState.Next`, without repeating.
+- **Stop**: Cancel is a control signal and is not queued after interrupting. `TaskRun.cancel` cancels subtasks at the same time; ends the takeover while it is being taken over; and directly removes the queued tasks from the queue.
+- **Explanation after completion**: The interface shows that it has stopped on the spot, and the input box is empty; then add a few lines of explanation as the answer for this round (what has been done, what has been seen, how many batches of things have been sent and which ones have been completed, and which ones have not been completed). The ending is still canceled (evaluation, result classification, and learning are all counted as cancelled).
+  `TaskService` ends with the login numbering of the run-off in `TaskCenterState.summarizing` (which is used to write "doing what is done..." under "Closed"), and notes the " canceled" round, and in the process level role, by `TaskRun.stopSummary`, which is improved with `ConversationStore.updateTurn`, and which is either completed or not completed, removes the registration; and does not block the close, the next thing and stop.
+  In `StopSummary` (`core/agent/StopSummary.kt`): Read only this operation record (activity, intent of the step, two recent paragraphs, half-words written when stopping, caps, no images), please use the model (light model first, error in the main model, no tools, total 12 seconds), and spell directly on the record without the model, error, timeout (`StopSummary.plain`).
+  External Actions(Send, submit)By Activity `outward`(`ActionExecutor` On the irreversible mark.)Number.
+  The only thing that didn't do anything, and that didn't write was to say it stopped.
+  The next round of this is written as "You stopped this mission, before:..." and "Go on" knows where to proceed.
+  The originals read in previous rounds are not included above and are checked by means of a time model (`history_read`, see “Records of previous rounds”).
 
-### 送达
+### Delivery
 
-结果、提问、通知经 `Outbox`(`core/run/Outbox.kt`)送出:先记下要发的,再发。状态 Pending → Attempting → Delivered / Failed / Uncertain;同一个送达编号只送一次;发到一半结果不明的标为 Uncertain,不自动重发。记录在 `outbox-v3.json`(`app/task/FileOutboxStore.kt`)。
+Results, questions, information `Outbox`(`core/run/Outbox.kt`)Send:Write down the one you're sending.,Re-activate. Pending → Attempting → Delivered / Failed / Uncertain;Only one service number for the same service.;Send to unknown result Uncertain,Do not automatically redeal. Record in `outbox-v3.json`(`app/task/FileOutboxStore.kt`)。
 
-渠道任务只发一次受理确认,不转发运行阶段或步数。任务持久化登记后,以 `accepted:<运行编号>` 的 `Notice` 进入 `Outbox`,发送不阻塞任务执行;同一渠道消息编号的重投不建任务也不再确认,不同编号即使文字相同也分别登记,并在同一对话里按先后顺序执行。提问、确认与接管仍只走 `ChannelInteraction`。结果链路另记主循环完成到送出、Outbox 加发送、微信 HTTP 各段毫秒数,不记消息内容。
+Channel mission only sends a single acceptance confirmation.,Do not forward the running phase or step.,Here. `accepted:<Run-IDs>` It's... `Notice` Enter `Outbox`,Send unblocked task execution;The re-entry of the same source message code is no longer confirmed.,Register different numbers even if they have the same text,Ask, confirm and take over in the same dialogue. `ChannelInteraction`. The result chain alternate owner cycle is completed until the release,Outbox Send, wi-tune HTTP Number of milliseconds per segment,Do not write down the message.
 
-本机渠道是 `LocalChannel`(`app/task/LocalChannel.kt`):本机界面加系统通知。
-`WechatChannel`(`app/wechat/`)是第二渠道:单账号、本人私聊文字和图片,凭证加密保存在本机,独立前台服务长轮询,不建中继服务器,也不另建任务状态机。
-入站消息先写待处理账本再推进同步游标,`TaskCenter` 按渠道消息编号持久化去重后才确认;进程重启会先补交未登记消息。
-任务记录保存来源 `ChannelPeer`,提问、结果与 `RunRecovery` 都按来源路由。
-渠道接口 `Channel`、`ChannelGateway`(主人身份、提问编号对应、按钮确认只在有按钮的渠道上收,`Channel.confirms`;文字回「1」在哪个渠道都算同意,只认绑定的机主)在 `core/run/`;微信 `confirms=false`,拨号、重置清空在私聊里回「1」确认,付款确认与手机接管仍走手机。
+This channel is `LocalChannel` (`app/task/LocalChannel.kt`): This interface plus system notifications.
+`WechatChannel` (`app/wechat/`) is the second channel: a single account number, personal chats of text and pictures, document encryption on this machine, independent front desk services, and a permanent interview, without a relay server or a new task status machine.
+Enter the message first by writing a pending account book before moving the sync cursor. `TaskCenter` confirms it by channel numbering; the unregistered message is completed before the process is restarted.
+Job Record Save source `ChannelPeer`, question, result and `RunRecovery` by source route.
+Channel interface `Channel`, `ChannelGateway` (owner identity, question number corresponding, button confirmation only received on buttons, `Channel.confirms`; text "1" agreed on either channel, only the owner of the bound machine) at `core/run/`; micro-mail `confirms=false`, dialing, resetting empty space in private conversations back to 1, confirming that payment confirmation and mobile phone take-over are still off the phone.
 
-`TelegramChannel`(`app/telegram/`,协议客户端在 `core/cap/telegram/`)是同样形态的第三渠道:用户自建的 Telegram Bot,默认只收绑定主人的私聊文字和图片,群聊开关打开后也收群里 @ 它的消息(见下文「群聊 @」);bot token 加密保存在本机,配对时用户在 Telegram 里给 bot 发一次性 `/start` 配对码;独立前台服务长轮询 `getUpdates`,同样走 `ChannelGateway`、`TaskCenter` 去重和 `Outbox`,`confirms=false`。
-token 被拒(401/404,`isRevokedToken`)时和微信凭证失效一样关掉接收、状态改回「需要重新绑定」、停掉保活服务,不无限重试。
+`TelegramChannel`(`app/telegram/`,Protocol client in `core/cap/telegram/`)It's the same pattern as the third channel.:User built it yourself. Telegram Bot,Default only private conversation text and pictures of the owner,When the switch is open, the switch is in the crowd. @ It's news.(See the "Call of Talk" below. @);bot token Encrypted Save on Inner,User is on the match Telegram Here. bot One-time `/start` Matching;Independent Front Office Chiefs of Information `getUpdates`,Same as you. `ChannelGateway``TaskCenter` To make peace. `Outbox`,`confirms=false`
+token was rejected (401/404, `isRevokedToken`) and the same as the micro-mail certificate was disabled, the status was turned back "needs to be re-bound" and the security service was suspended and the test was repeated without limit.
 
-`DiscordChannel`(`app/discord/`,协议客户端在 `core/cap/discord/`)是第四渠道,形态同 Telegram:用户自建的 Discord Bot,默认只收绑定主人在私信里发的文字和图片,服务器频道里 @ 它的消息要群聊开关打开才收(见下文「群聊 @」);配对时用户在私信里给 bot 发一次性 `!pair` 配对码。
-它不轮询,而是连 Gateway WebSocket,默认只申请 `DIRECT_MESSAGES` intent:私信正文不受 Message Content 特权 intent 限制,用户不必去开发者后台打开它;群聊开关打开后连网关时再加申请服务器消息的 intent(DiscordGateway 的 INTENT_GUILD_MESSAGES)。
-服务端要求重连或会话结束时带续接信息重连(配对等待也一样,不会因会话结束卡住);token 被拒(REST 401、Gateway 4004)同 Telegram 处理。
-每次连上后补收离线期间漏掉的主人私信(`DiscordChannel.catchUp`):从收过的消息里编号最大的那条之后取私信历史(`after=`),一次最多 100 条、从紧挨着那条之后开始给(数组从新到旧),给满一页时用这一页最新那条接着 `after=` 往后翻,取完按从旧到新走和实时消息同一个 `handleIncoming`,按消息编号去重;刚配对还没收过消息时不补。
-REST 和长连接都经 `NetProxy` 走用户的代理设置。
+`DiscordChannel` (`app/discord/`, protocol client at `core/cap/discord/`) is the fourth channel, in the same form as Discord5KT, which Discord users built themselves, by default bound only to the text and pictures sent by the owner in their private mail, which is available on the server channel @, and whose message is to be used in groups to open the switch (see below, "@"); and to send a one-time `!pair` matching to bot in a private letter.
+It does not rotate, but rather does a Gateway WebSocket, which by default only applies to `DIRECT_MESSAGES` intent: private correspondence body, which is not subject to Message Content privileges, and which users do not have to open in the developers' backstage; intent (INTENT_GUILD_MESSAGES for DiscordGateway) when the switch is open.
+The service side requires to reconnect or renew the information with the end of the session (as too are pairs waiting, not ending the session); token is rejected (REST 401, Gateway 4004) and Telegram processing.
+The owner ' s private letter (`DiscordChannel.catchUp`) that leaks during each connection and after collection: Take the largest number from the received message, take the `after=`, start with the 100 at most once, start with the next one (the array is new to old), and turn the last one page on the latest one, then `after=`, and then get the same `handleIncoming` as the old to the new walk and real-time news, and renumber it by the message; it is not filled with the confiscated message.
+The REST and long connections are both via the `NetProxy` walk user proxy settings.
 
-`SlackChannel`(`app/slack/`,协议客户端在 `core/cap/slack/`)是第五渠道,形态同 Discord:用户按应用里给的清单自建 Slack 应用,默认只收绑定主人在和应用的私信里发的文字和图片,频道里 @ 它的消息(`app_mention`)要群聊开关打开才收(见下文「群聊 @」);配对同样是在私信里发一次性 `!pair` 配对码(配对码和指令各渠道共用 `core/run/ChannelPairing.kt`)。
-它走 Socket Mode(应用级 token 调 `apps.connections.open` 拿 WebSocket 地址),不需要公网服务器;清单申请的权限是私信用得到的(`im:history` 收私信、`chat:write` 回消息、`files:read`/`files:write` 收发图片)加上频道里收 @ 的 `app_mentions:read`,订阅 `message.im` 和 `app_mention`,并打开 App Home 的 Messages 标签让用户能私信应用。
-每次连上后的第一轮收件先补收离线期间的主人私信(`SlackChannel.catchUp`):从收过的最大 ts 之后取 `conversations.history`(`oldest=`),一次最多 100 条、从新到旧,还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻,取完按从旧到新走和实时事件同一个 `stageIncoming`,按 ts 去重(历史消息没有事件编号);消息列里的回复不在历史接口里,补不到。
-Slack 下发 `disconnect` 或正常关闭时马上重连(配对等待也一样);token 被拒(`invalid_auth`、`token_revoked` 等)同 Discord 处理;Socket Mode 被关显示为连接失败并提示去打开,打开后退避重试自己连上。
-REST 和长连接都经 `NetProxy`。
+`SlackChannel`(`app/slack/`,Protocol client in `core/cap/slack/`)It's channel five.,Form Same Discord:User build on the list given in the application Slack Apply,Default only binds text and pictures sent by the owner in the private mail used,In the channel. @ It's news.(`app_mention`)We need to talk about the switch.(See the "Call of Talk" below. @」);The match is also a one-off in a private letter. `!pair` Matching(Matching and command channels are shared `core/run/ChannelPairing.kt`)。
+It's gone. Socket Mode(Application level token Tranquility `apps.connections.open` Take it. WebSocket Address),No public network server required;The rights to apply for the list are granted in private credit.(`im:history` And receive private correspondence,`chat:write` I'll get back to you.`files:read`/`files:write` Images received and sent)Plus the channel. @ It's... `app_mentions:read`,Subscriptions `message.im` and `app_mention`,And open App Home It's... Messages The label allows users to apply it in private.
+The owner ' s letter (`SlackChannel.catchUp`) for each subsequent round of receipt is replaced by the first one (`SlackChannel.catchUp`): `conversations.history` (`oldest=`) from the largest ts received, with a maximum of 100, new to old, and more (`has_more`) from the old page of ts when `latest` is then turned forward, and takes the same `stageIncoming` as the old to new walk and real-time events, re-heat ts (history message is not numbered); the reply in the message column is not in the historical interface and cannot be completed.
+Slack Release `disconnect` Or reconnect when it's off.(Same thing with the pair waiting.);token Rejected(`invalid_auth`、`token_revoked` Wait.)Same Discord Processing;Socket Mode Showed as connection failure and hint to open,Open back and avoid retrying to connect.
+REST and long connections are via `NetProxy`.
 
-**群聊 @**(`ChannelGroupPolicy.kt`,Telegram、Discord、Slack 共用;微信只收私聊):三个开关默认全关——允许服务器与群聊 @ 回复(`allowGroupMentions`,只认主人)、允许群里任何人 @ 使用(`allowAnyone`)、允许他人控制手机执行任务(`allowNonOwnerPhoneTasks`),上层关掉时下层跟着关。`ChannelGroups` 把开关按渠道落盘(`TelegramStore`、`DiscordStore`、`SlackStore` 各一份),判群里的这一方是不是主人、现在还收不收;`ChannelLinkRuntime.setGroupPolicy` 改开关,收不收群消息变了时重连一次(Discord 的网关意图、Slack 的 @ 事件是连上时定的)。`ChannelGroupMentions` 认出群里 @ ULTRON-PRO 的消息并去掉标记:Telegram 认用户名 @ 或者回复机器人的消息,Discord、Slack 认对机器人的 @ 标记;只 @ 一下、什么也没带的直接忽略。群里每个人各有一条对话(对话按「群 + 发言人」分开,见 ChannelPeer 的 group),别人 @ 时能不能用主人的手机和资料由 `allowsPhoneTasks` 决定,不能时那一轮只聊天。
+**Talk to me. @**(`ChannelGroupPolicy.kt`,TelegramDiscordSlack Shared;Wei-shin only talks privately.):Default full-time level for three switches -- allow servers to talk to groups @ Reply(`allowGroupMentions`,Only the master.)Allow anyone in the group. @ Use(`allowAnyone`)Allowing someone to control the mobile phone for the mission.(`allowNonOwnerPhoneTasks`),When the upper level is off, the lower level follows the lower level.`ChannelGroups` Put the switch down by the channel.(`TelegramStore``DiscordStore``SlackStore` One each.),Is this the one in the group who's still taking it?;`ChannelLinkRuntime.setGroupPolicy` Change Switches,We'll reconnect when the news changes.(Discord The intention of the gateway,Slack It's... @ The event is a time-fix.)`ChannelGroupMentions` I recognize the crowd. @ ULTRON-PRO Messages and demarks.:Telegram Username @ Or a message from the robot.,DiscordSlack I'm a robot. @ Tag;Only @ One thing, nothing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, one thing, another, another thing, another thing.(Dialogue by Group + "Speaker, separate.",See ChannelPeer It's... group),Someone else. @ I'm not sure if I can use the owner's phone and data. `allowsPhoneTasks` Decision,Can't talk that round.
 
-**渠道共用层**(`app/channel/`):微信、Telegram、Discord、Slack 各自只写协议部分(怎么收、怎么发、怎么配对),下面这些写一份共用:`ChannelKeepAliveService` 是保活前台服务的基类(进不了前台或渠道没开时停下、返回 `START_NOT_STICKY`,统一通知小图标和通知频道),子类只给渠道 id、通知编号、关闭动作和通知文字;`channelTaskGateway` 是进任务系统的统一路由(新任务、回答提问、停止、暂停回复);`ChannelInbox` 是收件规则(任务在等回答时新消息带上提问编号、没引用回复的「停止」不带编号、收图期间提问换了只确认不当回答、图片收不下来只回一条 `Notice` 再确认而不起任务),待处理记录统一用 `PendingChannelMessage`;`ChannelLinkRuntime` 是四个渠道运行时的基类:接收开关、保活服务拉起与停止、监听循环、断线退避(`ChannelBackoff`,1 秒起翻倍,封顶 30 秒,连上即复位)、凭证被拒时关接收并改回「需要重新绑定」、`ChannelNetworkWatch` 在默认网络切换时重连,子类只写一次会话怎么连(`runSession`)和怎么判断凭证被拒;`ChannelImagePolicy`(`ChannelImages.kt`)是入站图片的统一规则:每条最多 10 张,每张不超过「附件大小上限」与协议上限中较小的一个,任何一张下不来或超限整条消息不收(回一条说明),消息本身没图而引用的消息有图时用引用里的图(微信、Telegram、Discord;Slack 的私信线程回复事件不带原消息的文件,做不到)。出站文字统一走 `core/run/ChannelText.kt`:`ChannelText.format` 按 `ChannelMarkup` 转格式(Discord 原样、Slack 转 mrkdwn、微信与 Telegram 转纯文本,代码块内容不动),`ChannelText.split` 按单条上限切分(依次找空行、换行、句末标点、空格,硬切不拆代理对;纯文本渠道在换行处切开时下一条保留行首缩进);四个渠道的发文字接口(`DiscordApi.sendMessage`、`SlackApi.postMessage`、`TelegramApi.sendMessage`、`WechatApi.sendText`)都调 `ChannelText.prepare`,微信分条时首条沿用投递编号、后续加序号。
-共用层不含网络客户端:各渠道的协议客户端(`core/cap/<渠道>/`)各自直接用 OkHttp,只经 `NetProxy` 共用用户的代理设置。
-四个渠道都用共用的 `ChannelConnectionState` 表示连接状态。
+**Channel shared layer**(`app/channel/`):We believe in the truth.TelegramDiscordSlack Each one only writes the part of the agreement.(How? How? How?),Here's a copy of the joint.:`ChannelKeepAliveService` It's the basic kind of front office services that's being maintained.(I can't get in the front desk or stop when the channel's open. `START_NOT_STICKY`,Unified notification small icon and notify channel),Subcategory only to channel id, notification number, closing action and notification text;`channelTaskGateway` It's a unified route to the mission system.(New tasks, questions, suspension, suspension of responses);`ChannelInbox` It's the incoming rule.(The task is to include questions on the new message when the answer is due, "stop" without the number of the answer, "stop" without the reference, "check" with the question during the receipt, "check with the wrong answer, take the picture back with the one. `Notice` I'm not sure I can do it.),Uniform for pending records `PendingChannelMessage`;`ChannelLinkRuntime` It's a base class for four channels running.:Receiving switches, life-guards pull up and stop, wiretap, disconnect.(`ChannelBackoff`,1 Double the second.,Top 30 sec,Link to resume position immediately.)"The need to re-coup" is the only reason why the document is rejected.`ChannelNetworkWatch` Reconnect when default network switching,How can a sub-category write a session once?(`runSession`)And how to judge that the certificate was rejected.;`ChannelImagePolicy`(`ChannelImages.kt`)It's a uniform rule for entry pictures.:Maximum number of pieces per piece 10 Chang!,Each one does not exceed the "annex size limit" and the smaller of the protocol ceiling,Any one of them doesn't come down or over-limit the whole story.(Return to the note.),The message itself is uncharted and quotes it when you have a map.(We believe in the truth.TelegramDiscord;Slack Private mail thread reply to file without message,I can't.). The exit text is unified `core/run/ChannelText.kt`:`ChannelText.format` Press `ChannelMarkup` Convert Format(Discord As it is,Slack Turn mrkdwn, Wisdom and Telegram Text-in-text,The code block contents remain intact.),`ChannelText.split` Split by single cap(Search empty lines, line breaks, end-of-story markers, spaces,- Hard to untie the agent.;Keep the header of the next line when the pure text channel is cut in the line break);Four channel text interfaces(`DiscordApi.sendMessage``SlackApi.postMessage``TelegramApi.sendMessage``WechatApi.sendText`)All right, all right. `ChannelText.prepare`,The first entry is followed by the delivery number and subsequent serial number.
+Shared Layer does not contain a network client:Protocol client for all channels(`core/cap/<Channels>/`)Directly. OkHttp,Only through `NetProxy` Shares the proxy settings for the user.
+All four channels are used to use the shared `ChannelConnectionState` to indicate the state of connection.
 
-**发给主人**:`ChannelRuntime.ownerDeliveryPeer()` 是各渠道主动发给主人的目标(微信要有主人留下的 context token,Telegram 用主人私聊的线程,Discord、Slack 用私信频道)。`ownerTargets` 按 `ChannelActivity`(主人最近一次在哪个渠道发起任务或回答)排序,第一个是默认渠道。模型用的 `channel_send_owner`(旧名 `wechat_send_owner` 经 `LegacyNames` 认)走 `AndroidChannelOwnerPort`,可带 `channel` 指定渠道;定时提醒、通话总结经 `pushToOwnerChannel` 以 `Notice` 推过去,没绑定渠道时什么也不做,本机通知照旧。
+**To the master.**:`ChannelRuntime.ownerDeliveryPeer()` It's the target of the channels that are sending it to the owner.(We believe in the master's legacy. context token,Telegram Use the master's private chat.,DiscordSlack Use private channel.)`ownerTargets` Press `ChannelActivity`(Which channel did the master last launch the mission or answer?)Sort,The first is the default channel. Models use it. `channel_send_owner`(Old name `wechat_send_owner` The long run. `LegacyNames` Recognize)Let's go. `AndroidChannelOwnerPort`,- Yeah, I can. `channel` Designated channels;Time-on-time alarm, call summary. `pushToOwnerChannel` Here. `Notice` Push over.,Nothing happens without a channel.,This is the usual call.
 
-**渠道登记**:app 里的远程渠道都登记在 `MikaApp.channels`(`RemoteChannels`,`app/channel/RemoteChannels.kt`),每个渠道的运行时实现 `ChannelRuntime`:收发接口 `channel`、保活服务 `service`、是否支持远程解锁 `remoteUnlock` 与逐次复核的 `canUnlock(peer)`、`ensureRunning`、`stop`。
-任务服务和 `RunRecovery` 按渠道 id 找收发接口(`channelFor`),解锁判定问「这个渠道能不能解锁」(`unlockCheck`),启动时逐个拉起(`ensureRunning`),导入备份后关闭 ULTRON-PRO(`MikaRestart.closeForRestore`)时逐个停下并停服务(`stopAll`),都遍历登记表,不按渠道逐个写死。
-渠道保活服务统一经 `startChannelService` 拉起:Android 12+ 后台拉起前台服务会抛异常,这里接住、交给渠道把状态改成失败。
-新增一个渠道:实现 `ChannelRuntime` 并在 `MikaApp.channels` 加一行;另在设置页入口(`SettingsNavigation`/`SettingsScreen`/`SettingsSearchIndex`)、清单里的保活服务(继承 `ChannelKeepAliveService`)、备份列表里的加密凭证(`BackupEngine`)各加一行。
-`ChannelRuntime` 另有 `sync`(保活服务启动时调,决定继续监听还是停下)和 `setEnabled`(接收开关)。
+**Channel registration**: The remote channels in the app are registered in `UltronProApp.channels`(`RemoteChannels`, `app/channel/RemoteChannels.kt`). The runtime implementation of each channel is `ChannelRuntime`: transceiver interface `channel`, keep-alive service `service`, whether to support remote unlocking `remoteUnlock` and step-by-step review `canUnlock(peer)`, `ensureRunning`, `stop`.
+Job service and `RunRecovery` by channel id looking for the delivery and receipt interface (`channelFor`), unlocking the decision to ask "Can this channel unlock " (`unlockCheck`), pull up each time it starts (`ensureRunning`), and stop and stop service (`stopAll`) when importing backups and closing the ULTRON-PRO (`UltronProRestart.closeForRestore`), all through the registration form and not write down the service according to the channel.
+The channel service is being pulled through `startChannelService`: the backstage of Android 12+ is going to be pulled off the desk, and the feed is going to fail.
+Add a channel:Achieved `ChannelRuntime` And `UltronProApp.channels` Add a line;Also setting page entry(`SettingsNavigation`/`SettingsScreen`/`SettingsSearchIndex`)I'm not sure I'm gonna be able to do anything.(Succession `ChannelKeepAliveService`)Encryption vouchers in backup lists(`BackupEngine`)Add a row each.
+`ChannelRuntime` is also provided for `sync` (which determines whether to continue listening or stop at the start of the life-guard service) and `setEnabled` (the receiving switch).
 
-微信图片收发复用现有工作区附件和任务导出文件：入站图片整批下载、解密并导入后，附件路径与原话先记入 pending，再交任务；出站只发送本任务明确交给用户的图片(存进「下载」的,或放在对话里的)，每张图片与文字都有独立的 Outbox 记录。截图工具可用 `savePath` 保存到工作区，再经 `share_file` 交付。图片限额、失败与恢复语义、验证入口见 [微信图片收发](wechat-images.md)。
+Micro-mail images are sent and sent using attachments and tasks from the existing workspace: after downloading, decrypting and importing the entire set of images from the entry site, the attachment path and the original words are entered in pending and then handed over to the task; only the images (reloading or in dialogue) that the task expressly assigned to the user are sent to the station, each with a separate Outbox record. The cut-off tool can be saved by `savePath` to the workspace and delivered via `share_file`. The limit, failure and restoration synonyms, and the authentication entry is LD0KL.
 
-渠道任务能不能自动亮屏解锁不再按渠道单设开关,只看 设置 › 手机操作 的「亮屏和解锁」(`DeviceAccessSettings.enabled`,所有来源共用);旧版微信的独立授权文件 `unlock.json` 启动时删掉。
-关闭接收时不能解锁;关闭接收先在内存里生效,落盘失败也立刻停止接收和解锁。
-`canUnlock` 每次核对当前绑定、渠道、主人与私聊线程(Telegram、Discord、Slack 的 `canUnlock` 同理),群消息永远不解锁。
-`taskUnlockAuthorization`(`app/task/TaskUnlockPolicy.kt`)为定时任务,以及「亮屏和解锁」开着时的界面任务、电脑任务(MCP)和本人渠道任务提供 `TaskGate` 解锁回调:渠道任务经登记表问来源渠道是否声明 `remoteUnlock`,声明了再由该渠道的 `canUnlock` 核对;其他来源、不支持解锁的渠道或开关关着时仍等手动解锁。
-回调在实际解锁时动态复核开关和渠道授权,不会沿用已撤销的权限。
-此开关不修改 `DeviceAccessSettings.enabled` 或锁屏凭据,仍须满足已有本机设备访问许可,也不改变 `RunOrigin.Channel` 及付款、接管规则。
+Whether channel task will automatically light the screen unlocking locks away from the channel to separate switches, but only see if the "lightscreen unlock" (`DeviceAccessSettings.enabled`, shared by all sources) set up for cell phone operations is removed when the old version of the micro-letter is activated.
+The lock cannot be unlocked when the receiver is closed; the lock is effective before the receiver is closed in the memory and the landing drive fails immediately.
+`canUnlock` Every check of current binding, channels, owners and private chats(Telegram、Discord、Slack It's... `canUnlock` Same thing.),The news never unlocks.
+`taskUnlockAuthorization` (`app/task/TaskUnlockPolicy.kt`) provides `TaskGate` unlocked callbacks for time-bound missions, as well as interface tasks for "lightscreen and unlock" and computer missions (MCP) and for its own channel mission: the channel is asked if the source channel stated `remoteUnlock`, and then checked by `canUnlock` of that channel; other sources, channels that do not support unlocking or switches still have to be unlocked manually.
+Revert the dynamic review switch and channel authorization when the lock is actually unlocked, without the exercise of the withdrawn authority.
+This switch does not modify the `DeviceAccessSettings.enabled` or lock-in document, but still fulfils the permission to visit the existing equipment, and does not change the `RunOrigin.Channel` and the rules for payment and taking over.
 
-### 进程重启后
+### After the process is restarted
 
-- `RunRecovery`(`app/task/RunRecovery.kt`)是运行善后的单一入口,对象是「中断了、还没告知过用户」的运行。
-  两个时机:进程重启后,`MikaApp.onCreate` 一起来就调 `recover`(`TaskService.onCreate` 也调,但进程里只有第一次生效,后到的什么都不做);任务服务被销毁而进程还在时,`TaskService.onDestroy` 标中断后当场调 `settleInterrupted`,不等下次启动(善后用 App 级作用域,服务没了也做完;启动时的扫描再接住当场没做完就被杀的)。
-  标记在调用里同步做完(`RunStore.interruptUnfinished()` 把没结束的运行标为 Interrupted,此刻在跑的运行经 `live` 排除,还没开始执行的定时运行除外,见 §10),善后在后台做:回复已存但没送达的补送一次(注明是恢复的);送达状态不明的不重发,只提示「上次结果可能已送达」;没有回复的,发「运行中断,可在对话里重新发起」的系统通知,并往对话记一轮失败状态的记录「任务中断了,可以重新发起」(和其他失败结果同一套,界面上显示为未完成的一轮)。
-  **「已告知」不另设字段,看送达账本**:有 `interrupted:<运行>`、`uncertain:<送达>`、`failed:<送达>` 任一条提示记录就不再处理;回复送达了的运行转为 Ended。
-  所以重复调用、两个时机撞上都只告知一次。
-  任务没了之后,它等用户时发的「需要你」通知(带「回复」「同意」「我来处理」等按钮)一并撤掉(`TaskService.clearStaleAttention`,两个时机:进程里第一次做运行善后时由 `RunRecovery.recover()` 调,App 启动、任务服务启动都经过它;任务服务销毁时):进程或任务服务没了就轮不到任务自己收尾,留着的话任务已经不在,按钮点了没有反应,会让人以为任务还在等自己;同一频道上的回锁提醒不撤。约定是这个频道上带按钮的通知都属于在等用户的运行,进程重启时一律当残留撤。
-  **从不从中间续跑**:屏幕状态回不去。
-- `TaskRecovery`(`app/task/TaskRecovery.kt`,App 启动时运行)恢复的是系统状态而不是运行:任务期间静音的 App 恢复声音,任务借用过的剪贴板还给用户,任务期间关掉的系统动画还原。
-- **系统动画只还原、不再关**(`app/task/AnimationHold.kt`):系统动画整台手机共用,任务在后台屏上跑时用户还在用手机,所以任务不再把动画关掉。
-  旧版本关动画前把窗口、过渡、动画时长三项原值写进了 `TaskRecovery` 的记录;这一侧还留着:用手机的任务收尾时(`releaseAnimations`)、下次开工或启动时的恢复按记录还原,还原完清掉记录。
-  有 WRITE_SECURE_SETTINGS(内置助手授过)时在本进程里直接写,否则经助手跑 `settings` 命令;用户在这期间自己改过的不覆盖。
-  记录还在时 ULTRON-PRO 自己的界面(`ui/theme/Theme.kt` 的 `animationsOff`)按记录里的原值决定要不要动效。
-- 子任务记录在加载时把 Running 改为 Unknown,不重跑(`app/task/FileChildRunStore.kt`)。
-- 定时任务窗口的处理见 §10。
+- `RunRecovery` (`app/task/RunRecovery.kt`) is a single access point for "a interrupted, uninformed user" operations.
+  Two times: once the process has been restarted, `UltronProApp.onCreate` starts to switch to `recover` (`TaskService.onCreate`), but only when the process is effective for the first time, then nothing happens; when mission services are destroyed and the process is still in progress, `TaskService.onDestroy` is on the spot when the `TaskService.onDestroy` mark is interrupted, not before the next launch (use of the App level domain, service is not completed and service is not completed; scans are taken on the ground before the start is completed).
+  The tag is synchronised in the call (`RunStore.interruptUnfinished()`, marked as Interrupted, running at this point by `live`, except for those not yet started at a time, see § 10), and is done in the backstage: returns one completed memory that has not been delivered (specify as restored); returns that are not in an unknown condition, indicating only that the last result may have been delivered); not responding, "run interrupted, re-startable" system notification, and records of failed dialogue "tapes, re-startable" (and other failures are the same set, with an interface showing the uncompleted round).
+  **No field specified for "notified",Check the book.**:Yes. `interrupted:<Run>`、`uncertain:<Delivery>`、`failed:<Delivery>` No more hints.;Reply to Run-to-Receive Ended。
+  So the call was repeated and both times hit only once.
+  After the mission has been lost, it waits for the user to send a "need you" notification (with a "respond" "yes" "I handle" button, etc.) to remove it (`TaskService.clearStaleAttention`, two times: when the process is first run, it is transferred by `RunRecovery.recover()`, and the App starts, and the mission service starts; when the mission service is destroyed): the process or task service is not finished without it, and if the task is not yet in place, the button does not react, and it makes you think the task is waiting; the lock on the same channel is not. The agreement is that the button on this channel is on the waiting-user, and the process is restarting is always being left.
+  **Never continue running from the middle**: The screen state cannot be restored.
+- `TaskRecovery` (`app/task/TaskRecovery.kt`, run when the App starts) restores the system state instead of running: the sound of the muted App during the task is restored, the clipboard borrowed by the task is returned to the user, and the system animation turned off during the task is restored.
+- **System animation is only restored, not turned off** (`app/task/AnimationHold.kt`): The system animation is shared by the entire phone. When the task is running on the background screen, the user is still using the phone, so the task no longer turns off the animation.
+  The original values of the window, transition, and animation are recorded in `TaskRecovery` before the old version closes the animation; this side is also kept: the return of the record at the end of the task using a mobile phone (`releaseAnimations`), the next recovery at the start of the work or start is restored and the record is cleared.
+  If you have a WRITE_SECURE_SETTINGS (inline assistant) written directly in this process, otherwise the assistant runs by a `settings` command; the user has changed it without covering it during this period.
+  The ULTRON-PRO interface (`animationsOff` for `ui/theme/Theme.kt`) determines whether to move the login by the original value.
+- Change the subtask record from Running to Unknown when loading, and do not rerun (`app/task/FileChildRunStore.kt`).
+- For the processing of scheduled task windows, see §10.
 
-## 3. 主循环
+## 3. Main loop
 
-`AgentLoop`(`core/agent/AgentLoop.kt`)只做调度,具体判断各在一个类里:
+`AgentLoop` (`core/agent/AgentLoop.kt`) only makes movement orders, judging in one category:
 
-| 类 | 做什么 |
+| Category | What for? |
 |---|---|
-| `ModelCaller` | 组请求、调模型、流式输出;压缩与补回、临时错误重试、上下文超长重试、大小模型分流 |
-| `RetryPolicy` | 429、5xx、断网有限重试(最多 3 次,指数退避,每个任务总等待有上限) |
-| `ToolDispatcher` | 按名找工具、持有证据账本、拼各能力的提示词段落 |
-| `TurnPolicy` | 进度检查(仅有步数上限时)、空回复或被截断时提醒一次、工具调用漏成文字时退回一次、该跟进时提醒一次、回答换了语言时退回一次、最后一轮只给 `end_not_done`(仅有步数上限时) |
-| `StopRules` | 什么时候结束:放弃、守卫叫停(按守卫码 `GuardCode` 穷尽对应:动作没有效果、回到同一界面或兜圈、反复读、失败太多、沙箱打转;同一动作重复本身不算停滞)、模型失败、步数用完(仅有步数上限时) |
-| `BatchRunner` | `do_steps`:一次给 1–20 个已知动作,逐个执行、逐个核对;一步可带等待条件(`expect` 出现、`expect_gone` 消失、`expect_app` 前台 App 或页面地址、`wait_stable: true` 界面稳定,`timeout_s` 默认 8 秒、最多 20 秒),做完由代码读屏等到成立再做下一步,不再为「还在加载」问模型;弹框、别的包的窗口盖上来、换了 App 时提前停,结果里写 `wait`(`met`、`stopped`、`waited_ms`)。等待本身在 `core/screen/uistate/UntilWait.kt`,手机、网页共用,经端口的 `awaitChange`(无障碍事件 / 页面变动)醒来;等的时间在运行小结里算等待,不算操作 |
-| `StuckAdvice` | 卡住时在工具结果里加建议;第二次卡住提示可以放弃 |
-| `NoticePolicy` | 看完一个界面后决定要不要补给模型对应 App/网站的知识 |
-| `GuideRecommender` | 开局的索引:按任务文字挑出最多 3 条 App/网站知识,另列出全部技能(内置的和在用、试用的个人技能),全文由模型用 `skill_read` 自己读 |
-| `RouteReplay` | 「照着上次的做法做」(一直开,评测可关)时,在第一次调模型前回放匹配的成功路线(见 §9) |
-| `UserExchange` | 追问、确认、接管这三种要用户参与的交互 |
+| `ModelCaller` | Group request, tune model, stream output; compression and retrieving, temporary error retest, context overlong retest, size model diversion |
+| `RetryPolicy` | 429, 5xx, limited retry of the grid (up to 3, index retreat, each task always waiting for a maximum) |
+| `ToolDispatcher` | Tool search by name, evidence book possession, cross-cutting phrases |
+| `TurnPolicy` | Progress check (only step maximum), empty or cut-off alarm once, tool callback text once, follow-up reminder once, answer changeover once, last round only to `end_not_done` (only step limit) |
+| `StopRules` | When: Abandon, guard stop (by guard code `GuardCode`: no action, back to the same interface or circle, read again, too many failures, sandboxing; same action repeats not per se stagnate), model failure, step run out (only when steps are capped) |
+| `BatchRunner` | `do_steps`:One time. 1–20 A known move.,Implementation by case, reconciliation by case;One step with the conditions.(`expect` Come on, come on.`expect_gone` Disappear.`expect_app` Front desk. App or page address,`wait_stable: true` Interface is stable,`timeout_s` Default 8 Seconds, maximum 20 sec),After that, we'll do the next step by reading the screen until it's set up.,No more "loading" questions;The frame, the window of the other bag, the change. App It's early.,It's in the results. `wait`(`met``stopped``waited_ms`)..waiting itself in `core/screen/uistate/UntilWait.kt`,Cellular, web sharing,Ported `awaitChange`(Accessibility incidents / Page changes)Wake up.;Waiting time counts in the run-down.,Not Operation |
+| `StuckAdvice` | When stuck, recommend in the tool result; second card hint can be waived |
+| `NoticePolicy` | After a review of an interface, it's decided whether to resupply the model with knowledge of the App/ site |
+| `GuideRecommender` | Index to start: select the most 3 entries by task text, and list all skills (inline and in-service, trial) in the App/ website, the full text being read by the model using `skill_read` |
+| `RouteReplay` | "Do as you did last time." (Always open, assessable level) Replay the successful track matching before the first modem (see §9) |
+| `UserExchange` | Ask, confirm, take over these three kinds of interactions involving users |
 
-步数上限不设:主任务的 `RunSpec.stepBudget` 不传(ULTRON-PRO 内部定的,设置里不放出来,以前存过的不再读)。
-`TaskRun` 开工时读一次,放进 `RunSpec.stepBudget`,再作为 `AgentLoop` 的 `maxSteps`(评测的 `EvalHooks.maxSteps` 优先;都没有时是 `AgentLoop.UNLIMITED_STEPS`);中途改设置只管之后开工的任务,任务被打断后不会接着跑,也就不会换上新值。
-有上限时:守卫按它分级(`OperationGuards(maxSteps)`,回到同一状态、兜圈、一直没有新状态这三种叫停的门槛按上限的一部分算,见 `GuardRules.lateStop`;不限制时这几级叫停不会到),走到一半和四分之三时提醒进度(上限不少于 10 步时),步数用完后再给最后一轮收尾(只给 `end_not_done`,记作第上限加一步),收尾也没答出就以 `FailKind.StepLimit` 结束。
-开始事件记下这次的上限(`RunEvent.TaskStarted.stepLimit`,不限制不写,概要里也有),运行详情页据此显示「用了几步 / 上限」(收尾那一轮不算,不超过上限);不限制时不显示这一行。
+Step ceilings are not set: the main task, `RunSpec.stepBudget`, is not passed (set internally, set in the ULTRON-PRO, not released, not read as previously saved).
+`TaskRun` reads once at the start of work, and then puts it in `RunSpec.stepBudget`, and then as `maxSteps` (the `EvalHooks.maxSteps` priority for `AgentLoop`; none of which is `AgentLoop.UNLIMITED_STEPS`); the midway set up a task that starts only after work, and that is interrupted without running or changing the value.
+When there is a ceiling: the guards are ranked according to it (`OperationGuards(maxSteps)`, returning to the same state, rounding, and no new state, three stop-throwing thresholds are calculated as part of the ceiling, see `GuardRules.lateStop`; without restriction, these levels will not reach), and when they reach half and three quarters of the time, the maximum is not less than 10, the last round of closing (only `end_not_done`, added to the first) is given after the step has been exhausted and the end is completed without a reply.
+The starting event recorded the maximum of this event (`RunEvent.TaskStarted.stepLimit`, unlimited, also included in the summary), which shows the "/ limit with a few steps " (the ending round does not count, not exceed the ceiling); the line is not shown indefinitely.
 
-设置现在管的范围(都经 `TaskRun.execute`):对话界面(含悬浮胶囊、浏览器页上问)、定时触发的任务、电脑经 CLI / MCP 交来的任务都按设置;定时的条件核查(只读的那一次检查)不受它管,一直不限制;子任务不看设置,步数由 `spawn_agent` 自己定(默认 15 步,模型可要到 40 步,`SpawnAgent`),也不算进父任务的步数。
+Sets the current range (all via `TaskRun.execute`): the dialogue interface (with suspended capsules, questions on the browser page), the time-started tasks, the computer tasks delivered by CLI2KT MCP are set; the time-fixing verification (the read-only inspection) is not managed by it and remains unrestricted; the child task is set without the watch, and the steps are set by `spawn_agent` (default 15 step, model can go to 40 step, `SpawnAgent`) and do not count the steps of the father ' s task.
 
-### 结果判定
+### Result determination
 
-- **没有「完成」工具**:模型不带任何工具调用的回复就是回答;带工具调用时附带的文字当作过程说明显示。被插话打断时记下的那段字不是回答,只是让模型知道用户已经看到了什么(见「收件箱与插话」)。
-- **`end_not_done`**(`core/general/OutcomeTools.kt`):做不成或只能做一部分时用它结束,`message` 写清已确认做了什么、卡在哪、现在界面上是什么;`subtype` 是 `blocked`、`login_incomplete`、`captcha_incomplete`、`route_failed`、`device_unavailable`、`interaction_failed` 之一。
-  说明里写明办成了的事不用它收尾、直接用文字回答。
-  刚有一次调用把改动落定在用户的数据里(`ToolExecution.committed`,由工具在成功的结果上自己声明:存好小应用、小应用记进或撤销成了一批、存或改了记忆、建或改了计划、改了 ULTRON-PRO 的设置)、之后还没有调用失败过就调它的,多半是拿它当收尾(真机上 「任务已完成，无需结束失败。」)
-  :第一次不结束,提醒一次(`loop.end_not_done_after_change`,运行记录里一条 end_not_done_questioned 状态),再调才按没办成结束;反问用掉的若是最后一步,收尾那一轮照常(文字回答就按办成,再调 end_not_done 就按没办成)。
-  跑成了不等于改成了:命令退出码 0、派出子任务、外部工具调用成功、屏幕上的点按成功都不算。
-- **失败码**(`core/agent/FailureCode.kt`):程序生成的任务失败、停止原因是结构化的码加参数(`FailureCode`,如步数用完、模型鉴权失败、额度用完、网络不通),不是写死的一句话。
-  界面按码取当前语言的文案(`app/task/TaskFailureCopy.kt`);core 不替界面选语言,`FailureTexts` 是界面装进来的翻译,没装(命令行评测、单测)时用中文兜底。
-  参数里的服务端原话、模型名、服务商名原样带着,不翻译。
-- **交回答之前**:空回复或被截断提醒一次;有的推理服务偶尔没把模型的工具调用解析出来,调用原样成了正文(`LeakedToolCall`,`core/agent/LeakedToolCall.kt`:常见的调用标记后面跟着 ULTRON-PRO 的工具名),这不是回答:退回一次让模型经工具接口重新调用,运行记录里记 `tool_call_as_text`;紧接着又漏就以模型出错结束(`StopRules.toolCallAsText`),不把原样的标记交给用户,正常调过工具后重新算;用户刚回答了什么而 Agent 什么也没做,提醒一次;最后一次改变界面的动作没读回结果,提醒一次。
-  回答的正文明显不是用户最近那句话的语言(`ReplyLanguage` 按字母所属的文字数,汉字按字、其余按词,引号括号里的原文和只列名字的行不算;用户那句只算他这次打的字,带的屏幕、浏览器页的页面说明、引的那一段、附件行和插话标记不算(`UserWords.typed`);开局只发了屏幕、只选了字或只带了附件时不查,插话只发了屏幕或只选了字时按上一句),退回一次让模型整段改写成用户的语言,改写后还不对照样交出。
-- **来源由系统生成**:`AnswerSources`(`core/safety/verify/AnswerSources.kt`)从证据账本 `EvidenceLedger` 里挑出支持回答的观察(最多 6 条),作为回答下面的「来源」;不由模型自己写。
-- **后台结果分类**:回答送达后,`TaskRun.settleOutcome` 在后台用 `OutcomeJudge`(`core/agent/OutcomeJudge.kt`,优先用轻量模型,30 秒超时)把这次运行分成 `RunOutcome` 的 Done / Partial / NotPossible / Unknown。
-  它不改回答,结果写进运行记录和对话记录;定时任务据此标记这一次是否失败。
-  学习与回放只认 Done:准入只有一处判断 `LearnGate.done`(`core/agent/LearnGate.kt`):交出了回答、判下来是 Done、没有退回一次后仍没对上的值;核查跑过的还要核实通过(跑过没通过照样挡住,没跑不挡)。
-  个人技能和 App 知识的起草、试用转正式、经验路线的记录和成功计数都只问它(见 §9、§11);记不记路线由 `LearnGate.shouldSaveRoute` 一处判断(开着路线、办成、有运行编号、目标不带用户屏幕)。
-- **独立核查**:`Grounding`(回答里的数字、编号、引文在读过的内容里有没有,算式对不对)和 `Verifier`(独立的核查模型)都在 `core/safety/verify/`,由 `reviewFinalAnswer` 开关控制。产品目前关着(`app/task/RunAgentStage.kt` 和 `app/task/RunToolStage.kt` 里 `reviewFinalAnswer = false`),所以回答都记为「未核实」,见 roadmap「已知问题」;学习看的是结局判定,不受它影响。
-- **模型给的名字一律过 `ModelName`**(`core/model/ModelName.kt`):对话标题、前台派出去的事的名字都是模型起的,统一收:取第一行、去掉引号前缀和结尾标点,超过上限(标题中日韩文 16 字、其余 40;任务名 24 / 60)就不收,绝不截一段凑数。模型有时不起名字而是回答、解释或拒绝那句话(「抱歉，我无法……」),截下来的半句回答会一直挂在列表和卡片上。不收时各自退回:起标题换下一个模型、都不行就不记(界面用第一句话);任务名退回用户的原话。新加由模型起名字的地方照这条走。
-- **一件事的名字只有一份**:派单时定下的名字记成那件事对话的标题(`DeskTaskPort.named`),卡片、汇报、重开对话后接回都用它,不在别处另起或从目标里截。模型起的标题和用户改的名字分开记(`ConversationStore.titleByModel`),以后要整理模型起的标题时不碰用户改的。
+- ** does not have a "completed" tool, **: a response is an answer without any tool; the text attached to the call with the tool is shown as a process description. The word that is recorded when the plug-in is interrupted is not an answer, but simply let the model know what the user has seen (see "Inboxes and plug-ins " ).
+- **`end_not_done`**(`core/general/OutcomeTools.kt`):It ends when you can't do it or only part of it.,`message` Write what you have confirmed, where the card is, what it is on the interface.;`subtype` Yes. `blocked`、`login_incomplete`、`captcha_incomplete`、`route_failed`、`device_unavailable`、`interaction_failed` One.
+  The note says that what is done is done without it being finished and answered in writing.
+  One call to place the change in the user's data (`ToolExecution.committed`, declared by the tool itself on the successful outcome: small applications are stored, small applications are recorded or withdrawn into a group, memory is saved or modified, plans are built or modified, and the ULTRON-PRO settings have been modified) and then it is transferred before the call has failed, mostly as a close (on the real machine, "tasks are completed, no failure is needed."
+  : First not end, once reminded (`loop.end_not_done_after_change`, a end_not_done_questioned status in the operating records) and then then the call ends in default; if the question is the last step, the ending round is the same (text answers are done, then end_not_done is called).
+  The following is a list of the most recent cases of the “Direct of the Earth” that have been reported in the past year:
+- **FailureCode** (`core/agent/FailureCode.kt`): The reason for task failure and stop generated by the program is a structured code plus parameters (`FailureCode`, such as the number of steps used up, model authentication failure, quota used up, network failure), not a hard-coded sentence.
+  The interface by code takes the script of the current language (`app/task/TaskFailureCopy.kt`); core does not select the language for the interface, `FailureTexts` is the translation that the interface contains, and is not (command-line assessment, single-test) in Chinese.
+  Service end words, model names, service provider names are on hand and are not translated.
+- **Before submitting the answer**: Empty reply or truncated reminder; some inference services occasionally do not parse the tool call of the model, and the call becomes the text as it is (`LeakedToolCall`, `core/agent/LeakedToolCall.kt`: common call tags followed by the tool name of ULTRON-PRO), this is not an answer: return it once and let the model be re-called through the tool interface, and it will be recorded in the running record `tool_call_as_text`; Then it leaks again and ends with a model error (`StopRules.toolCallAsText`). The original mark is not handed over to the user, and the tool is recalculated normally. The user just answered something and the Agent did nothing. A reminder. The last action of changing the interface did not read back the result, so a reminder.
+  The text of the reply is clearly not the language of the user's most recent sentence (`ReplyLanguage`'s number of letters, Chinese by word, the rest by word, quotation in brackets, and the line of a single name; the user's sentence is only his type, the page description with the page, the paragraph quoted, the attachment line and the plug-in (`UserWords.typed`); the opening is not checked when only a screen, only words or attachments are selected, the plug-in is only the last sentence, and the entire paragraph of the model is changed to the user's language, and is not handed over by contrast.
+- ** is a system-generated **: `AnswerSources` (`core/safety/verify/AnswerSources.kt`) from the evidence book `EvidenceLedger` to select the observations (up to 6) that support the answer as the "source" below; not written by the model itself.
+- **Background result classification**: After the answer is delivered, `TaskRun.settleOutcome` uses `OutcomeJudge` (`core/agent/OutcomeJudge.kt`, giving priority to lightweight models, 30 seconds timeout) in the background to divide the run into Done / Partial / NotPossible / Unknown of `RunOutcome`.
+  It does not change the answer, and the results are recorded in the running and dialogue records; the timed task thus marks whether this time has failed.
+  Learning and replaying only recognizes that there is only one judgement for Done: access: `LearnGate.done` (`core/agent/LearnGate.kt`): it is given, it is Done, and it is not returned once, and it is verified that the check has been made (which was not blocked by the pass, which was not stopped).
+  The drafting of personal skills and App knowledge, the trial transfer of official, track-of-experience records and success counts are all asked of it (see § 9, § 11); the memory route is judged by one `LearnGate.shouldSaveRoute` (opening, completed, running numbered, target without user screen).
+- ** independently checks **: `Grounding` (the number, number, quote, if any, read in the answer, correct) and `Verifier` (independent verification model) are both `core/safety/verify/`, controlled by `reviewFinalAnswer` switches. The product is currently closed (`app/task/RunAgentStage.kt` and `app/task/RunToolStage.kt`), so the answers are all recorded as "unverified" and see roadmap "known questions"; learning is the outcome determination, which is not influenced by it.
+- **The model gives you names. `ModelName`**(`core/model/ModelName.kt`):The lines of conversation, the names of the things that were sent to the front desk, were all modelled.,Unique collection:Take first row, remove quote prefix and endpoint,Overceeding the ceiling(Japanese-Hon Korean in title 16 Words, the rest 40;Task Name 24 / 60)No, I won't.,Never cut a line. Models sometimes don't get names, they answer, explain or reject that.("Sorry, I can't..."),The half-sent answer will be on the list and the card.:I can't even remember the title, the next model.(The interface is in the first sentence.);The name returns the user's original language. The new name from the model follows this.
+- **There is only one copy of the name of a thing**: The name set when dispatching the order is recorded as the title of the conversation about that thing (`DeskTaskPort.named`). It is used for cards, reports, and retrieval after reopening the conversation. Do not start it elsewhere or cut it from the target. The title of the model and the name changed by the user are recorded separately (`ConversationStore.titleByModel`). When sorting the titles of the model in the future, the names changed by the user will not be touched.
 
-## 4. 唯一执行入口与工具
+## 4. The only execution entry and tool
 
-- **唯一入口**:所有改变外部世界的动作都经 `ActionExecutor`(`core/action/ActionExecutor.kt`)。`ToolDispatcher.execute` 要一个 `ActionPass`(`core/tool/ActionPass.kt`),它的构造函数是 internal,只有 `ActionExecutor` 能造,从编译层面杜绝绕过;只读调用走 `executeRead`,不是只读的会被拒绝。执行顺序固定:守卫已叫停就不做 → 锁屏检查 → 不可逆动作检查与同意 → 执行 → 动作后核对 → 记录。
-- **对外动作之间的间隔**(`core/action/OutwardPacing.kt` 纯逻辑,`ActionExecutor` 照它等):不可逆判定认出的发送、提交(含一点就联系别人、投申请的按钮,如「立即沟通」「打招呼」「投递」「Say hi」「Easy Apply」)在同一网站(按可注册域名)或 App(按包名)里连着做时,只在操作节奏选了比「快」慢的档位(标准、像人,含按应用覆盖;网站跟随全局档位)的地方隔开(`AppPacePlan.outwardPacing`),默认「快」两次之间不另等;隔开时第一次不等,之后和上一次至少隔 8–20 秒随机的一段,最近 30 分钟里做得越多上下限各加 0.5 / 1 秒,至多 30 秒;从上一次做完算起,中间读页面、想下一步的时间算在内,换不换页都算(换页的停留另由网页的节奏管)。
-  手机、网页同一个判定、同一套间隔;自主执行时判定照样跑来认对外动作(按模型手里那一屏,不另读屏),只是不拦。
-  等在判定之后、动作开始之前,任务还能取消;等了多久记进这次调用的 `waitMs`,不算进操作用时。
-  只由 App 的任务装上(`AgentLoop(outwardPacing = …)`),核心测试默认不等。
-- **这一步谁发起**:`Origin`(`core/action/Origin.kt`)= Model / Batch / Script / Replay / McpTool,各有策略(能否用用户的同意放行付款、找不到目标时做不做、读的计数是否单独算等)。复合工具(一次多步、沙箱里的 `mika phone`、网页脚本)内部的每个动作经 `SubActions`(`core/tool/SubActions.kt`)回到同一个入口,和单步工具同一条执行、记录路径。
-- **工具声明**:每个工具一个类,实现 `AgentTool`(`core/tool/AgentTool.kt`),声明自己的动词、风险(Read / Write / External)、所属能力、能否进一次多步、能否进经验路线、并发方式等;代码按这些属性办事,不写死工具名。`ToolRegistry` 按任务筛出可用工具,一个任务内工具定义冻结不变。
-- **工具分两层,用到才展开**(`core/tool/ToolGroups.kt`、`ToolDispatcher.offeredNow`):一直都在的是通用工具(问用户、没办成就结束、等待、知识与技能、记忆、定时、子任务……)和不收的能力(MCP);手机、网页、沙箱各是一组(`Capability.folds`),开局只给入口工具(`AgentTool.entry`),用 `prompts/entries/<工具名>.md` 的短说明:`phone_launch_app`、`web_navigate`、`run_command` 调用后展开它那一组(`Entry.Opens`),`phone_list_apps`、`web_read_page`(读一个网址的正文)单用就够,不展开(`Entry.Alone`)。
-  不靠屏幕也能用的工具(`offScreen`)在组收着时也得让模型知道有它:要么自己是入口(如手机安卓 shell 的 `phone_system_command`,不然模型会拿沙箱的 `run_command` 去跑 `pm`、`settings`),要么在同组入口的短说明里点名(`ToolGroupsTest.offScreenToolsAreNamedWhileTheirGroupIsFolded` 钉着)。
-  接管、报障碍、回看画面、一次多步只在有屏的组展开后才给(`AgentTool.withScreens`,算作 `screens` 一组)。
-  展开后下一次请求起给整组全文,入口换回全文,能力那一段说明(`capabilities/<能力>.md`)也拼进系统提示词,本任务里一直留着;结果里的 `moreTools` 说一句。
-  模型凭记忆调了收着的工具照常执行,同样展开它那一组(参数不对也展开,下一次看得到全文再改)。
-  顺序固定:一直都在的 → `screens` → 手机 → 网页 → 沙箱,展开一组只改从它那一组起的部分,请求前缀因展开最多失效一次。
-  开局预先展开:上一轮真的用过的组(`Turn.groups`,`AgentLoop.usedGroups` 记下、会话文件里存着;单用就够的入口不算用过),和能力按这次的话认定一定用得上的(带着工作区里的文件时的沙箱,`Capability.preload`)。
-  只读的任务里跑命令不给,沙箱一组没有入口,就一开始展开。
-  子任务、定时触发和别的来源都一样。
-  运行记录里展开记 `tools_opened`、预先展开记 `tools_preloaded`;`PromptVersion` 按每组都展开的样子算,同一版提示词不因这次展开了哪几组而不同。
-- **审批**:`ApprovalPolicy`(`core/action/Approval.kt`)只问三种动作:花钱的那一步(`Risk.payment`:不可逆判定认出的付款、下单,或屏上有带币种(¥、元、$)的应付金额时命中判定的不归类动作,见 `RiskJudge`、`ClassifiedRisk`;「真付钱才算付款」是规则:撤销、收尾一类的词(取消订单、确认收货、退款)和发送、提交、删除一样不算付款,免费的预约、报名按提交算,屏上有应付金额才算下单;繁体界面的字先换成简体,按同一套词表判,`core/screen/uistate/Hant.kt`),以及工具自己声明要问的(`Risk.ask`:拨号、卸载 App、清 App 数据、小应用清数据)。
-  别的一律直接做:发送、发短信、发帖、提交、删除(含删一条短信、通话记录、联系人、日程)、接听挂断电话、存视频、联系别人、改账号或安全设置、往密码框里打字、看图找到却看不出是什么的点、读不出目标的点击,都不问。
-  花钱的一步只有手机上发起、用户在场时问(`Ask`),别的来源一律拒绝(`approval_unavailable`)。工具声明要问的,机主自己的任务都问:手机上发起的在手机上问;渠道私聊里交来的在那个私聊里问(`ChannelInteraction` 发出 `Delivery.Ask.Kind.Confirm`,机主回「1」同意、回别的不同意,`ChannelGateway` + `ChannelCommands.isApproval`;没回复按原来的等待和超时算不同意);定时触发的问机主最近用过的绑定渠道(`TaskRun.askPeer`),没有可问的渠道就拒绝这一步(`approval_unavailable`)。群聊里起的、MCP、子任务遇到不可逆或要问的一步一律拒绝。
-  同意放行之后第一个匹配的操作(`ConfirmationGate`:同一 App、同类动作、对象在屏上、申报的金额在屏上),中间滑一下、点别处、返回都不作废,用过一次就没了。
-  付款本身(判定是 pay)不经同意,交给用户亲手付(`hand_to_user`,reason=payment)。
-  审批结论都记进运行记录(`RunEvent.Approval`,对外的、花钱的和没放行的),核查据此知道任务做过对外的事。
-  没有审批档位,也没有任务内、长期授权。
-- **询问 / 自主**:全局一个开关,在设置 › 手机操作的「做事时」一组(「自主模式」,测试标签 `work-autonomous`;安卓 12 以下手机操作用不了时也显示,渠道和定时任务照样用),**默认开即自主**;值存在 `ApprovalStore` 的 JSON 里(`approvals.json` 的 `autonomous`,没存过、读不懂都按开)。
-  `ApprovalControl`(`settings/ApprovalControl.kt`)在每个任务开工时给一份 `RunApproval`(自主与否取全局的),`RunToolStage`、`RunAgentStage` 据此装(子任务也一样):自主时 `confirmations = null`、`autonomous = true`,`ConfirmDecision.judge` 开头直接放行(只认出对外动作给间隔用),付款、拨号、重置清空都不问,认不准目标也不拦;这个提前返回排在「不对 ULTRON-PRO 自己动手」(`ownApp`)检查之前,所以这层保护在自主模式下不生效。
-  换开关(`ApprovalControl.setAutonomous`)存下来管之后的任务,正在跑的任务都跟着换:开工时是询问的任务中途换成自主,下一步起不再拦(已经弹出的确认照常等回答);开工时是自主的任务中途换成询问,留给下一个任务(工具和提示词一个任务内不变)。
-  不管开关一律按询问开工、也不跟开关变的(`ApprovalControl.start(alwaysAsk = true)`):电脑经 CLI / MCP 交来的任务(`OriginCapabilities.alwaysAsk`)、对话里有通知提醒(别人写的字,`TaskRun.noticeTainted`)的任务,以及评测里给了 `EvalHooks.autoDecideConfirmation` 的运行(在测确认关卡)。
-  询问时每个任务装 `confirmations = ConfirmationGate()`,花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
-  12-14 曾去掉这个开关、一律先问,12-20 恢复并改成默认开。
-  询问模式下定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
-- **小应用**(`core/miniapp/MiniAppTools.kt`,除条件检查外的任务都装):`miniapp` 一组收着时只给入口 `miniapp_open`(列出用户的小应用),用到时展开 `miniapp_query`(只读 SQL)、`miniapp_run`(按清单里的动作写)、`miniapp_undo`(撤销一批写入)、`miniapp_save`(新建、改小应用,存成新版本);绑定了小应用的对话、话里提到某个小应用的名字、数据来源排的运行开局就展开(`MiniAppCapability.preload`)。
-  前台对话和它派活开的子对话算同一个对话:小应用绑在建它的子对话上,同一个前台对话里后来开的子对话(「改一改」后用户说的话)也按绑定的对话开局(`MiniApps.boundInDesk`)。
-  前台自己不调小应用工具,但每句回复前的背景里有用户的小应用(每个一行名字和用处,`MiniAppIndex.desk`、`MiniApps.deskIndex`,300 token 以内;登记每次读,清单按版本记住、同一版不重读,`DeskApps`),用户的话是冲着某个小应用来的(要记、要查、要改)就直接派活、在 note 里写明是哪个,不反问记到哪。
-  导入、目录来的小应用写的说明和数据包进带出处的不可信标记(§5)。
-- **改名后的旧工具名**:`LegacyNames`(`core/tool/LegacyNames.kt`)把旧名对应到现在的工具,只用来读旧的路线、运行记录和个人技能;模型调用旧名时只提示新名,不替它执行。
+- **Only entrance**: All actions that change the external world go through `ActionExecutor`(`core/action/ActionExecutor.kt`). `ToolDispatcher.execute` requires an `ActionPass` (`core/tool/ActionPass.kt`). Its constructor is internal and can only be created by `ActionExecutor`. This avoids bypassing from the compilation level; read-only calls to `executeRead` will be rejected if they are not read-only. The execution sequence is fixed: do not do it if the guard calls it to stop → lock screen check → check and agree on irreversible actions → execute → check after the action → record.
+- **Interval between external actions**(`core/action/OutwardPacing.kt` Pure logic,`ActionExecutor` Wait for it.):Send, submit, unreversible recognition(It's a button that's a little bit of a connection to someone else, a button to put in an application.,"Concrete Now" "Speak to you" "Send."Say hiEasy Apply)Same site(By Registered Domain)or App(By Package Name)When it's connected,,Only the operational rhythms picked out the slower slots.(Standards, people.,Include application overlay;Website follows global slots)♪ The place is separated ♪(`AppPacePlan.outwardPacing`),Default "Fast" between two times is no different;First time I've been separated.,Then at least the last time. 8–20 Random segment of seconds,Most recently 30 The more you do in the minute, the more you do, the more you do. 0.5 / 1 sec,Up to 30 sec;Since the last time I finished.,Mid-reading page, count the next steps,It's all about changing pages.(Page-replacement stopovers are also controlled by the rhythm of the web page)
+  Cell phones, web pages, same determination, same interval; self-execution is determined to follow the external movement (by pressing the screen in the hands of the model, without separate reading), but without stopping.
+  The mission can be cancelled after the determination and before the action begins; and the time taken to record the call `waitMs` does not count for operational use.
+  Only App tasks are loaded (`AgentLoop(outwardPacing = …)`) with the core test defaults varying.
+- **Who's starting this?**:`Origin`(`core/action/Origin.kt`)= Model / Batch / Script / Replay / McpTool,We have a strategy.(Whether payment can be released with user ' s consent, not done when no target is found, whether read count is counted separately, etc.). Combination tool(One step at a time, in the sandbox. `ultronpro phone`Web script)Every action inside. `SubActions`(`core/tool/SubActions.kt`)Back to the same entrance.,and the one-step tool to execute, record the path.
+- **Tool declaration**: Each tool has a class, implements `AgentTool` (`core/tool/AgentTool.kt`), declares its own verbs, risks (Read / Write / External), capabilities, whether it can take multiple steps at a time, whether it can enter the experience route, concurrency mode, etc.; the code operates according to these attributes and does not write down the tool name. `ToolRegistry` filters out available tools by task, and the tool definitions within a task remain frozen.
+- **Tools are two layers.,Use it to expand.**(`core/tool/ToolGroups.kt`、`ToolDispatcher.offeredNow`):It's always been a common tool.(Asking users, ending of failure, waiting, knowledge and skills, memory, timing, sub-tasks...)And the ability to take away(MCP);Cell phones, web pages, sandboxes, one set.(`Capability.folds`),The opening is for the entrance tools only.(`AgentTool.entry`),Use `prompts/entries/<Toolname>.md` of the United Nations, including special:`phone_launch_app`、`web_navigate`、`run_command` Call it and spread it.(`Entry.Opens`),`phone_list_apps`、`web_read_page`(Read the body of a web site)It's enough for one.,Do Not Expand(`Entry.Alone`)。
+  The tool (`offScreen`) that can be used without the screen also needs to be used to show the model when it is in the group: either it is the portal (e.g., the `phone_system_command` with the phone Andre shell, or the model will run with the `run_command` with the sandbox, `pm`, `settings`) or it will be named in the short note at the same group's entrance (`ToolGroupsTest.offScreenToolsAreNamedWhileTheirGroupIsFolded` nailed).
+  Takeover, reporting barriers, looking back at the video, one step only after the screen is spread (`AgentTool.withScreens`, counted as `screens`).
+  Next request to complete group after expansion,Port to full text,The power section.(`capabilities/<Capacity>.md`)Script system hints too.,I've been keeping it on this mission.;In the end, `moreTools` Say something.
+  The model is implemented on a regular basis with the tools it contains (and it is also extended in error and is next seen in full).
+  Order fixed: The phone phone that has been in the box has been on the phone, the sandbox has been opened, a group has been expanded only from the group, and the prefix has been requested to be extended up to once.
+  Start the game ahead.:The last round of really used groups.(`Turn.groups`,`AgentLoop.usedGroups` Write down. In the session file.;It's not a single entry.),I'm sure it'll be useful to be able to do that.(The sandbox with the papers from the work area.,`Capability.preload`)。
+  The commands for running on read-only missions were not given and the sandbox teams were not allowed to enter the area, and they started at the beginning.
+  Submissions, timing triggers and other sources are the same.
+  Runs records with an open book of `tools_opened`, a pre-opener of `tools_preloaded`; `PromptVersion`, in the same group as each group, and the same version of the hint does not differ from which groups were opened.
+- ** approves **: `ApprovalPolicy` (`core/action/Approval.kt`) by risk: `Risk.mandatory` requires the user's express consent for the payment of / orders, telephone calls, sending to the outside the outside the / submission, the risk of destruction deletion, the declaration of tools (offloading, clearing data, root orders, text messages, etc.), the action of the target; the change of the read-only and normal interface is a low risk. The payment is only asked on the mobile phone and when the user is present; other actions that must be confirmed are rejected by the owner's own mission, when the group is in session, MCP, sub-task and cell phone are not on a single-defun basis (`approval_unavailable`).
+  / sent on screen to / to remove / payments determined by `IrreversibleDetector`; the risk declared by the tool itself (`Risk.ask` or `Risk.level` External/Irreversible/Unknown) is approved by the same token, and the tool risk not on the screen is determined by a secure parameter summary producing the confirmation card (`ConfirmDecision.summary`).
+  The first matching operation (`ConfirmationGate`: Same App, similar actions, objects on screen, declared amounts on screen) is agreed to, and the middle slides, points elsewhere, returns are not invalidated, and is not used once. Tool statements are required to "give the same kind of action in this mission" (`Risk.taskWide`).
+  The payment itself (decided to be pay) was paid to the user without consent (`hand_to_user`, reason=payment). The approval conclusion is recorded in the operating records (`RunEvent.Approval`).
+- ** asks for an autonomous / switch: a global switch, asking ** when setting up the "Doing Business" group of › mobile phones ("Automous Mode", test tag `work-autonomous`"), and for **'s default closing, for JSON (`autonomous` with `ApprovalStore` value, without saving, reading or understanding, damage, all at `false`.
+  `ApprovalControl` (`settings/ApprovalControl.kt`) gives a `RunApproval` to each mission at the start of its operation, each with a `ConfirmationGate`: The autonomous mode only skips the confirmation of low-risk actions, and the `Risk.mandatory` moves are still approved. `ConfirmDecision.judge` first performs the `ownApp` check (which also takes effect), then press `Risk.mandatory` to decide whether to release it; missions after switching to a switch (`ApprovalControl.setAutonomous`) are replaced by the running task.
+  No approval slot,There is no mandate or standing mandate.
+  It's blocked on the screen. `confirmation_required`,Next set is modelled. `request_confirmation`(The amount on the screen must be written,The application, which cannot be written, is returned directly and not to the user.),Tool-stated risk-generated cards directly;User answers on dialogue pages, suspension capsules or notifications(Only this time. / I disagree.;The risk of a statement without money is "all allowed in this mission.",`ConfirmChoice.Task`:`ConfirmationGate` Write down the same.(`SameKind`:Move, move, move.App or ability, object,Other Organiser),Beginning and end of mission `reset` Clear it.),Answer the question. `TaskService` → `TaskRun.confirm` → `RunInbox` Give it to the loop.
+  `ApprovalControl`(`settings/ApprovalControl.kt`)I'll give you one for each job. `RunApproval`(Self-determined or not.),`RunToolStage`、`RunAgentStage` And so on,(Same with the sub-mission.):When you're free `confirmations = null`、`autonomous = true`,`ConfirmDecision.judge` Direct release at the beginning(Only recognize external movements for spacing),No questions asked about payments, dial-ups, re-empting.,You can't stop a target.;This one's coming back early. ULTRON-PRO Do it yourself."(`ownApp`)Before checking,So this layer of protection is not working in autonomous mode.
+- ** (`core/miniapp/MiniAppTools.kt`, tasking all but condition check): `miniapp` group only provides access to `miniapp_open` when it is closed, and uses `miniapp_query` (read only SQL), `miniapp_run` (written by action in the list), `miniapp_undo` (revocation of a batch), `miniapp_save` (new, modified small applications, new version); small application dialogue tied, a reference to a small application ' s name, and a running start of the data source platoon (`MiniAppCapability.preload`).
+  The dialogue at the front desk and the dialogue that it has sent alive is the same: the dialogue at the back of the front desk (the words of the user after "change") was tied to the dialogue at the same desk.
+  The front desk does not adjust the application tool itself, but there are small applications for users (names and uses in each row, `MiniAppIndex.desk`, `MiniApps.deskIndex`, 300 token; lists are kept in the form of versions, not rereading in the same version, `DeskApps`) for each reading, and users are directly assigned to a small application (took, checked, changed) and write which is in note, and do not ask where.
+  Imports, notes from small applications and untrustworthy tags from which the package is imported (§ 5).
+- **Old tool names after renaming**: `LegacyNames`(`core/tool/LegacyNames.kt`) maps the old names to the current tools and is only used to read old routes, running records and personal skills; when the model calls the old name, it only prompts the new name and does not execute it for it.
 
-## 5. 观察、动作、地方
+## 5. Observation, action, place
 
-- **观察**是核心消费的唯一单位:`Observation`(`core/screen/observation/Observation.kt`)带种类 `ObsKind`(Read / Output / Reply / UserSaid / Attachment / Fact)、出处(能力 id)、地方、标题、文字、画面、可信度、步数、时间和编号。证据账本、来源、核查、运行记录都读它。
-- **不可信内容**(网页、子任务结果等)在构建观察时一次性包进 `<untrusted>…</untrusted>`(`core/screen/observation/Untrusted.kt`);开头的标记可以带 `source` 写明出处(别人写的小应用的内容、通知原文这类),系统提示词里说明了这种写法。
-- **地方** `Place`(同一文件):App、Site、Page、Command、File。知识按地方补给模型(§11)。
-- **界面状态**(`core/screen/uistate/`):控件树、元素编号与过期检测、等界面稳定、动作效果(`ActionEffect`,每个改变界面的动作报回实际效果、输入读回核对;手机上点、手势看不出变化而这一屏的树读不出那一处——树不能用,或缺了一块而点不在任何元素上——种类照旧是 `no_effect`,另标 `treeBlind`,提示改说「看不出变化不等于没点上」,不说多半没点上;按种类做的事(连着没效果的提醒、多步提前停、统计)不变;动作之后的界面里新出现「到上限了」的短文字——次数已用完、已达上限、明天再来、操作过于频繁、limit reached 一类,提示条、弹窗、页面弹框的话,动作前就在屏上的不算(`LimitNotice`)——结果里写 `limitReached` 和停下的提示,一次多步停在这一步)。
-  手机和网页共用这一套。
-  分发器每次调用前后经 `SurfaceLayer` 让它做界面上的准备与收尾(动作前看一眼、比出效果、附上动作之后的界面),工具引擎本身不认识它(见 §1)。
-  执行入口的不可逆判定与审批、回放按读屏判定时直接用它(`ActionTarget`、按描述找目标)。
-- **可视化**(`core/screen/visual/`):画面帧编号、`view_past_screens` 回看、画面差异。画面只是让用户看到 ULTRON-PRO 在做什么、以及文字读不出时的补充观察;办事靠的是界面状态。
+- **Observation** is the only unit of core consumption: `Observation` (`core/screen/observation/Observation.kt`) with type `ObsKind` (Read / Output / Reply / UserSaid / Attachment / Fact), source (ability id), place, title, text, screen, credibility, step count, time and number. Read it for evidence ledgers, sources, verifications, and operational records.
+- ** does not trust ** (webpage, submission results, etc.) once in a `<untrusted>…</untrusted>` (`core/screen/observation/Untrusted.kt`) when constructing an observation; the initial tag can be marked with `source` references (the content of minor applications written by others, the original text of the notification), which are described in the system alert.
+- **Place** `Place` (same file): App, Site, Page, Command, File. Knowledge is replenished locally (§11).
+- **Interface Status**(`core/screen/uistate/`):Control tree, element number and expired detection, interface stable, action effects(`ActionEffect`,Every move to change the interface returns the actual effects, enter a readback check;The cell phone, the gestures, the way it's been made, the tree on this screen can't read that one -- the tree can't use it.,Or a piece missing and not on any element -- the usual. `no_effect`,Alternative `treeBlind`,The hint goes, "No change is no change.",I don't know. I don't know.;By type of thing.(With ineffective reminders, multiple steps, statistics)No change.;The short text "to the maximum" appears in the interface after the action -- the number of times that have been exhausted, the maximum reached, the coming tomorrow, the frequency of the operation, the amount of time that the action is being used.limit reached Category I,If you want to get a hint, a window, a page frame,,It doesn't count on the screen before the move.(`LimitNotice`)- In the result. `limitReached` And the hint of stopping.,One step at a time.)
+  The mobile phone and the web page share this.
+- **Observation**It's the only unit of core consumption.:`Observation`(`core/screen/observation/Observation.kt`)Type of belt `ObsKind`(Read / Output / Reply / UserSaid / Attachment / Fact)Where?(Capacity id)The evidence book, source, verification, and operating record are all read.
+  The irreversible determination and approval of the implementation portal, which is used directly when replaying the screen determination (`ActionTarget`, target-finding by description).
+- **Visualization**(`core/screen/visual/`): Screen frame number, `view_past_screens` review, screen difference. The screen is just for users to see what ULTRON-PRO is doing and for supplementary observation when the text cannot be read; the work depends on the interface status.
 
-## 6. 能力模块
+## 6. Capability module
 
-能力按 `RunSpec` 每个 Run 开局装配一次:通用工具一直都在,手机(phone)、网页(web)、Linux 沙箱(sandbox)各是一组,开局只给入口工具;另有看图、视频、子任务、之前几轮的记录,以及电脑连接(CLI 与 MCP;USB、局域网 / 私有网络、自托管远程网关三种连法)。详见 [capabilities.md](capabilities.md)。
+The capability is based on `RunSpec`, each Run opening line once: Universal tools are always in place, mobile phones (phone), web pages (web), Linux sandboxes (Linux) are in groups, opening only to access tools; additional graphics, videos, subtasksors, records of previous rounds, and computer connections (CLI and MCP; USB, LAN 9KT private network, and remote hosting connection methods are available).
 
-## 7. 上下文与压缩
+## 7. Context and compression
 
-- **缓存分区**(`core/agent/ContextBuilder.kt`、`ContextCompressor.kt`):区 0 是系统提示词和工具定义,一个任务内只在展开一组工具时变(每组至多一次,只改从那一组起的部分),其余时候一字不变(步数用完的最后一轮只给放弃用的工具、判成讨论时的重问不给工具,这两种请求例外);区 1 是开局上下文,写一次不改(以前的对话、记忆与画像、任务原话、可用渠道、App/网站知识、知识与技能索引;除用户原话外都包在 `<context kind=… source=… trust=…>` 里);区 2 是历史,只追加;区 3 是本步的结果、画面和运行时状态(在哪个界面、第几步、当地时间、用户最近一句话里他自己打的字的开头,附在最后一条消息末尾)。
-  主循环写给模型的文字(外壳的来源与可信度、运行时状态、提醒、确认与接管的说明、回放经过、工具结果、折叠摘要)一律是英文,和系统提示词、工具说明一致,免得模型跟着中文回答;给用户看的文字照旧按界面语言。
-- **小应用索引**:用户有小应用时,开局上下文里多一段 `miniapps`(`ContextKind.MiniApps`,属任务层、参考级可信度、压缩时保留):每个小应用一行,写编号、名字、给 ULTRON-PRO 看的用法和各表行数(`MiniAppIndex`)。
-- **只追加**:平时已发出的消息不改写,完整历史从不被修改;只有压缩时在副本上统一改写一次。
-  `AnthropicModel` 回传助手消息时块的顺序照收到的,思考块不挪位置。
-  Claude 5.1 起的模型还会校验回传的思考块:签名和产生它时的系统提示词、工具、前面的消息绑定,展开一组工具、压缩之后(还有步数用完的最后一轮、判成讨论时不给工具的那次重问)就对不上,部分账号和模型上直接回 400。
-  被拒时 `AnthropicModel` 把这次带的思考块都去掉再发一次,同一个模型实例(每个任务一个,子任务共用)之后的请求也不再带它们(历史里照留),重发以后收到的照常回传。
-  按线上字节查区 0 与只追加的是 `PrefixStabilityTest`(OpenAI 兼容接口)和 `PrefixStabilityAdaptersTest`(Responses、Anthropic、Gemini 和标缓存的兼容接口),跑同一个 30 步的假任务:区 0 只在展开时变,历史只在压缩时改写;后者还查回放的加密思考、思考签名与 thoughtSignature 每一步都带齐,Anthropic 一次请求的缓存标记不超过 4 个。
-- **token 预算**:开局上下文、记忆、之前几轮、App/网站知识都按 token 计(`TokenEstimate` 粗估):总额 8,000,Task 4,000,Knowledge 5,000,单份正文 2,000;记忆全量 4,000、检索 800;之前几轮 2,500(只剩一轮还超长时原话和结局分别截);结局判定带的之前几轮 800。
-  按 token 计后各语言占的上下文一样多:和原来按字数的额度比,英文能放的字多了约一倍,中文少了约三分之一;自带的 App/网站知识正文单份都在 2,000 以内。
-  压缩时算「大结果」的线是 1,000 token(原来 4,000 字符对应的 token 数,英文和 JSON 结果的裁法不变)。
-  工具和界面自己的上限(`maxChars`、`OutputClip`、网页读取与脚本结果、摘要字段、引用、技能文档等)仍按字符,没有改。
-- **何时压缩**:一律按**整份请求**(系统提示词 + 工具定义 + 消息,和服务商报的输入 token 同一口径)比。
-  整份请求的大小由 `UsageMeter` 算:有同一模型最近一条带真实用量的回复时,= 那次的输入 token(已含当时的提示词和工具定义)+ 这条回复的输出减去服务商单独报出的思考 token(`Usage.reasoningTokens`:兼容接口 `completion_tokens_details.reasoning_tokens`、Responses `output_tokens_details.reasoning_tokens`、Gemini `thoughtsTokenCount`;Anthropic 不单独报,按全部输出算)+ 之后消息的估算 + 固定开销自那次以来的变化;没有锚点(第一步、换了模型、刚压缩过)时消息和固定开销全量估算。
-  固定开销只算这一次。
-  估算一律乘同一个「真实 / 粗估」比值:有真实用量后平滑校准,之前用偏保守的 1.2。
-  触发点只在 `ContextLimits.of` 一处算:可用 = 窗口 − 输出预留(回复上限 `OutputLimit.of`:模型资料写明的上限或默认 32K,封顶 64K,小窗口按窗口的四分之一);触发点 = 可用 − 余量(最多 13K,小窗口按可用的四分之一),不低于窗口的一半;一次压缩压到「可用的一半,且比触发点低一个余量」以下。
-  例(模型资料没写回复上限时):32K 窗口触发点 18K,128K 为 83K,1M 为 955K。
-  压缩后至少再长一个余量才再压(回差),但不越过可用窗口;所以固定开销很大、压不动的历史也不会每步都压,真到了可用窗口边上才每步压。
-  设置里的窗口和绝对触发点按服务商与模型保存，经 `ProviderStore.modelFor` 装配。
-  未指定的触发点由 `ContextLimits.of` 自动计算，手填值沿用同一范围。
-  服务商报上下文超长时,改用更激进的档位重发一次。
-  OpenAI 兼容、Responses、Anthropic 三种接口回 HTTP 400 且内容说超出了上下文的长度、大小、上限或窗口(「exceed」「longer than」「larger than」「greater than」「max」后面同一句里跟着 context length / size / limit / window 或 model length(带图请求超长时的说法),以及原来认的 `context_length`、「maximum context」和旧版本机服务的「context length of only」;只提到「context window」这类词不算,报错可能回显了请求里的话)都算报超长(`ModelHttp.contextTooLong`);OpenAI 兼容接口流式请求回 200、在事件流里给一帧这样的错误也算。
-  Anthropic 另认 413 和「prompt is too long」,Gemini 用自己的规则。
-  窗口留空时沿用所选模型的上下文长度。
-- **怎么压**(不调模型):先缩短最近 12 轮之前的旧结果(旧的界面读取换成占位,网页、命令、文件内容超长才截),再把旧轮次折叠成「Earlier steps (compressed)」:每步一行动作和结局,下面跟着这一步模型说的话和读到的要点(工具结果里的文字摘录,编号、坐标这类定位字段不进),要点总量按上下文大小给预算,步数太多时只给最近折叠的那些步写;不够再逐档收紧。
-  动作自带屏幕时,折叠边界前最近一次全量读屏不折,留下的差异多半接在它后面(之间的差异读取已在缩短那一步换成占位);留下的往返里没被缩短的屏幕自己看得懂(至少有一份,每份差异的基准 `base` 都在其中)时照常折,狠压缩时也照折。
-  只缩短、不折叠的那一档照旧留着它。
-- **永不裁剪**:用户说的话(任务原话、插话、回答)从不裁剪;追问、确认、接管那几轮不折叠。压缩后 `ContextRecovery` 把缺了的用户消息和开局上下文(以前的对话、记忆、知识、技能、渠道)补回原位。
+- **Cache Partition**(`core/agent/ContextBuilder.kt``ContextCompressor.kt`):Sector 0 Is a system hint and tool definition,Only changes in a set of tools within a task(Up to one per group,Only the part starting with that group.),The rest of the time, it's the same.(The last round of steps is given only to the tools that have been abandoned, and the questions that have been discussed are not given to the tools.,Exceptions to both requests);Sector 1 It's the beginning.,Write it once and for all.(Previous dialogues, memories and portraits, mission narratives, available channels,App/Index of website knowledge, knowledge and skills;All but the original user's words `<context kind=… source=… trust=…>` Lee.);Sector 2 History.,Add only;Sector 3 is the result, image and running-time status of this step(In which interface, steps, local time, the beginning of the user's last sentence, he typed himself.,Attach to the end of the last message)
+  The text written to the model by the main cycle (source and credibility, running-time status, alarm, confirmation and taking-over description, replaying history, tool results, folding summary) is all in English and is consistent with the system hint, tool description, so that the model does not follow the Chinese language; text shown to the user is always in the interface language.
+- **MiniApp Index**: When the user has a small application, there is an extra section of `miniapps` (`ContextKind.MiniApps`, which belongs to the task layer, reference level credibility, and is retained during compression) when the user has a small application: one line for each small application, write the number, name, usage for ULTRON-PRO to see and the number of rows in each table (`MiniAppIndex`).
+- **Append only**: Messages that have been sent are not rewritten at ordinary times, and the complete history is never modified; only when compressed, they are rewritten once on the copy.
+  `AnthropicModel` returns the message from the assistant in the order in which it was received, and the thinker is not moving.
+  The model from Claude 5.1 also validates the memory of the echo: signature and the system hint, tool, the message that comes before it, a set of tools to be developed, compression (the last round of steps, the requiring of tools when the discussion is over), partial account numbers and models go straight back to 400.
+  When rejected, `AnthropicModel` removed all the pieces of thought that were on the list and sent them back again, and the requests after the same model (one for each mission, shared by each sub-mission) were not carried back (historical) and sent back the usual information received later.
+  0 and only the additional `PrefixStabilityTest` (OpenAI compatible interface) and `PrefixStabilityAdaptersTest` (Responses, Anthropic, Gemini and cache interface) run the same 30 fake task: Area 0 changes only at the time of expansion, history changes only at the time of compression; the latter also searchs for encrypted reflection, thinks about signatures and thoughtSignature is brought together at every step, and the requested cache of Anthropic does not exceed 4 at one time.
+- **token budget**: opening context, memory, previous rounds, App/website knowledge are all calculated by token (`TokenEstimate` rough estimate): total 8,000, Task 4,000, Knowledge 5,000, single text 2,000; full memory 4,000, retrieval 800; previous rounds 2,500 (when there is only one round left and it is too long, the original story and the ending will be cut off separately); the ending judgment will be 800 for the previous rounds.
+  The token-based text is as much context as the original word count: the English word is about twice as much and the Chinese is about one third less; the original App/ knowledge body is in 2,000.
+  The line that counts the "big result" at compression is 1,000 token (the original 4,000 character corresponds to the number of token, the same in English and JSON results).
+  The ceilings of the tool and interfaces themselves (`maxChars`, `OutputClip`, web reading and script results, summary fields, references, skills documents, etc.) are still characterised and are unchanged.
+- **When to compress**: Always compare the **whole request** (system prompt word + tool definition + message, the same caliber as the input token reported by the service provider).
+- **token Budget**:Context, memory, previous rounds,App/All website knowledge is by token Count(`TokenEstimate` Crude estimate):Total 8,000,Task 4,000,Knowledge 5,000,Single text 2,000;Full Memory 4,000Search 800;The previous rounds. 2,500(Only one round is long enough to be taken apart.);The last few rounds of the ending zone. 800。
+  Fixed expenses are counted only for this time.
+  The estimate is applied to the same "real / rough estimate" ratio: smooth calibration after real usage, with the previously conservative 1.2.
+  The trigger point is counted only at one point in `ContextLimits.of`: available = window - output preset (responding cap or default 32K: the ceiling or default specified in the model information, cap 64K, small window by one quarter of the window); trigger point = available - residual amount (up to 13K, small window by one quarter available) not less than half of the window; and compression to "half available and one residual amount below the trigger point".
+  Example (when model information does not have a response limit): 32K window trigger point 18K, 128K is 83K, 1M is 955K.
+  At least one additional amount of pressure (reverse) after compression, without crossing the available window; therefore, a long and uncompressed history of fixed costs will not be pressged at every step, and it will be at the edge of the available window.
+  The window and absolute trigger point in the settings are saved by the service provider and model, assembled via `ProviderStore.modelFor`.
+  The non-defined trigger point is calculated automatically by `ContextLimits.of`, and the handfill value is in the same range.
+  The service provider re-issues the situation at a more radical level when the context is too long.
+  OpenAI Compatibility,ResponsesAnthropic Three Interfaces Back HTTP 400 and the content goes beyond the length, size, ceiling or window of the context(exceedlonger thanlarger thangreater thanmax"and then the same sentence context length / size / limit / window or model length(The idea of a long request with a chart.),And what I said. `context_length`maximum context"and the old version of the machine servicecontext length of only;"Only mention"context window* That's not a word for that.*,The error may have been reflected in the request.)It's a long story.(`ModelHttp.contextTooLong`);OpenAI Compatible interface stream request return 200The error of giving a frame in the flow of events is also counted.
+  At least one extra dose to press after compression.(Return),But not past available windows;So the history of fixed spending and uncompressed is not always pressed.,The real one is only pressed at each step of the available window.
+  window, and if you leave a window empty, follow the context length of the selected model.
+- ** (no-modulation) how to press **: first, shorten the old results of the recent 12 wheel (reading the old interface into place, web pages, commands, document content too long) and then fold the old wheel into "Earlier steps": each step of action and ending, the following words and points read in the following step model (text excerpts in tool results, numbers, coordinates, location fields, etc.) and give the total of points to the budget by context size, with too many steps only for those recently folded; not enough to gather them in a step by step.
+  The last full reading screen before the folding of the boundary is left behind when the action is on screen, and most of the differences are followed (the difference between reading is changed to a place at the reduced step); the uncut screen left on the round-trip screen (at least one of which is the benchmark for each difference `base`) is readable as usual and as when the difference is compressed.
+  Only the shorter, non-repeated tranche would keep it.
+- **Never cut**: What the user says (original words of the task, interruptions, answers) will never be cut; the rounds of questioning, confirmation, and acceptance will not be folded. After compression, `ContextRecovery` fills in the missing user information and start-up context (previous conversations, memories, knowledge, skills, channels).
 
-## 8. 并行
+## 8. Parallelism
 
-不同对话的任务可以同时进行;操作 App 的任务各用一块虚拟屏,占一个手机座位(`app/task/PhoneSeats.kt`,登记处持有),只聊天、查网页、用沙箱的任务不占。
-座位数由 `ParallelCapability.detect`(`app/task/ParallelCapability.kt`)按设备和 `ParallelCapability.DEFAULT_MAX`(ULTRON-PRO 内部定为 2,设置里不放出来)决定:安卓 14 以下或低内存设备只有 1 个。
-任务第一次要接手机时取座位,一直留到任务收尾(等用户回答、等接手时不放);没座位时先等先得、不设超时,状态写「等「某对话」用完手机」,可取消、暂停。
-真正独占的是同一个 App、主屏接管和剪贴板,由 `ResourceScheduler`(`app/task/ResourceScheduler.kt`)统一协调:同一个 App 同时只归一个任务,接管排队,剪贴板加锁,网页标签页有总预算。
+The task of conducting the different dialogues can be performed simultaneously; each App task is a virtual screen, with one cell phone seat (`app/task/PhoneSeats.kt`, held by the registry) and none of the tasks are performed by chatting, searching web pages and using sandboxes.
+- **Never Crop**:Words from users(Mission story, interposition, answer)Never Crop;Ask, confirm, take over those rounds and do not fold. `ContextRecovery` Put missing user messages and context(Previous dialogues, memories, knowledge, skills, channels)Retrieve the position.
+The first time you have to take your seat on your cell phone, you leave it until the end of the mission (waiting for a user to answer, wait for the take-over to take over); when you have no seat, you have to wait for the first step and leave it without delay, and write "Wait for a conversation" to run out of your cell phone, and then cancel or suspend it.
+The real monopoly is the same App, the main screen take-over and the clipboard, coordinated by `ResourceScheduler` (`app/task/ResourceScheduler.kt`): the same App is assigned to a single task, taking over the queue, locking the clipboard, and having a total budget for the web tab page.
 
-**等别的任务放开 App**:打开一个正被另一个任务用着的 App 时,结果是 `app_in_use_by_other_task`,说明里告诉模型可以先做别的,或带上 `wait`(秒,1–180,`LaunchApp.MAX_WAIT_S`)再调一次 `phone_launch_app`。
-要不要等、等多久由模型按任务定,没有设置开关。
-带了 `wait` 又被占着时,工具经 `ScreenPort.awaitAppFree` 等:`AndroidScreen` 把「别的屏上没有它、占用登记里也没有别的任务占着」当作放开,交给 `ResourceScheduler.awaitApp`(经 `TaskCenter.awaitApp`)——它登记「谁在等哪个 App」,有任务放开 App(`releaseOwner`,任务结束时)当场叫醒等着的,别的屏上的 App 自己关掉没有通知,每秒再看一眼;放开了就再开一次,到时限仍被占着返回 `app_wait_timed_out`。
-开始等之前顺着「占着这个 App 的任务在等谁手里的 App」一路找,绕回自己就是互相等(两个、三个任务成圈都一样),当场不等、返回 `app_wait_would_deadlock`(查与登记在同一把锁里,两个任务同时开始等时后来的那个看得见先来的;先来的照样等着,后来的不等、做完收尾放掉手里的 App,先来的就等到了)。
-等的这段时间任务仍是 `Running`,进展是 `RunProgress.WaitingForApp`(对话页、通知、胶囊都写「等另一个任务用完某 App」),不是暂停,也不算「要你处理」;等完放回原来那句。
-这和等手机座位是两层:座位满了,任务在第一次碰手机前停在「等「对话」用完手机」,拿到座位才开始操作手机;这里是已经占着座位在跑的任务中途等一个 App。
+**Wait for other tasks to release App**: When opening an App that is being used by another task, the result is `app_in_use_by_other_task`. The description tells the model to do something else first, or to call `phone_launch_app` again with `wait` (seconds, 1–180, `LaunchApp.MAX_WAIT_S`).
+Whether to wait, how long to be set by the model, without setting a switch.
+When `wait` was taken, the tools passed through `ScreenPort.awaitAppFree` and so on: `AndroidScreen` opened it as if "it was not on the other screen, it was not on the occupation register" and gave it to `ResourceScheduler.awaitApp` (through `TaskCenter.awaitApp`) - who was waiting for App, and had the task to release App (`releaseOwner`, at the end of the mission), and the other screen had turned off without notice and looked at it every second; and it was opened again and returned to `app_wait_timed_out` until the deadline.
+The search followed the "App that holds this App" and the return of the `app_wait_would_deadlock` was one of the same (two or three missions in circles), and the first sight of the one who came after the check was in the same lock and registration, the two missions were simultaneously started; the same followed, the later the difference, the App that was left in hand, and the first arrived.
+The mission is still to be `Running`, and the progress is that `RunProgress.WaitingForApp` (discussion page, announcement, capsules are all written "and another mission is run out of a App", not to be suspended, nor to be "you" dealt with; and that the original sentence is put back.
+The cell seat is two-tier: the seat is full, the mission stops before the first time you touch the cell phone, and the cell phone is operational until the "talk" is over; this is a App that already has the seat on the mission.
 
-## 9. 经验回放
+## 9. Experience replay
 
-成功路线可记录下来,同类任务直接回放、每步轻量核对、不调模型,对不上就交还模型(`core/learn/replay/`,回放的动作以 `Origin.Replay` 经唯一入口执行)。
-运行参数 `RunSpec.replay` 为 false 时这次不回放、一开始就交给模型:产品路径一律回放,只有评测强制网页渠道的题由评测跑器经 `EvalHooks.skipReplay` 关掉(路线只记手机上的做法);目标里怎么说不影响。
-同一步连续两次对不上,路线自动停用(`RouteReplay.ROUTE_MISSES_TO_DISABLE`);路线由 ULTRON-PRO 自己记、自己用、自己停用,界面上不列、不提示,之后换条路径办成,新路线按模板顶掉停用的那条(`RouteStore.putReplacing`)。只有路线本身对不上才计数(动作前的页面与记录不符、找不到目标、动作后没有出现预期的变化);
-因为环境原因那一步没执行或没能判断的不算(用户正在用这个 App、别的任务占着它、用户中途接管、读不到屏、动作前那一页还在变,见 `ReplayOutcome.Diverged.blocked`),单独计数:同一步连续 `RouteReplay.ROUTE_BLOCKED_TO_DISABLE` 次也停用,一直在动的页面、一直读不到屏的路线不再每次白跑。
-读屏时页面还在变、核对又没对上,先等它稳定(`ToolDispatcher.settle`)重读一次再核对。
-路线只从办成的运行里记录(`LearnGate`,`TaskRun.settleOutcome` 判过结局后从落盘的运行事件里取,`RouteRecorder` 只管路线本身记不记得下);回放走完、这次又算办成的,路线成功计数加一(`RouteReplay.noteResult`)。
-「照着上次的做法做」已转正、一直开:开发者选项里不再有开关,以前关掉过的由 `FeatureFlags` 升级一次打开(`speed_defaults_applied_v6`);只有评测经 `FeatureFlags.setSpeed` 临时关掉做对比。
+Successful routes can be recorded, and the same type of mission is shown directly, checked lightly at each step, and the model is not reciprocated and returned (`core/learn/replay/`, playback action is performed at `Origin.Replay` through the only entry).
+The running parameter `RunSpec.replay` is a false that is not played back and is given to the model at the beginning: the product path is always played back, only the evaluation of the mandatory web channel is closed by the RT2KT (routing only on the mobile phone); the target does not affect how it is said.
+The same step is not matched twice in a row by automatic disablement of the route (`RouteReplay.ROUTE_MISSES_TO_DISABLE`); the route is de-recorded, self-used, self-de-used, without a line or hint, followed by a different path, and the new route is replaced by the one that is disabled by the template top. Only the route itself is not counted (the pages before the action do not match the records, no targets are found, no changes are expected after the action);
+The one step that was not implemented or could not be judged for environmental reasons (the one that the user is using is App, another task is taking over, the user is unable to read the screen, the page that preceded the action is still changing, see `ReplayOutcome.Diverged.blocked`), and counting separately: the same step has been discontinued several times, the pages that have been moving, the routes that have not been read the screen are not running in vain anymore.
+The page is still changing, checking and not matching while reading the screen, waiting for it to be stable (`ToolDispatcher.settle`) to reread and then check.
+The route is only recorded in the completed operation (`LearnGate`, `TaskRun.settleOutcome` after the end of the transaction from the downboard, `RouteRecorder` only remembers the route itself); when the release is completed, this time it is calculated, the route is counted plus one (`RouteReplay.noteResult`).
+"Do as you did last time" has been corrected and is on: there are no switches in the developers' option, previously turned off by `FeatureFlags` upgrade at a time (`speed_defaults_applied_v6`); only the evaluation has been temporarily turned off by `FeatureFlags.setSpeed`.
 
-## 10. 定时与条件触发
+## 10. Timing and conditional triggering
 
-- **工具**:`schedule_task`(`core/general/ScheduleTask.kt`),`op` = create(默认)/ list / edit / pause / resume / delete / run_now / reschedule。
-  create 一次性计划的 `at` 已过时不存下(固定间隔的照收,过去的 `at` 等于从现在开始),reschedule 的 `at` 已过时不改,都报 `time_not_future`(手动编辑和外部广播同样拒绝);按当地钟点重复的计划,`at` 只作为最早时间。
-  edit 复用 PlanDraft/editedTrigger 校验，缺省字段保留，空字符串/空列表或0用于显式清空；宿主在同一锁内复核对话归属，保留计划ID和执行账本，返回接下来三次时间。
-  在对话界面和消息渠道发起的运行里提供。渠道里建的计划记下来源 `channelPeer`(放在 `.conditions` sidecar):到点的办事任务带着它启动,结果、提问发回那个渠道(不回「已收到」);提醒也优先推到那里;那时渠道已解绑或换了主人(`Channel.isAlive` 不认)就退回只在本机。条件检查那一轮不带渠道。
-  恢复认领过(跑过或正在跑)的一次性计划时(`TriggerEngine.setEnabled`)不改,报 `already_ran`(计划页对这种计划也不给开关),要再跑用 reschedule 或 run_now。改计划和开 / 关分开:开关只由 pause / resume 拨,edit 不认 `enabled`(只给 create 用,建一个暂停的计划)。改时间的两条路对两种「关着」一样:跑完被认领时自动关掉的一次性计划(这次时段已记过账,`slotTaken`)改时间后重新打开(reschedule 用 `rescheduledTo`,edit 由宿主套 `reopenedIfRanAndMoved`);用户暂停的计划改完仍是暂停,要再跑得另外 resume。edit、reschedule 的结果带 `enabled`;改完仍关着时带 `note`,写明是用户暂停的(对话里早先的回复可能还说它开着)、照实告诉用户并先问要不要打开;edit 带了和结果相反的 `enabled` 时也在 `note` 里说开关没动。list 里有关着的计划时同样带一句。
-- **时间规则**(`TriggerDefinition`,`core/trigger/Triggers.kt`):一次性(`at`);固定间隔(`intervalMinutes`,错过多次合并成一次并记下错过几次);按当地时间每天或每周几(`repeatAt` 或多钟点 `repeatTimes` + `repeatZone` + `weekdays`),跨夏令时保持钟点不变。多钟点统一排序去重，预览和推进共用 nextCalendarAt；夏令时跳时让两个钟点落在同一瞬间时只执行一次。
-- **三种做法**:固定提醒(`reminder`)到点直接送达,不调模型;办事任务到点作为无人在场的 Run 执行;带 `condition` 的先用只读的网页和沙箱检查条件,结果结构化为 `ConditionOutcome`(`core/trigger/ConditionOutcome.kt`),检查出错不算「不满足」。
-  检查目标由 `conditionCheckGoal`(`core/trigger/ConditionCheck.kt`)生成:条件原文、比较基准、只输出 `{"met","value","evidence"}` 的要求;`value` 是下次拿来比的关键值(去掉格式字符、空白合成一个空格,至多 80 字);基准写进检查目标时按不可信内容套标记(`Untrusted`)。
-  基准(`baselineValue`)是上次派发动作时的值,从没派发过时是第一次检查到的值。
-  是否执行由 `afterCheck` 决定:`notifyWhen` 为 `ConditionNotify.BecomesMet`(默认)时只在条件从不满足变为满足时执行,`ConditionNotify.EachTimeMet` 时每次满足都执行;设了 `cooldownMs` 时,冷却从上次执行动作那次检查的计划时间算起(检查跑得快慢不影响),冷却期内想执行的这次跳过、不补跑(`lastConditionMet` 不动),冷却结束后的检查满足照样执行。
-  跳过的时段记下原因 `condition_not_met`、`condition_unchanged` 或 `cooldown`。
-  动作同步启动失败时 `revertFire` 把派发状态退回检查前;检查前已有基准时基准也退回,没有时留着这次记下的。
-  动作已经登记或开始之后,无论成功、失败还是取消都保留这次派发基准,不自动重放同一变化。
-  检查运行的目标是生成的检查指令;记进对话的那一轮(检查出错、排队时被取消、中断后的善后)和进度通知用用户写的条件原文(`StoredRun.userText`),不把检查指令记成用户的话。
-  `whenIdle` 让它等到没有任务在跑时再做。
-- **调度**(`app/task/TriggerRuntime.kt`):系统闹钟只是唤醒信号,`FileTriggerStore` 是真源。
-  主计划文件保持旧 schema,新增的观测值、基准、通知方式、冷却和多钟点列表放在旁边的 `.conditions` sidecar;旧版本仍能读主计划（多钟点降级为首个钟点）,sidecar 损坏只丢掉扩展状态,不会清空整份计划。
-  派发前先写好下次时间和这一次的窗口(编号 = 触发器 + 到期时间),同一窗口不会派发两次。
-  发给任务服务之前再在运行账本留一条交接记录(`triggerHandoff`:排队、带这一次的时段编号),到点、立即执行、重启后重派、条件通过后的动作都经 `TriggerRuntime.startTrigger` 这一个出口;任务服务登记这次运行时在同一次写入里替下它(`RunStore.save` 的接手约定)。派发和登记之间进程被杀,账本里要么还是交接记录、要么已是新运行;交接记录或还在排队的新运行按排队重新派发,已开跑的标为结果不明。
-  这一次的窗口已经记过账的计划不再认领,`rearm` 也不为它排闹钟(判断条件和认领时查账本的条件相同,见 `slotTaken`):按过期的到期时间排就是马上响,响了又认领不了,会一直空转。
-  能用精确闹钟就用,没有权限时第一次会发通知引导用户去系统设置打开,`schedule_task` 的结果也告诉模型「可能不准时」;计划页显示提示。
-  开机、改时间、改时区、精确闹钟权限变化时重新布置(`app/setup/BootRestoreReceiver.kt`),App 启动时也会。
-  设备时区记在 `triggers` 里(`TriggerRuntime.syncTimeZone`):改时区时、App 启动时(关着时改了时区也补上;第一次只记下当前的)和记下的比,变了就把跟随旧设备时区的当地时间计划改到新时区重算(`TriggerEngine.rezone`),明确钉了别的时区的不动。
-- **小应用数据来源**:定时、网页条件类的数据来源打开时排一条普通计划(`MiniAppFeeds`),`TriggerDefinition` 的 `miniappId`、`miniappFeed` 记下是哪个小应用的哪条数据来源;关掉数据来源、删除小应用、换了版本时按这两项撤掉或重排。通知类不排计划,由通知分发写进小应用。计划文件和小应用登记在同一份备份里,恢复后编号仍对得上。
-- **结果回原对话**:到点的任务就在创建它的对话里运行,结果、提醒和失败说明都写回那个对话,通知点开就是它。
-- **运行时长与连续失败**:定时任务不限运行时长(ULTRON-PRO 内部定的,设置里不放出来)。
-  结果通知发出前按这个计划自己的时段记录往前数接连失败了几次(`failureStreakBefore`,送达过或结果不明就停,条件没满足而跳过的不算),连上这次到 3 次及以上时通知标题写明「已连续失败 N 次」,正文末尾提醒可以去定时任务页暂停或修改。
-- **熄屏执行**:系统闹钟是 `setExactAndAllowWhileIdle`(没有精确闹钟授权时退回 `setAndAllowWhileIdle`,安卓 12 起这种闹钟可能起不了前台服务,起不了就按启动失败照实告知),闹钟广播 `goAsync` 期间系统撑着 CPU;派发方 `TaskService.startTrigger` 先拿 `TriggerHandoffWake`(进程一把 PARTIAL 锁,60 秒上限),服务处理完这次启动(开跑或排队)就放开。
-  任务开跑当场拿自己那份 CPU 锁(`TaskService.cpuWake`,`SharedWakeLock` 分份;`KeepAwake(keepThroughEnd = true)` 按任务状态拿放:等你处理过了宽限就放开,终态后撑到结果送达、任务协程结束);工作流认领步骤到交给任务之间另持一份。
-  留着的网页不持有 CPU 锁。
-  亮屏只经解锁流程(内置助手的唤醒键)做,不给任何界面加 turnScreenOn/showWhenLocked。
-- **进程中途被杀**:提醒重新送达(按编号去重);那次还没登记(账本里只剩派发前的交接记录)或只是排着队、一次都没开始执行的任务不当成结果不明,也不提示用户去核实,按原来的时段重新派发,当它还在排队(进程重启和任务服务销毁两条路一样,都由 `RunStore.interruptUnfinished` 统一留下这种运行;派不出去时按「未能启动」交代,窗口记 Failed,不留在进行中);其他已认领的窗口标为结果不明,在原对话里说明并通知「ULTRON-PRO 不会自动重复操作」。
-- **定时任务页**(`app/task/ui/PlansScreen.kt`):不分段,两张卡:开着的(含正在跑的)在上,关着的和跑完没成功的一次性任务在下(分法见 `planSection`),拨开关只在原地变、不跳走。每条三行:做什么;什么时候(`planRepeatText`:「每天 08:00」「每 30 分钟」「今天 19:00 · 一次」,时区和手机不同才写);上次结果(今天、明天直接写;跳过的分「还没到条件」「条件未变化」「冷却期内」,那次检查记下了值时一起显示)。不标来源、不另写「下次」。点一行升起操作面板:看对话、执行记录、立即执行、编辑、复制一份、删除；右上角可以直接新建。
-  编辑器(`PlanEditorDialog`,草稿 `PlanDraft` 是唯一真源)不用打字:日期、钟点走选择器(`PlanTimePicker.kt`,12/24 小时制跟系统设置,上午/下午的写法和位置跟界面语言,钟点格式由 `PlanTimeFormat.timePattern` 从语言的短时间格式换算),每天/每周可加多个钟点,快捷时间从点下的那一刻算;时间下面一句写什么时候运行(几小时后);条件、运行时段(任意时间 / 自定义,自定义用钟点选择器、跟这条任务的时区;DeepSeek 半价时段不再给新任务选,以前设过的照旧显示和执行)、时区、空闲时再运行、允许直接拨打一个号码收在「更多选项」里,用过其中哪项打开时直接展开;编辑器里没有启用开关,新建和复制出来的都是开着的。时区选择(`PlanTimezonePicker.kt`)按界面语言显示城市名,本地化名字在后台建一次索引,可按城市、编号或偏移(「+8」「GMT+5:30」)搜。
-  熄屏、锁屏时能不能干活是所有任务的事,设置在 设置 › 手机操作 的「熄屏和锁屏时」一组(`ScreenOffSetup.kt`):亮屏和解锁(所有来源共用的一个开关,和锁屏凭据合成一行,开着时凭据状态写在副标题、点这一行存或换;`DeviceAccessSection` 只画行,凭据编辑框开了 `SecureFlagPolicy.SecureOn`);锁屏时在虚拟屏上办(所有来源共用,默认开;开着时 `TaskGate` 的锁屏关不挡手机步骤,任务只在 ULTRON-PRO 的隐藏虚拟屏上读写,不唤醒也不物理解锁);电池、精确闹钟是系统权限,在 设置 › 权限(`PermissionsScreen`,状态读在 `SystemPermissions`)里开,这一组只在电池受限、闹钟没开时出一行提示,点了跳到权限页那一行;安卓 12 以下手机操作用不了,这一组照样显示。
-  定时任务页底只在有要处理的项时出一行「熄屏时可能不准时 · N 项要处理」(精确闹钟没开、电池受限、解锁要补凭据或被停用;解锁判断与 `RunPhoneStage` 实际走的分流一致),点了经 `SettingsScreen` 的 `openPage` / `openFocus` 打开手机操作并亮出这一组。
+- **Tools**: `schedule_task`(`core/general/ScheduleTask.kt`), `op` = create (default)/list/edit/pause/resume/delete/run_now/reschedule.
+  `at` has been obsolete (fixed interval collection, past `at` is the beginning), `at` from reschedule is obsolete and reported to `time_not_future` (manual editing and external broadcasting are also denied); based on local clock repetition, `at` is only used as the earliest time.
+  edit reuse PlanDraft/editedTrigger verification, default field retention, empty string / empty list or zero for visible cleanup; host review dialogue attribution within the same lock, retain plan ID and execution book, return three times.
+  The project set up in the channel is based on the source `channelPeer` (placed in `.conditions` sidecar): the point-to-point mission is activated with it, the result is sent back to the channel (not “received”); the reminder is given priority; the channel was untied or replaced by the owner (not recognized by `Channel.isAlive`) and returned to the machine.
+  Reclaimed.(Run or run)When the one-time plan is made(`TriggerEngine.setEnabled`)No change.,Report `already_ran`(The plan page does not switch on this plan.),I'm gonna run again. reschedule or run_nowChange plans and open / Disconnect:Switches Only pause / resume Dial.,edit I don't recognize it. `enabled`(Just give it to me. create Use,Build a plan for a moratorium)The two paths of change are the same as the two "closed":Run the one-time plan to shut down when they're accepted.(We've already recorded the bill this time.,`slotTaken`)Reopen after change of time(reschedule Use `rescheduledTo`,edit By host `reopenedIfRanAndMoved`);The user's plan to suspend is still suspended.,I'm gonna run for another one. resumeeditreschedule Results tape `enabled`;We'll still keep the time belts closed. `note`,It says the user's paused.(The earlier response in the conversation might have said it was open.)Tell the user the truth and ask if it's open.;edit I've brought the opposite. `enabled` It's the same time. `note` It says the switch didn't move.list The same thing is said about the plan.
+- **Time rules** (`TriggerDefinition`, `core/trigger/Triggers.kt`): one-time (`at`); fixed interval (`intervalMinutes`, multiple misses are merged into one and the missed times are recorded); according to local time every day or day of the week (`repeatAt` or multiple hours `repeatTimes` + `repeatZone` + `weekdays`), keep the clock unchanged across daylight saving time. Multi-clock unified sorting and deduplication, preview and advance share nextCalendarAt; daylight saving time jump allows the two clocks to be executed only once when they fall at the same instant.
+- ** is three types of **: fixed alarm (`reminder`) is delivered directly to point, without a model being changed; task-to-point is performed as an unmanned Run; first read-only page and sandbox check conditions with `condition` are structured into `ConditionOutcome` (`core/trigger/ConditionOutcome.kt`), and the error in checking is not "not satisfied " .
+  Checking target generated by `conditionCheckGoal` (`core/trigger/ConditionCheck.kt`): condition original, comparison baseline, output only for `{"met","value","evidence"}`; `value` is the key value to be compared next time (eliminate format characters, blanks synthesize a space, up to 80); and benchmarking for target check by untrustworthy content tag (`Untrusted`).
+  The benchmark (`baselineValue`) is the value that was last sent to start up, and it was never sent out out of time that the value was first checked.
+  The implementation of `afterCheck` is decided: `notifyWhen` is only implemented when conditions are never satisfied and then when conditions are not met, and `ConditionNotify.EachTimeMet` is implemented every time it is satisfied; when `cooldownMs` is set, cooling starts from the time planned for the last check of the operation (the check is slow and slow), the jump and no running (`lastConditionMet` is not moving) that is intended for the cooling period, and the check after the cooling is completed is satisfied.
+  The skipping time period notes the reasons for the `condition_not_met`, `condition_unchanged` or `cooldown`.
+  When action synchronisation failed, `revertFire` returned the distribution status to the pre-check; the benchmark was returned before the check, and this time it was kept.
+  The action is registered or started, and the release benchmark is retained for success, failure or cancellation and does not automatically reset the same change.
+  Checking the running is the command that is generated; the round of recording the dialogue (checking errors, queues cancelled, after-services) and the progress notification is written in the user's original text (`StoredRun.userText`), without recording the check instruction as if the user had not been present.
+  `whenIdle` let it wait until no mission runs.
+- **Scheduling**(`app/task/TriggerRuntime.kt`): The system alarm is just a wake-up signal, `FileTriggerStore` is the real source.
+  The main plan document maintains the old schema, with the new watch values, baseline, notification, cooling and multi-hour list attached to `.conditions` sidecar; the old version still reads the master plan (the first hour after the multi-hour downgrade), and the sidecar damage only drops the extension and does not empty the whole plan.
+  Writes the next time and this time window (number = trigger + due), before dispatch, and the same window does not send twice.
+  The task service is issued with a handover log (`triggerHandoff`: queued, numbered with this time period) in the running account book, and the point, immediately executed, re-assigned, and the action after the condition is passed is exported by `TriggerRuntime.startTrigger`; the mission service register is operated with the same entry (`RunStore.save`'s acceptance protocol). Processes between dispatch and registration are killed, either in the account book or is new; the handover log or new lined operation is re-issued by queue, and the bid for running is not known.
+  The plan for which the window was already accounted for for this time was no longer recognized, and `rearm` was not given an alarm clock (the same conditions as for checking the books at the time of the claim, see `slotTaken`): the clocking at the expiry date was instantaneous, and the failure to acknowledge it was always empty.
+  The precise alarm clock is used, and the first notice is sent to the system setting when no permission is available. The results of `schedule_task` also tell the model that it is "may not be available"; the plan page displays a hint.
+  `app/setup/BootRestoreReceiver.kt` will be installed when the engine is on, time changed, time changed, precise alarm privileges changed, and App will be installed when it is activated.
+  The time zone for equipment is recorded in `triggers` (`TriggerRuntime.syncTimeZone`): the time zone is changed and the time zone is added to the time zone when App is activated (removed when closed; only the current time zone is recorded for the first time) and the ratio is recorded, which changes the local time plan for following the time zone for old equipment to the new time zone (`TriggerEngine.rezone`), clearly pins the other time zone.
+- **Mini App Data Source**: When the data sources of scheduled and web page conditions are opened, arrange a common plan (`MiniAppFeeds`), `miniappId` and `miniappFeed` of `TriggerDefinition`. Note which data source of which mini application; when turning off the data source, deleting the mini application, or changing the version, press these two items to remove or rearrange. The notification class is not scheduled and is written into the small application by notification distribution. The plan file and the applet are registered in the same backup, and the numbers will still match after restoration.
+- **Results returned to original dialog**: The task at the end of the task is run in the dialog where it was created. The results, reminders and failure instructions are all written back to that dialog, and it will be opened when the notification is clicked.
+- **Running time and continuous failures**: There is no limit to the running time of scheduled tasks (it is determined internally by ULTRON-PRO and is not released in the settings).
+  The result was that the notification was sent after the time of the plan, recording several successive failures to go forward (`failureStreakBefore`, delivered or the results were unknown, and the condition was not fulfilled and the condition was not counted), and this time the notification was given to 3 and above, stating in the title that "N has failed continuously" and that the time sheet could be suspended or modified at the end of the text.
+- **Execution with screen off**: The system alarm is `setExactAndAllowWhileIdle` (returns to `setAndAllowWhileIdle` when there is no precise alarm clock authorization. Starting from Android 12, this kind of alarm clock may not be able to start the foreground service. If it cannot be started, report the startup failure truthfully), the system supports the CPU during the alarm clock broadcast `goAsync`; the dispatcher `TaskService.startTrigger` takes it first `TriggerHandoffWake` (a PARTIAL lock for the process, 60 seconds upper limit), the service will be released after processing the startup (running or queuing).
+- **Source of data for small applications**:A regular schedule when a data source of a regular, web-based condition category is opened(`MiniAppFeeds`),`TriggerDefinition` It's... `miniappId`、`miniappFeed` Write down which small application is the source of data.;Turns off the data source, removes small applications, and removes or reschedules the two versions.,The plan document and the application are registered in the same backup.,The number remains correct when restored.
+  The web page that remains does not hold the CPU lock.
+  The flash screen is only done by unlocking the process (the internal assistant awakening key), without turnScreenOn/showWhenLocked for any interface.
+- **: Reminder re-carrying (renumbered); that unregistered (only pre-dispatch handover records in the account book) or that was merely queued, but not started at all, was not considered as a result, nor was it prompted to verify, re-issued as originally scheduled, when it was also lined up (as was the case with the re-starting of the process and the destruction of the mission service, both of which were left in a single `RunStore.interruptUnfinished`; if sent out, answer "failed" with a window marked Failed, not in progress; other identified windows marked as having an unknown result, stating in the original conversation and informing "ULTRON-PRO will not automatically repeat"
+- **Time job page**(`app/task/ui/PlansScreen.kt`):No, no, no, no.,Two cards.:It's open.(Ham's running.)Top,I'm here to close and run the one-off mission that didn't work.(See you in the split. `planSection`),Dial switch only changes in situ, and does not jump away. Each line is three lines:What for?;When?(`planRepeatText`:"Every day 08:00"Every time 30 "Today" 19:00  Once.",Time zone and cell phone are different.);Last result(Today, tomorrow, directly.;The jumper "not yet" "no change" "cooling time",The check was marked with the values.). Do not mark source, do not write "Next time". Line by line to lift the operating panel:See dialogue, execution records, immediate execution, editing, copying, deleting; the top right corner can be built directly.
+  Editor(`PlanEditorDialog`,Draft `PlanDraft` It's the only real source.)No typing.:Date, clock walker(`PlanTimePicker.kt`,12/24 Hours and System Settings,a.m./The afternoon writing and location and interface language,The clock format by `PlanTimeFormat.timePattern` Convert from short-term format of languages),Chile/More than one hour a week.,The speed is calculated from the moment of the point.;When to run the next line of time(A few hours later.);Conditions, running time periods(Any time / Custom,Custom clock selection, time zone with this task;DeepSeek Half-priced time frame is not selected for new tasks,Previous business as usual display and execution), time zone, running again while free, allowing direct dialing to a number to be placed in "More Options",Open directly when using which of them;No switches enabled in the editor,New and duplicated are open. Time zone selection(`PlanTimezonePicker.kt`)Show city names in interface language,Localized names are indexed backstage once.,Can be city by city, number or offset(+8GMT+5:30)Search.
+  It's all about the job to close off the screen and lock it.,Set on Settings › Cellular Operations The group "Close and Lock"(`ScreenOffSetup.kt`):Lightscreen and clear locks.(A switch shared by all sources,And the lock screens are combined into a line.,Write it in subheading, dot or change it when it's open;`DeviceAccessSection` Only drawing lines,The certificate edit frame is open. `SecureFlagPolicy.SecureOn`);On virtual screen when lock screen(All sources shared,Default Open;When it was open, `TaskGate` The locks are off.,Tasks Only ULTRON-PRO Read and write on hidden virtual screens,I don't wake up, I don't understand the lock.);Battery, precise alarm, system access.,Yes. Settings › Permissions(`PermissionsScreen`,State read in `SystemPermissions`)Inside.,This group only makes a hint when the battery is restricted and the alarm clock is not open.,The line that you clicked to the permission page;Andre. 12 The cell phone below is not working.,This group is shown as such.
+  The timed task page bottom only shows a line "N items may not be handled when the screen is out" (exact alarm clocks are open, batteries are restricted, locks are to be filled or disabled; unlocks are determined to correspond to the diversion of `RunPhoneStage` actually taken), and the `openPage` / KK5KT is activated by `SettingsScreen`.
 
-## 11. 知识与技能
+## 11. Knowledge and Skills
 
-- **内置**(`core/src/main/resources/`):App 知识(`knowledge/apps/<id>/APP.md`)、网站知识(`knowledge/sites/<域名>/SITE.md`)、技能(`skills/<id>/SKILL.md`),一个目录一份,加一份就是加一个目录;现有哪些看这几个目录或构建生成的索引 `knowledge/index.json`,README 里的清单由 `./gradlew updateReadme` 从同一份索引生成。
-  格式见 [`knowledge-format.md`](knowledge-format.md)。
-  构建时 `KnowledgeIndex` 扫描头部、校验并生成索引,校验不过构建失败。
-- **话里指的是哪个 App**(`core/learn/knowledge/AppCandidates.kt`,手机一侧 `app/cap/phone/SystemAppKinds.kt`):开局时从用户原话里找这台手机上可能指的已装 App,和「可用渠道」放在同一段交给模型,省掉先列出全部 App 的那一轮。
-  两层共用一套「这段字算不算在说一个 App」的规矩:话里出现了某个已装 App 的完整显示名;或出现了某一类的说法(`AppKind`:计算器、备忘录、相机、闹钟……只记种类和人们怎么说它,不记任何厂商的包名),这一类的 App 由系统回答(标准 App 类别和能接这类动作的,`queryIntentActivities`),再加上显示名本身就是这一类说法的(说「备忘录」,手机上叫「笔记」)。
-  长的名字优先(「微信读书」里的「微信」不算),紧跟在另一个 App 名字后面的不算(「小红书笔记」),英文要单词边界,「设置」「相机」这类泛的显示名不按名字算(「设置一个闹钟」)。
-  一类多于 3 个就不给,App 知识已给过包名的不重复,系统查不了只按显示名找。
-  只给候选、不打开也不替模型选;都对不上就不给,模型照旧自己列。
-  给了哪些记成 `app_candidates` 状态事件。
-- **自动补给**:开局按任务文字匹配;进入某个 App(读过它的界面)或某个网站(第一次成功打开或读取)时补上它的知识正文。每份只给一次,每个任务最多 3 份(`KnowledgeStore`、`NoticePolicy`)。
-- **技能分两层给**(`GuideRecommender`、`ContextBuilder.start`):开局的索引里列出全部技能,不按任务文字挑——内置技能在前、个人技能在后,各按名字排,每份一行(id、显示名、描述;试用中的描述前标明还没验证过),停用的和待确认的草稿不列。
-  索引在开局上下文里写一次,中途切换前台也不补、不改。
-  索引有预算(`GuideRecommender.budget`:主模型上下文的约 2%,至少 4,000 字;不知道上下文时 8,000 字):描述先截到 200 字,超了按比例再截短(至少 60 字),还超就按「内置 → ULTRON-PRO 自己的个人技能 → 插件技能 → 导入的技能」的次序留,末尾写还有几份没列、用 `skill_search` 找;原文标了只能手动调用(`disable-model-invocation`)的导入技能不进索引,`skill_search` 照样查得到。
-  用不用、用哪份由模型按描述判断,要用时用 `skill_read` 读全文;开头不再塞进任何技能的全文。
-  读了个人技能记一次 `SkillUsed`(`how` = viewed;旧记录里的 injected 照样读,一样算用到),任务结局只记进这次照着做了的那份技能(`SkillFollow`):读完之后成功动过手,技能头部写了 App / 网站的(知识名、别名换成登记的包名、域名,App 和网站知识互相登记的一起算;认不出又不像包名、域名的按没写算,`GuideCatalog.skillPlaces`)还要读完之后进过其中一个(读屏记录,或调用结果里报的 `currentApp` / `currentSite`);只是读过的不记,照着做了的不止一份时分不清结果归谁,也不记(`RunLearning.recordOutcomes`)。
-  要不要起草也只看照着做了的:只读过、没照着做、这次自己办成的照样起草。
-- **查阅工具**(`core/general/LookupTools.kt`):`knowledge_search` / `knowledge_read` 查 App 与网站知识,`skill_search` / `skill_read` 查技能(内置的和个人的一起)。
-- **按用户要求写技能**(`core/general/SkillSave.kt`,内置技能 `skills/skill-authoring`):用户在任务里要新建、导入或改写一份技能时,模型照内置的「写技能」技能写好整份文档,用 `skill_save` 存成个人技能。
-  引文要出自用户本次说的话(页面、文件里的字不能让它写);和自学草稿过同一道校验(`SkillDrafter.validate`:名字、描述、五个小节、长度、工具名;用户亲口让存的不按密码、号码拦,自学草稿才查敏感内容);内置技能的名字不能占,和待确认草稿同名的不收;改已有的一份要带上 `skill_read` 返回的 version(原文指纹前 12 位,对不上说明中途被改过)。
-  存下直接进试用、在技能页里标明「按你的要求写下」(`meta.json` 的 `source: user`),办成一次转正式;改名、删除留在设置里。
-  这次存过技能的运行不再另起自学草稿(`Eligibility`)。
-  用户本次说的话(`UserUtterances`)不再跟着记忆开关:只在内存里、每个任务开始清空,记忆关着时 memory_* 工具照样不提供、也不拿它提取记忆。
-- **导入别处的技能**(`core/learn/skills/`:`SkillFetch`、`SkillDiscovery`、`SkillImporter`、`SkillDeps`、`SkillYaml`;`app/skills/SkillImportFlow.kt`、`app/skills/ui/SkillImportScreen.kt`):兼容 Agent Skills 标准(Claude、Codex 等用的 `SKILL.md` 目录),也认常见的非标准写法。
-  - 来源:「技能 › 导入技能」里粘 GitHub 仓库(`owner/repo[@tag]`、仓库 / 目录 / 文件链接、raw 链接)、任意 https 链接(zip、tar.gz、`.skill`、单个 md)或全文,也能选文件、选文件夹;系统分享来的 SKILL.md、`.skill`、带 SKILL.md 的 zip 直接打开这一页;对话里用户给链接时模型用 `skill_import`。网络走 ULTRON-PRO 的代理设置(`SkillSources`)。GitHub 先问一次 API 拿 commit,再从 codeload 下整个仓库的 zip。
-  - 找技能:目录里有 `SKILL.md` 的就是一份(`.claude-plugin/marketplace.json`、`plugin.json` 列的目录优先);没有 SKILL.md 的单个 md(Cursor 的 `.mdc`、`AGENTS.md`、`CLAUDE.md` 等)当成一份技能;头部 YAML 用 snakeyaml-engine 读,读不懂的按宽松规则修(`fixes` 记下修了什么,预览里能看到)。名字按标准规范化,和内置、已有的重名时改名;同一来源同一路径再导入算更新。
-  - 存法:原样保存——SKILL.md 一字不改,附件(脚本、参考文件)全带上,`meta.json` 的 `origin` 记来源(种类、链接、ref、commit、路径、许可证、指纹、导入时的修正与提醒、本机改过没有)。这类技能也是个人技能,只是不过 `SkillDrafter.validate` 的五小节校验,也不起自学更新草稿。原文正好是 Mika 格式的照 Mika 技能对待。命中 `SensitiveFilter` 的只在预览里提醒,不拒收。
-  - 加入:导入页点「加入试用」直接进试用;`skill_import` 也直接进试用(链接必须出自用户本次的话)。「让 ULTRON-PRO 改写」把原文交给对话,按「写技能」改成一份新的 ULTRON-PRO 技能。
-  - 运行:导入技能的文件经 `SkillsSync.imported` 同步到沙箱 `/opt/mika/skills/imported/<名字>/`,另生成一份 `scripts/manifest.json`(`SkillDeps.manifest`:按扩展名和 shebang 定解释器,扫 Python import、`requirements.txt`、`package.json`、正文里提到的命令)。头一次跑它的脚本时补装缺的 `apk:` / `py:` / `npm:` 依赖(见 [`skill-scripts.md`](skill-scripts.md))。
-  - 查更新、分享:从链接导入的能「查更新」(跟默认分支或导入时的标签,不钉 commit),列出改了的行和文件,点「更新」整份换掉,旧版归档,本机改过的先提醒会被覆盖。
-    「分享」只有一项:原样导入的(带附件)导出标准目录 zip(`<名字>/SKILL.md` 加附件,`SkillImportFlow.exportZip`);
-    ULTRON-PRO 格式的技能发全文(`SkillImport.shareable` 去掉 `source`、`learned_from`、`updates`)。
-- **直接改已收下的技能**(`MemoryViewModel.editSkill`):点一份个人技能可以「编辑全文」,编辑框预填当前 SKILL.md,保存前过 `SkillDrafter.validate`,不过把原因留在框里;头部名字对齐目录名,来源、结果、状态都不动,旧版由 `PersonalSkills.update` 先归档,「恢复上一版」照常可用;恢复之后再点一次,回到恢复前的那份(`PersonalSkillFiles.revisions` 只列归档目录还在的版本)。
-- **个人技能自学**(`core/learn/skills/`、`app/task/RunLearning.kt`):任务办成后(`LearnGate`,不要求跑过最终核查),按条件起草一份个人技能(动作够多、没有跳过的接管、用户没自己办完、没有不同意的确认、不是回放出来的,见 `Eligibility`);起草时把已有的个人技能(连同待确认的草稿)逐行列给模型,这次的事是其中哪一份的同一类事由模型在头部写 `updates: <名字>`,代码只核对确有这份:指向已收下的就作为它的更新起草(收下时覆盖它,带着原文指纹核对),指向待确认的草稿就换掉那份草稿,名字对不上的当作新的一份(新的一份不能占已有的名字);草稿起草好直接收下进试用(不等用户确认,出现在技能页「我的技能」里,结果卡片说一声),试用时办成转为正式,失败就停用;正式技能近 3 次里有 2 次不好也停用(`SkillOutcomes`,结局没判成的不算)。
-  一直学,不给开关(`MemorySwitches`);访客模式和评测按次关掉。
-- **教 ULTRON-PRO**(`core/learn/teach/`、`app/teach/`、[`teach-mika.md`](teach-mika.md)):对话「＋」和空闲胶囊都能进入。
-  确认一句目标并点「开始示范」后,才从无障碍事件记下点击、长按、输入、滚动和窗口切换;连续的滚动和输入会合并。
-  采集和暂停时屏幕上方有一条无障碍浮层(`TeachChip`,与悬浮胶囊同类窗口,不申请通知或悬浮窗权限),写着正在学习或已暂停,并能暂停或结束;加不上就不开始,中途消失或无障碍断开就停下并不再记录。
-  通知只是附加提示。
-  这和 `RunLearning` / `LearnGate` / 经验路线分开,不记 ULTRON-PRO 自己的界面,不保存整屏、全文或密码、验证码、支付内容。
-  点「结束示范」后自动整理成技能(`TeachRuntime`,编排在 `core/learn/teach/TeachSummary.kt`),不再让用户逐步改:先由 `TeachRoute.fold` 确定性地折掉只因人在做才有的步骤(回桌面、找图标、点开 App 写成「启动 <App>」),再由 `TeachDraft` 写成技能——配了模型时用轻模型(没有就用主模型),发的是目标和步骤的脱敏摘要;没配模型时按本机规则整理。
-  总结页显示整理好的技能和省掉了几步,用户点「收下这个技能」才启用,也可以「再整理一次」。
-  整理期间丢弃或开始新的示范,晚到的结果不写。
-  草稿 `source: demonstrated`,经 `TeachPublish.toPending` 进待确认,不走 `skill_save`。
-  收下前不进技能目录;收下后仍是试用,读到时要求界面不符就停止套用,并写明还没有试跑成功。
-  放弃、拒绝、删除或收下后删除本机轨迹。
-  采集或暂停时不开始新任务;进程重启后不会自己接着采。
-- **App 知识自学**(`core/learn/knowledge/AppKnowledgeLearning.kt`、`app/knowledge/AppKnowledgeFiles.kt`):同一个开关下,对话界面发起、在手机 App 里动过手的运行,每个动过手、有内置知识条目的 App 各判一次(没有条目的 App 没处附补充,不学)。
-  值得学的有三种(`AppKnowledgeDrafter.kind`):办成了、这个 App 里生效的动作够数;办成了但磕绊(出错或界面没变的动作两次以上,或返回两次以上);没办成或只办成一部分(判下来 Partial / NotPossible,或放弃、步数用完),且在这个 App 里动过至少 3 步。
-  取消的、跳过接管的、用户自己办完的、回放出来的不学。
-  请一次模型(轻量模型优先;角色 `prompts/roles/app_knowledge.md`,请求的格式在 `app_knowledge_input.md`;已核实的补充遇上一次顺利办成不请),交给它这个 App 的内置说明、在用的补充、结局和精简动作清单(带出错码、界面变没变,不带屏幕原文和输入的字),要回补充改完以后的全文:只有「- 」开头的事实行,至多 12 条;没有值得补的回 NONE,什么也不出。
-  请求里目标、回答或没办成的原因照原样给;交回的补充照原样收(数据只在手机上,不做脱敏),只有写了密码、验证码这类东西的整份不收(`SensitiveFilter`)。
-  每个 App 至多一份待确认的修订,修订对着的不是现在注入的那份(另一份先收下了)就不收;在用的那份变了(收下、归档、试用改了阶段)之后,对着别的那份起草的待确认修订当场归档,收下过时的修订也只是把它归档,不会一直占着位置挡住这个 App 往后的草稿;收下后进试用,试用期间顶替它修订的那份(旧的不注入也不删),转正式才把旧的归档,被归档就换回旧的(`AppKnowledgeTrial.inUse`)。
-  注入时附在 App 说明后面,试用中的标明还没被办成的任务用过(`feedback/loop.md` 的 `knowledge.learned_trial`,已核实的是 `knowledge.learned`)。
-  用过试用稿的运行办成就转正式;从教训学来的连着两次不好才归档,别的一次不好就归档(`AppKnowledgeTrial`);和个人技能一样,模型出错、运行环境出问题、操作保护停下的运行不算好也不算不好(`SkillOutcomes.resultOf`)。
-  起草好直接收下进试用(`RunLearning.draftApps`),不在界面上出现、结果卡片上也不提:转正和归档都按用过它的运行结果来。
+  It's all about the job to close off the screen and lock it.,Set on Settings › Cellular Operations The group "Close and Lock"(`ScreenOffSetup.kt`):Lightscreen and clear locks.(A switch shared by all sources,And the lock screens are combined into a line.,Write it in subheading, dot or change it when it's open;`DeviceAccessSection` Only drawing lines,The certificate edit frame is open. `SecureFlagPolicy.SecureOn`);On virtual screen when lock screen(All sources shared,Default Open;When it was open, `TaskGate` The locks are off.,Tasks Only ULTRON-PRO Read and write on hidden virtual screens,I don't wake up, I don't understand the lock.);Battery, precise alarm, system access.,Yes. Settings › Permissions(`PermissionsScreen`,State read in `SystemPermissions`)Inside.,This group only makes a hint when the battery is restricted and the alarm clock is not open.,The line that you clicked to the permission page;Andre. 12 The cell phone below is not working.,This group is shown as such.
+  Format in [`knowledge-format.md`](knowledge-format.md).
+  `KnowledgeIndex` scans the head, verifies and produces an index when you build, but the build fails.
+- ** is the App** (`core/learn/knowledge/AppCandidates.kt`, `app/cap/phone/SystemAppKinds.kt`): When the game starts, you find the App that might be on the phone, and you can give it to the model in the same paragraph, save the full App.
+  The two-layer system "Is this App rule not to say a App": there is a full display of a App in the words; or there is a certain type of statement (`AppKind`: Calculator, Memorandum, Camera, Alarm clock ... only by type and how it is described, not by package of any manufacturer), which is answered by the system (Standard App category and those who can handle such actions, `queryIntentActivities`), plus the description itself by name (the "Memorandum" and the cell phone is called "Book").
+  Long names ( "Weather letters" not included in "Weave" read), not after another App ( "red books" ), word boundaries in English, broad display names such as "set" "clause" are not counted by name ( "set an alarm clock").
+  One category is more than 3, and App knowledge has not been repeated to the package name, and the system cannot be searched by the display name only.
+  Only candidates, not open, and not selected for models; none is right, and models are listed as usual.
+  Gives what is written as a `app_candidates` status event.
+- **Automatic Supply**: Match the task text at the beginning; supplement its knowledge text when entering an App (read its interface) or a website (successfully opened or read for the first time). Each copy is only given once, with a maximum of 3 copies per task (`KnowledgeStore`, `NoticePolicy`).
+- **Skills are divided into two levels** (`GuideRecommender`, `ContextBuilder.start`): all skills are listed in the index at the start, and are not selected by task text - built-in skills are first, personal skills are last, each is arranged by name, each has one line (id, display name, description; the description in trial is marked as not yet verified), disabled and to-be-confirmed drafts are not listed.
+  The index is written in the context of the opening round and the front desk is not replaced or altered.
+  The index has a budget (`GuideRecommender.budget`: about 2% of the context of the main model, at least 4,000; when the context is not known, 8,000: The description is intercepted to 200, more than proportionally short (at least 60), and left in the order of "Inlined ULTRON-PRO with its own skills in personal skills, in terms of plugin skills, in terms of imported skills", with several unlisted and searchable with `skill_search`; the original is marked with only manual access (`disable-model-invocation`) import skills unindexed, which is then checked by `skill_search`.
+  Use a user-friendly, model-based version of the full text, read with `skill_read`, and use the time; no skill-specific full text is inserted at the beginning.
+  Read your personal skills once. `SkillUsed`(`how` = viewed;From the old record. injected Read as you wish.,It's the same thing.),The end of the mission is only the skill that we did this time.(`SkillFollow`):After reading it, he did it.,The skill head. App / The website.(Knowledge name, aliases changed to registered package name, domain name,App And we'll get a record of our website.;I don't know if it's a package or a domain.,`GuideCatalog.skillPlaces`)I'm gonna have to read one of them.(Read screen records,Or call the results. `currentApp` / `currentSite`);I just don't remember.,I can't tell who I'm gonna get if I do more than one.,I don't remember.(`RunLearning.recordOutcomes`)
+  The only way to draft is to do it: read it, not do it, and this time do it yourself.
+- **Lookup Tools** (`core/general/LookupTools.kt`): `knowledge_search` / `knowledge_read` checks App and website knowledge, `skill_search` / `skill_read` checks skills (both built-in and personal).
+- ** write skills according to user requirements ** (`core/general/SkillSave.kt`, built-in `skills/skill-authoring`): When users want to create, import or rewrite a new skill in a mission, the model prepares the entire document using the KK4KT skills.
+  The quotations are from the user ' s current statement (the page, the words in the document cannot be written); and the same verification of the self-study draft (`SkillDrafter.validate`: name, description, five subsections, length, toolname; user-in-person-in-hand-in-hand-out-of-the-scrutinization of sensitive content without passwords, number-in-the-scrution drafts); the name of the built-in skills cannot be taken away from the drafts pending confirmation; the existing version (12 position before the original fingerprint, not changed to the description).
+  Read your personal skills once. `SkillUsed`(`how` = viewed;From the old record. injected Read as you wish.,It's the same thing.),The end of the mission is only the skill that we did this time.(`SkillFollow`):After reading it, he did it.,The skill head. App / The website.(Knowledge name, aliases changed to registered package name, domain name,App And we'll get a record of our website.;I don't know if it's a package or a domain.,`GuideCatalog.skillPlaces`)I'm gonna have to read one of them.(Read screen records,Or call the results. `currentApp` / `currentSite`);I just don't remember.,I can't tell who I'm gonna get if I do more than one.,I don't remember.(`RunLearning.recordOutcomes`)。
+  The skills stored this time are no longer run by a self-study draft (`Eligibility`).
+  The user's current statement (`UserUtterances`) no longer follows the memory switch: only the memory, each job starts to be emptied, and the memory_* tool is not provided and is not extracted from it when memory is closed.
+- **Import skills from elsewhere**(`core/learn/skills/`:`SkillFetch`, `SkillDiscovery`, `SkillImporter`, `SkillDeps`, `SkillYaml`; `app/skills/SkillImportFlow.kt`, `app/skills/ui/SkillImportScreen.kt`): Compatible with Agent Skills standards (for Claude, Codex, etc.) `SKILL.md` directory), also recognize common non-standard writing methods.
+  - Source:"Skills. › "Import Skills" GitHub Warehouse(`owner/repo[@tag]`Warehouse / Contents / Document link,raw Link)Any https Link(ziptar.gz`.skill`Individual md)or the full text,And you can choose files, folders.;It's shared by the system. SKILL.md`.skill`♪ And the belt ♪ SKILL.md It's... zip Open this page directly;Model for links to users in conversations `skill_import`. Network go. ULTRON-PRO Cannot initialise Evolution's mail component.(`SkillSources`)GitHub Ask me first. API Take it. commit,And from codeload Down the warehouse. zip
+  - Search skills: The catalogue contains a `SKILL.md` (the list of `.claude-plugin/marketplace.json`, `plugin.json`) and a single md (`.mdc`, `AGENTS.md`, `CLAUDE.md` etc.) without SKILL.md as a skill; the head YAML reads with snakeyaml-engine, read with a looser rule (what is written by `fixes`, as can be seen in the preview). Names are standardized and changed when they are built in and have a rename; the same source is imported to update.
+  - Saving method: Save as it is - SKILL.md is unchanged, all attachments (scripts, reference files) are attached, and the `origin` of `meta.json` records the source (type, link, ref, commit, path, license, fingerprint, corrections and reminders during import, and whether the machine has been modified). This type of skill is also a personal skill, but it can only be verified by `SkillDrafter.validate` in five sections, and it cannot be used to update the draft by self-study. The original text happens to be in ULTRON-PRO format and treated with ULTRON-PRO skills. Those that hit `SensitiveFilter` will only be reminded in the preview and will not be rejected.
+  - Add: Import the entry page point "add the trial" to the trial; `skill_import` is also tested directly (the link must be from the user's current words). "Let ULTRON-PRO " , which is rewrite, is presented to the dialogue and is replaced by a new ULTRON-PRO skill.
+- **Skills for importing elsewhere**(`core/learn/skills/`:`SkillFetch`、`SkillDiscovery`、`SkillImporter`、`SkillDeps`、`SkillYaml`;`app/skills/SkillImportFlow.kt`、`app/skills/ui/SkillImportScreen.kt`):Compatibility Agent Skills Standard(Claude、Codex It's for the same. `SKILL.md` Contents),The blogger says that the government is not a party to the law.
+  - Check updates, share: Imports "check updates" from links (and tags with default branches or when importing, without commit), lists changed lines and files, changes in "updates" as a whole, old files, and pre-removed alarms are overwritten.
+  - Looking for skills:It's in the directory. `SKILL.md` One of them.(`.claude-plugin/marketplace.json`、`plugin.json` Column Directory Priority);No, I'm not. SKILL.md Single md(Cursor It's... `.mdc`、`AGENTS.md`、`CLAUDE.md` Wait.)Consider it a skill.;Head YAML Use snakeyaml-engine Read it.,I can't read it.(`fixes` Write down what you've fixed.,You can see it in the preview.). Name standardized by standard,and change of name when the name is built in, already existing;The same source is re-imported to calculate updates.
+    ULTRON-PRO-based skill text (`SkillImport.shareable` delete `source`, `learned_from`, `updates`).
+- ** has directly changed the acquired skill ** (`MemoryViewModel.editSkill`): a personal skill can be "edited full text" by placing a pre-editing box with the current SKILL.md, which was saved before `SkillDrafter.validate`, but for reasons left in the box; head-to-head directory name, source, result, state, is not moved, the old version is archived by `PersonalSkills.update` and "restored the previous version" is available as usual; then again, the last one (`PersonalSkillFiles.revisions` only archive directory is still in the version).
+  - Run:File Passes Import Skills `SkillsSync.imported` Sync to Sandbox `/opt/ultronpro/skills/imported/<Name>/`,Generate another one `scripts/manifest.json`(`SkillDeps.manifest`:By Extension and shebang Determinator,Sweep. Python import、`requirements.txt`、`package.json`The orders in the text.). The first time I ran his script, I filled it up. `apk:` / `py:` / `npm:` Dependency(See [`skill-scripts.md`](skill-scripts.md))。
+  Learn consistently, not to turn off switches (`MemorySwitches`); visitation patterns and evaluation are down.
+- ** teaches ULTRON-PRO** (`core/learn/teach/`, `app/teach/`, [`teach-ultronpro.md`](teach-ultronpro.md)): Dialogue + and free capsules can be accessed.
+  Click, press, enter, scroll and window switching from accessibility event only after a single sentence is confirmed and a point is "start demonstration " ; consecutive scroll and input merges.
+  The collection and suspension are accompanied by an accessible float (`TeachChip`, a window similar to the suspended capsule, without application for notice or suspension of the window) that says that it is being studied or has been suspended and can be suspended or closed; without starting, the stop is stopped and the access is cut off and no longer recorded.
+  The notification is only an additional reminder.
+  Always.,No switch.(`MemorySwitches`);The visitor mode and evaluation were shut down in order.
+  After the "end demonstration" is automatically organized into skills (`TeachRuntime`, organized in `core/learn/teach/TeachSummary.kt`), without any further change from users: first, `TeachRoute.fold` is conclusively reduced by the steps that people do only because they do (back to the desktop, find icons, click on App to "start <App>"), then `TeachDraft` is written by the light model (without the main model) and sends a dissensitized summary of the objectives and steps; and when the model is not matched, the machine rules are followed.
+  The summary page shows that the skills are sorted and a few steps are saved, and the user point "takes this skills away" is only activated and can "recognize" again.
+  Discard or start a new demonstration during the sorting, and the results are not written.
+  Draft `source: demonstrated`, pending confirmation of `TeachPublish.toPending`, does not go `skill_save`.
+  Take the skills catalogue; take it and remain on trial, and read it without matching the interface, and state that no test run has been successful.
+  Delete this track after abandoning, rejecting, deleting or collecting it.
+  No new tasks are started when collecting or suspending; no new processes will be picked up once the process is restarted.
+- **App knowledge self-study** (`core/learn/knowledge/AppKnowledgeLearning.kt`, `app/knowledge/AppKnowledgeFiles.kt`): Under the same switch, the dialogue interface is initiated and run in the mobile app. Each app that has been used and has built-in knowledge entries will be judged once (apps without entries will not be supplemented and will not be learned).
+  Draft `source: demonstrated`,The long run. `TeachPublish.toPending` - We're on our way.,I'm not leaving. `skill_save`。
+  The people who are going to take over the project, who are going to do it themselves, who are going to come back and do it.
+  Please give it the internal description of the App, the list of supplementary, ending and streamlining actions (with error codes, interfaces unchanged, without screen originals and words entered) and return the full text after the change: only the first thing is done, with 12 bars at most; there is no NONE to be filled with.
+  The request is targeted, answered or not completed for the reasons given; the returns are received as received (data are only on the mobile phone and are not allergic) and only the complete portion of such items is not collected with the password, the authentication code and so on (`SensitiveFilter`).
+  Up to one revision pending confirmation of each App is not for the one that is injected (the other is for first) and is not for sale; after the change in the one used (the receipt, filing, trial modification phase), the later amendment is for the other to be confirmed on-site, and the later version is for archiving, without always blocking the App draft; the latter is for trial, and the one that is for trial (old, uninjected and undeleted) is for official filing and is for archiving.
+  The injection is attached to the App description, and the identification in the trial was used for the unfinished task (`knowledge.learned_trial` of `feedback/loop.md`, verified as `knowledge.learned`).
+  The results of running a trial copy were formalized; two successive bad filings were learned from lessons learned, and the others were filed (`AppKnowledgeTrial`); and, like personal skills, the error of the model, the problem of operating environment, and the operational protection stoppage were not bad or bad (`SkillOutcomes.resultOf`).
+  The `RunLearning.draftApps` is drafted and is not presented on interfaces, nor is it mentioned on the result card: it is used for the positive and for archiving.
 
-## 12. 记忆与模型
+## 12. Memory and Model
 
-- **思考强度**:服务商在模型列表里写明了档位(`supported_reasoning_levels` / `capabilities.reasoning.effort` / DeepSeek 的 `effort.supported_levels`)的模型都能选(OpenAI 兼容协议的列表没写 `none`、而预设里官方文档写了时补上 `none`,免得关不掉思考),四种协议各有自己的发法:`ResponsesModel` 发 `reasoning: {effort: ...}`;`OpenAiCompatModel` 发 `reasoning_effort`;`AnthropicModel` 发 `thinking: {type: adaptive, display: summarized}` 和 `output_config: {effort: ...}`(选 `none` 时发 `thinking: {type: disabled}`);`GeminiModel` 发 `generationConfig.thinkingConfig`(`thinkingLevel`,选 `none` 时用 `thinkingBudget: 0`,开启时 `includeThoughts: true`)。
-  `ModelCatalog` 保留档位和顺序,随 `ListedModel.reasoningEfforts` 缓存;缺失与明确空列表区分。
-  Anthropic 列表按 `capabilities.effort.<档位>.supported` 和 `capabilities.thinking.types.<方式>.supported` 逐项照填:接受 `adaptive` 时档位是标了支持的那几级(由浅到深),也接受 `disabled` 的前面加 `none`;不接受 `adaptive`(只能 `enabled` 按预算思考)或不分档位的为空列表;接受的思考方式另存 `ListedModel.thinkingTypes`,经 `ClientSetup.thinkingTypes` 交给 `AnthropicModel`,不接受的那种不发。
-  Gemini 列表只有 `thinking` 一个布尔,不给档位。
-  `ReasoningOptions` 优先用列表;没报告时 Responses 一族(含 ChatGPT、xAI 登录)和 OpenAI 兼容协议给档位(兼容协议先按预设里官方文档写明的档位,对不上预设的第三方网关给通用手动档位;都带提示、默认不发字段),Messages、generateContent 不猜(各模型认的档位和写法不同,猜错了每次请求都被拒)。
-  实际走哪种协议由 `ProviderStore.adapterFor` 一处判断(订阅登录固定走这一家的接口,不跟列表里写的别的协议走),建模型和给档位共用。
-  `ReasoningControl` 在模型页的「高级设置」里按用途选择,`RoleChoices.reasoningEfforts` 按用途保存到 `uses.<角色>.reasoningEffort`,同一模型不同用途可不同;「用主模型」继承主模型强度,更换该用途模型时清掉它的旧选择。
-  默认不指定,旧配置不迁移出新默认;`ProviderStore.modelFor` 经 `ClientSetup` 传到适配器,只有明确选择才发。
-  聊天输入框「＋」面板的「思考程度」给单个对话另选主模型档位,存在对话旁文件 `<id>.settings.json` 的 `effort`(`ConversationSettings.effort`,不选跟随全局),任务和前台建模型时经 `ConversationStore.runReasoningEffort` → `effectiveRoles(mainOverride, mainEffort)` 替换全局主模型档位(「用主模型」的用途跟着它),只影响下一次任务。
-  回复上限按模型资料统一取值(`OutputLimit`;思考也算在 `max_tokens` 里);带工具调用的回合把思考块的签名连同收到它的地址存进 `Part.Thinking.opaque`(`SignedThinking`),只回传给同一个地址(`redacted_thinking` 同样回传),换了地址或关掉思考时不回传。
-  服务端拒绝所选档位时照常报错,不悄悄降档;去掉不支持的 `include` 重试时仍保留强度。
-  刷新列表后不再支持的已选档位保留并提示,可恢复默认。
+- **Thinking intensity.**:The server has a slot in the model list.(`supported_reasoning_levels` / `capabilities.reasoning.effort` / DeepSeek It's... `effort.supported_levels`)I can't get a model.(OpenAI The list of compatible protocols was not written. `none`And when the official document is written in the preset, `none`,I'm not gonna shut it off.),The four protocols each have their own way of doing it.:`ResponsesModel` Let's go. `reasoning: {effort: ...}`;`OpenAiCompatModel` Let's go. `reasoning_effort`;`AnthropicModel` Let's go. `thinking: {type: adaptive, display: summarized}` and `output_config: {effort: ...}`(Choose `none` Time `thinking: {type: disabled}`);`GeminiModel` Let's go. `generationConfig.thinkingConfig`(`thinkingLevel`,Choose `none` Time `thinkingBudget: 0`,On `includeThoughts: true`)
+  `ModelCatalog` keeps the slot and order with the `ListedModel.reasoningEfforts` cache; missing is distinguished from the clear empty list.
+  Anthropic List Press `capabilities.effort.<Trail>.supported` and `capabilities.thinking.types.<Modalities>.supported` Fill in line by item:Accept `adaptive` The slots are the levels that support.(From shallow to deep),Accept it. `disabled` - In front. `none`;Not accepted `adaptive`(Only `enabled` - Think about it in terms of budget.)Empty list without brackets;Accept the thought of saving `ListedModel.thinkingTypes`,The long run. `ClientSetup.thinkingTypes` Here. `AnthropicModel`,Not to accept the kind of non-sentence.
+  The Gemini list only `thinking` a Boolean, does not give slots.
+  `ReasoningOptions` priority list; the Responses family (including ChatGPT, xAI login) and OpenAI compatibility protocols are given slots (compatibility protocols are first written in the preset official document and not available for the preset third-party gateway to the general manual slot; both have a hint, default no-send fields), and Messages, generateContent do not guess (segregation and spelling are different for models, and each request is rejected if it is wrong).
+  The type of agreement that actually goes is judged by `ProviderStore.adapterFor` in one instance (subscription to log in to fix the interface to this home, not to follow the other protocol in the list), modeling and sharing of the slots.
+  `ModelCatalog` Retain slots and order,Whatever. `ListedModel.reasoningEfforts` Cache;Distinguished from the clear empty list.
+  Default does not specify, the old configuration does not migrate out of the new default; `ProviderStore.modelFor` is passed to adapter via `ClientSetup` and only sent if you have a clear choice.
+  The "Thinking Level" of the chat input box "+" panel gives the individual dialogue a different main model slot, the `effort` (`ConversationSettings.effort`, not following the global picture) with a dialogue side file, and the task and front-office model replace the global master model slot with the `ConversationStore.runReasoningEffort` → `effectiveRoles(mainOverride, mainEffort)` (the "Main Model" uses it) only affect the next task.
+  The response limit is based on the model data to be taken in a uniform value (`OutputLimit`; reflection is also counted in `max_tokens`); the round with the tool saves the signature of the thinker in `Part.Thinking.opaque` (`SignedThinking`) with its address received, only to the same address (`redacted_thinking` also returns), and changes the address or closes the thought without returning.
+  Service does not drop files when rejecting the selected slots, as usual; the unsupported `include` is kept in strength when retrying.
+  Saves the selected slots and suggests that they are no longer supported after refreshing the list, and the default is restored.
 
-- **记忆**(`core/learn/memory/`):三类 `MemoryKind`——事实、偏好、做法。
-  三类都记下即用、可撤销(做法以前要用户批准,存成待批准的读进来按生效处理,见 `MemoryStore`);记忆页按这三类分组列出。
-  只从用户自己说的话里记(`UserUtterances`,带着屏幕、浏览器页的页面说明、引的 ULTRON-PRO 的回答、附件时只收用户打的字,引的他自己说过的话也收,`UserWords.said`),不从屏幕和网页内容里记。用户亲口让记、内容又出自他自己的话的(`memory_save`、`memory_edit`、设置里手写、`profile_edit`、自动提取里引的是让它记的那句)照存,密码、号码也一样(`MemoryStore.add(userAsked = true)`);没开口让记的自动提取和 ULTRON-PRO 自己归纳的(`inferred`)才由 `SensitiveFilter` 挡密码、验证码、卡号、证件号。技能同理:用户亲口让存、自己写和改的不查(`SkillDrafter.validate(userAsked = true)`),自学和导入的草稿照查。
-  按这些规矩不收的写入是对那一条的答复,结果里标 `counts_as_failure=false`,不计入操作连续失败。
-  「让 ULTRON-PRO 自己归纳着记」(`MemoryStore.inferenceAllowed`,现在固定关,不给开关)打开时,用户本轮亲口让它记(认界面各语言里让它记的说法,见 `core/general/MemoryRequests.kt`)、引的又是让它记的那半句时,内容里带着用户没说过的具体值的也收,来源记成 `inferred`:开局注入、`memory_search` 的结果和记忆页都标明不是用户说的,交给核查时算工具查到的事实、不算用户给的事实。
-  工具 `memory_save`、`memory_search`、`memory_edit`;保存的引文只认本次用户原话,唯一例外是上一轮用户明确确认了紧挨着的再上一轮助手建议或提问,且本轮要求保存时已讨论的内容;更新和删除不放宽到上一轮,必须用本轮明确请求和 `memory_search` 最近一次结果里的稳定编号;多候选时本轮引文还须包含该精确编号,未搜索、编号不在候选、编号重复或目标不清时不改,变更进现有结果卡并可撤销。
-  任务结束后 `MemoryExtractor` 在后台从用户原话里提取(读过网页的运行不提取;还要求这次运行由对话界面发起、交出了回答,`RunLearning`)。
-  开局注入记忆(`MemoryContext`):记忆总量在全量预算以内就一条不落全给(预算随主模型窗口走:窗口的 1/16,夹在 `FULL_MAX_TOKENS` 与 `FULL_CAP_TOKENS` 之间,见 `MemoryContext.fullBudget`;置顶在前,其余按更新时间倒序),超了才退回只带置顶与检索到的相关条目(`MemoryIndex` 的 BM25),全量时做法也全给,检索时做法按相关度最多带 `MAX_PROCEDURES` 条;产品路径(`AgentLoop`)用自动模式,`Mode.Relevant` 保留老行为。
-  另有单独的用户画像(`ProfileStore`,工具 `profile_edit`,改动从下一个任务起生效)。
-  记忆、画像和任务摘要明文存储(`app/memory/EncryptedMemoryFile.kt` 经 `PlainData.codec`),随安卓系统备份换机带走(见「备份」)。
-  记忆没有开关:一直用、一直记、一直记任务摘要,只有访客模式和评测按次关掉(`MemorySwitches`);以前存的 `memory_settings.json` 不再读。记忆页没有全部清除,一条一条删;任务摘要不在页面上列,只给 ULTRON-PRO 查(`task_memory_search` 等)。
-- **模型**:四种接口——OpenAI 兼容(Chat Completions)、OpenAI Responses、Anthropic、Gemini(`core/model/`);另可用 ChatGPT 账号登录、用套餐额度(见下「Responses 与用 ChatGPT 登录」)。
-  模型分三个用途 `ModelRole`:主模型、看图模型、轻量模型。
-  语音转文字是第四种用途,但不在 `ModelRole` 里,另外存在统一的语音目录里(见 [voice-input.md](voice-input.md))。
-  每个用途选什么都是用户明说的(`RoleChoices`,在 `app/settings/ProviderTypes.kt`),没有按能力推断的默认分配:主模型是一个具体模型、一个模型组或还没选;看图是一个具体模型、「用主模型」或「不用」(新装默认不用);轻量是一个具体模型或「用主模型」(新装默认)。
-  选择不按能力标记拦(`ProviderStore.choose` 不拒绝),选具体模型时把对应标记记下:选作主模型记工具调用、选作看图模型记看图,运行时按这两个标记决定发不发工具定义、附不附图;看图「用主模型」时 `configFor` 给出主模型那条配置并把看图标记当真(用户说了它能看图),主模型自己办事仍按它存着的标记。
-  能力标签只作参考。
-  结局判定、记忆提取、路线匹配、规划任务阶段优先用轻量模型;简单步骤也交给它(「简单步骤交给轻量模型」已转正,评测可关)(`core/agent/ModelRouter.kt`,轻量模型不支持工具调用时不接手机步)。
-  「看图定位已验证」(`Capabilities.groundingVerified`)在设置 › 开发者选项里改,作用在当前看图模型那条配置上(`ProviderStore.setVisionGroundingVerified`),没有看图模型时不显示。
-  API Key 用密钥库加密保存(`app/settings/KeyCipher.kt`)。
-- **服务商预设**(`app/settings/ProviderPresets.kt`):预填接口类型、地址和能力初值,模型名和 Key 用户填。
-  国内:DeepSeek、通义千问、Kimi、智谱、硅基流动、火山方舟(豆包,模型名可填模型 ID 或接入点 `ep-…`)、MiniMax(国内站 `api.minimax.cn`)、阶跃星辰、腾讯混元(TokenHub `tokenhub.tencentmaas.com`)、百度千帆(`qianfan.baidubce.com/v2`);国外:OpenRouter、OpenCode Go、Anthropic、Gemini、OpenAI、xAI、Mistral、Groq、Cloudflare Workers AI;自己机器上跑的:Ollama、LM Studio;最后是「自定义」。
-  「OpenAI」的接口类型是 Responses(`ProviderConfig.Kind.OpenAiResponses`):官方文档写明新的主力模型调用工具必须走 Responses,Chat Completions 带工具会被拒;列模型同样是 `GET /models`。
-  其余都是 OpenAI 兼容。
-  Cloudflare Workers AI 的地址中带 `{account_id}` 占位符(`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`),表单对它不让改地址,单独给一个 Account ID 输入项(也收 dash.cloudflare.com 的账号页链接),由代码拼进地址。
-  添加「自定义」服务商时接口类型可选 OpenAI 兼容、Anthropic、Gemini、OpenAI Responses(`ProviderConfig.Kind.withApiKey`,Responses 排最后),选 Responses 的经 `ResponsesModel` 调 `{base}/responses`,列模型照样是 `GET {base}/models`;自定义的 Responses 和 Anthropic、Gemini 一样要填 Key(自定义服务商里只有 OpenAI 兼容可以不填,多半是本地服务,见 `AddForm.keyRequired`)。
-  `ProviderPreset.selfHosted` 的(Ollama、LM Studio)地址预填本机默认端口(`http://127.0.0.1:11434/v1`、`http://127.0.0.1:1234/v1`),表单里能改成电脑的局域网地址(`AddForm.urlEditable`,下面一句提示怎么改),Key 可不填(`AddForm.keyRequired`),存下的服务商名字仍用预设名。
-  README 里的预设清单由 `./gradlew updateReadme` 从这个文件生成(见 `ReadmeSections`)。
-- **列模型与连接服务商**:`ModelCatalog`(`core/model/ModelCatalog.kt`)调各家公开的列模型接口(OpenAI 兼容 `GET /models`、Anthropic `GET /v1/models`、Gemini `GET /v1beta/models`,后两者翻页),返回模型名和接口给出的能力(工具调用、看图、上下文长度、推理);接口没给的为空,由 `ModelOptions`(`app/settings/ModelOptions.kt`)沿用预设的初值并标为未确认。
-  失败按原因分类(Key 无效、网络、不提供列表等);归不进这些原因的状态码记为「返回的内容看不懂」,细节是状态码加服务端 JSON 里的原话(`ModelAccessErrors.jsonDetail`,不是 JSON 的只留状态码),界面上照「原因(细节)」显示。
-  列表接口 404 / 405 / 501 记为「不提供列表」,但单看它分不出这家真不提供列表还是地址、接口类型填错了,由下面的试调用来分。
-- **一个服务商、几种协议**:有的服务商(如订阅制的聚合服务)一个 Key 下的模型走不同协议,列表里每个模型带一张 `api` 表,键是协议(`chat-completions`、`messages`、`generate-content`、`responses`…),值里有这个协议的 `base_url`(兼容接口还可写 `compatibility.reasoning_field`)。
-  `ModelCatalog` 按 Chat Completions、Messages、generateContent、Responses 的次序取第一种会说的,记成 `ListedModel.endpoint`(`ModelEndpoint`:协议、地址、思考字段);一种也不会说的(如 `realtime`)记下协议名(`unsupportedApis`),`ListedModel.usable` 为假,`ModelOptions.merge` 不列出来、服务商的模型数也不算它,用户选不到必然失败的模型。
-  同一种写法里的能力也认:`capabilities.tools.supported`、`capabilities.reasoning.supported`、`limit.context`、`modalities.input`(有 `image/…` 即能看图)。
-  `endpoint` 随模型列表存在 `providers.json` 的 `services[].models[].api` 里(`unsupportedApis` 同处)。
-  建模型时 `ProviderStore.modelFor` 现查服务商记住的列表里这个模型的 `endpoint`,有就按协议选适配器(`ProviderConfig.Kind.of`:Chat Completions → `OpenAiCompatModel`、Messages → `AnthropicModel`、generateContent → `GeminiModel`、Responses → `ResponsesModel`)、用它的地址,没有就照旧按服务商的接口类型和地址;重新列过、地址换了,下一次建模型就用新的。
-  适配器自己接版本路径(Anthropic 接 `/v1/messages`、Gemini 接 `/v1beta/models/…`),列表地址末尾已有的 `/v1`、`/v1beta` 由 `ModelEndpoint.adapterBaseUrl` 去掉,不会重复。
-  服务商地址或语音服务自带的地址末尾带这一段的(如 `…/v1beta`),对话适配器(`AnthropicModel`、`GeminiModel`)、`GeminiTtsModel`、`GeminiImageModel`、联网搜索(`GoogleGroundingSearch`)、列模型(`ModelCatalog`)和转写(`Transcriber` 的 Gemini 分支)拼地址时也先去掉。
-  Key 都用服务商那一个。
-  兼容接口的思考回传(`OpenAiCompatModel`,不按服务商名字、地址或模型名判断):各家把思考放在 `reasoning_content`、`reasoning`,或 `content` 是分块数组、思考在 `thinking` 块里(文字块是回答);收到的思考记下收到它的地址和位置(`ReasoningVia`,存在 `Part.Thinking.opaque`),带工具的请求里原样放回原处(字段同名;分块的那家整条按分块放回,思考块在前)。
-  只回传从同一个地址收到的,别的地址、别的适配器给的思考不发,不认这些字段的服务商不会收到;不带工具的旁路调用不回传。
-  列表写明了 `reasoning_field`(`reasoning_content` 或 `reasoning`)的,来历不明的思考(旧版本存下的历史)也按它回传。
-  预设「OpenCode Go」就是这样:列表地址 `https://opencode.ai/zen/go/v1`(列表不要 Key),接口类型 OpenAI 兼容只是没写协议时的退路;只写了 `responses` 的模型(地址如 `https://opencode.ai/inference/go/openai/v1`)由 `ResponsesModel` 调用。
-- **Responses 与用 ChatGPT 登录**:`ResponsesModel`(`core/model/ResponsesModel.kt`)调 `POST {base}/responses`,一律 `stream:true`、`store:false`,每次把上下文都放进 `input` 数组:系统提示词放 `instructions`,对话里的系统消息改成 developer 消息,图片是 `input_image`(模型不能看图时换成一句占位),工具是 function 工具(`strict:false`),工具调用和结果是 `function_call` / `function_call_output` 条目。
-  默认只发 `model`、`instructions`、`input`、`tools`、`store`、`stream`、`include`;用户选择思考强度、速度档位时另发 `reasoning.effort`、`service_tier`,温度和输出上限不发(用 ChatGPT 套餐额度时不收)。
-  推理模型的思考请求加密内容(`include: reasoning.encrypted_content`),原样存进这一回合第一个工具调用的 `Part.ToolCall.opaque`,回放时放回工具调用前面(去掉只在服务端有意义的 `id`);服务端说不收 `include` 时去掉再发一次。
-  只有收到 `response.completed`(或 `response.incomplete`:`max_output_tokens` 记为输出被截断)才算成功,`response.failed` / `error` 按 `error.code` 归到 `ModelError`,流在收尾前断开当作网络故障(会重试)。
-  令牌由 `BearerToken` 给:API Key 固定不变;能换新的(ChatGPT)遇到 HTTP 401 先换一个再发一次。
-  用量从 `response.usage`(`input_tokens`、`output_tokens`、`input_tokens_details.cached_tokens`)记进 Token 用量。
-  「用 ChatGPT 登录」(`core/model/chatgpt/`,接口类型 `ProviderConfig.Kind.ChatGpt`)走 OpenAI 给开源、本机运行的 App 的那条路:公开客户端、没有密钥,授权码 + PKCE(S256),每次登录新生成 state、nonce、校验串。
-  `LoopbackCallback`(`core/model/oauth/`,和 OpenRouter 共用)在 `127.0.0.1` 上开一个系统挑的空闲端口,只收 `GET /auth/callback` 一次(别的路径回 404,state 对不上的回 400、接着等);回调到了先把登录做完——核对回调、换令牌、验 ID 令牌、看套餐权限,至多 20 秒——再把结果回给浏览器(浏览器那边一直等着这个连接):成功写「登录成功，回到 ULTRON-PRO」,失败写和界面同一句原因,页上的按钮是打开 ULTRON-PRO 的 intent 链接;超时或取消就关掉。
-  授权页 `https://auth.openai.com/api/accounts/authorize` 用系统浏览器打开:第一次用 `client_id=dynamic_agent_client` 注册,带 `agent_name_hint=Mika` 和本机标识 `ext_agent_host_id`(`urn:uuid:…`,每台设备生成一次);回调给出这个账号专属的 client_id,换令牌前就记下(`settings/chatgpt-host.json`,和本机标识放在一起,都不是密钥),之后换令牌、刷新、再登录都用它(再登录带上次的 ID 令牌和邮箱当提示,退出登录后不带 ID 令牌)。
-  `scope` 是 `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`,`resource` 是 `https://api.openai.com/v1`。
-  换令牌(`/api/accounts/oauth/token`,表单)后验 ID 令牌:按 `/.well-known/jwks.json` 验 RS256 签名,核对签发方、受众(= client_id)、过期和 nonce;授予的权限里没有 `chatgpt.tokens.use.direct` 就不算登录成功(`signInWithChatGpt` 把这些串起来)。
-  被拒的原因按 `ChatGptAuth.failureOf` 归类,界面和回调页说同一句人话、诊断信息里记下错误代码:返回的不是 JSON 的 403 / 429 是被防护拦下(`SignInFailure.Blocked`,换网络或稍后再试),代码或说明里有 `unsupported_country` / `region` / `territory` 是地区不支持(`SignInFailure.Region`),`invalid_grant` 是登录码过期或用过(`SignInFailure.CodeExpired`),`access_denied` 一类是用户没同意(`SignInFailure.Denied`),代码或说明里说了套餐、权限(`invalid_scope`、`plan`、`subscription`、`scope`)或授予的权限里没有套餐那一项才提 Plus、Pro(`SignInFailure.NoPlanScope`),其余是「ChatGPT 拒绝了这次登录(错误:代码)」(`SignInFailure.Exchange`);授权页带回的 `error` 也这样归,说不出地区、套餐的都算 `SignInFailure.Denied`。
-  登录期间 ULTRON-PRO 在后台、用户在浏览器里输密码和两步验证,安卓会冻结或回收后台进程,本机端口还开着却没人接,浏览器就一直等到超时、授权码也可能过期:所以登录不跑在界面的作用域里,而跑在 App 那一份 `ChatGptSignIns`(`app/settings/ChatGptSignIns.kt`,界面重建、退到后台都不断,同一时刻只有一次),开始时起前台服务 `ChatGptSignInService`(`specialUse`,挂在安静的「任务进度」频道上:「正在等你在浏览器里登录 ChatGPT」,带「取消」),起不来只记一句、登录照常;服务看着 `ChatGptSignIns.running`,登录一结束(成功、失败、取消、超时)就自己停。
-  最近一次登录失败(时间、类别、错误代码、脱敏后的一小段说明)只记在内存里,写进「复制诊断信息」。
-  整份登录(`ChatGptSession`:client_id、身份、令牌、到期时间、授予的权限)当作这家服务商的「Key」,经同一个 `KeyCipher` 加密存在 `provider-keys.json`。
-  访问令牌一小时过期:`ChatGptTokens` 在快到期(不到 5 分钟)或被拒时用刷新令牌换一组新的,新的刷新令牌和访问令牌一起存下,同一时刻只有一个在换;刷新令牌不能再用(`invalid_grant` 等)就清掉令牌、报「登录已失效」,网络或服务端一时出错令牌留着。
-  退出登录先在服务端注销刷新令牌(`/api/accounts/oauth/revoke`),确认不了也清掉本机令牌并说明;服务商、模型和用途都留着,再登录接着用。
-  删掉 ChatGPT 服务商时忘掉 client_id(下次重新注册,可以换账号),本机标识留着。
-  模型列表是 `GET https://api.openai.com/v1/models`(访问令牌),返回的 `models` 表只留 `visibility` 为 `list` 的、按服务端次序,名字取 `slug`、显示名取 `display_name`,`input_modalities`、`context_window`、`supported_reasoning_levels` 给了就填能力;都经 `ResponsesModel` 调用(`chatGptPlan`)。
-  套餐额度的错误:`subscription_sharing_usage_limit_exceeded`(或 HTTP 429)是额度到了上限(`ModelError.ChatGptLimitReached`),`subscription_sharing_user_not_eligible`(或 HTTP 403)是账号不能这样用(`ChatGptNotEligible`),都不重试,任务结局里说清原因和去哪看用量(chatgpt.com/settings/usage);`subscription_sharing_usage_unavailable` 等一时不可用的按 503 稍后重试。
-  界面:添加服务商目录里筛选下面那一行「用账号登录」面板里的 ChatGPT 一行,点开的面板里是「用你的 ChatGPT 套餐」和「使用 ChatGPT 继续」按钮(写明 Plus、Pro 可用、ULTRON-PRO 不另收费),第一次登录成功后说明一次用量走 ChatGPT 套餐;服务商详情里是账号(邮箱)、管理用量(打开 chatgpt.com/settings/usage)、退出登录或再登录,没有接口类型、地址和 Key。
-- **用账号登录(xAI、OpenRouter)**(`core/model/oauth/`):和 ChatGPT 并排,在「添加服务商」目录里筛选下面那一行点「用账号登录」打开的面板里(`settings/ui/models/AccountSignIn.kt`:三行,ChatGPT、xAI / Grok、OpenRouter;已登录的写「已登录」、点进详情,没登录的点开说明面板,点「继续登录」才开始;xAI 有风险提示;xAI、OpenRouter 的「改用 API Key」打开这一家自己的填 Key 页)。
-  登录都跑在 `ChatGptSignIns` 里(`SignInTarget` 认是哪一家,前台通知用账号登录的那两句),成功后列模型、存下、还没有主模型时选一个,再打开这一家的详情(`ModelSetupUi.signedInProvider`);详情(`ModelsScreen.kt`)是账号、状态、设为主模型、打开对方的账号页、退出或再登录,退出只清本机。
-  失败的类别和错误代码记进诊断信息。
-  本机回调 `LoopbackCallback` 和 `Pkce` 在 `core/model/oauth/`,ChatGPT 和 OpenRouter 共用;`SignInBrowser` 打开浏览器、回到 ULTRON-PRO、给回调后的结果页。
-  **xAI**(接口类型 `ProviderConfig.Kind.Xai`):登录、加密保存、刷新、调用 xAI 自己的接口四步分开。
-  走设备码(RFC 8628,`DeviceCodeClient`、`awaitDeviceGrant`):用户在浏览器里打开验证页、核对短码,App 按服务端给的间隔轮询换令牌(`slow_down` 再加 5 秒,连着 3 次连不上才算失败);面板上显示同一个短码、有效期和「复制码并重新打开确认页」;验证页的主机不在允许名单里就改开固定的官方页。
-  访问令牌、刷新令牌、设备码不进日志。
-  整份登录(`AccountSession`)按 API Key 同样加密存在 `provider-keys.json`;`AccountTokens` 在快过期或被拒时用刷新令牌换新的,刷新令牌不能再用就清掉、报「xAI 登录已失效」(`ModelError.SignInExpired.account`)。
-  `XaiAuth` 先读 `https://auth.x.ai/.well-known/openid-configuration`,签发方和设备码、令牌地址必须是 https 的 `auth.x.ai`(`OauthUrls`),否则停止。
-  客户端复用 xAI 官方命令行工具的公开登录入口(不是给 ULTRON-PRO 注册的),scope 含 `grok-cli:access` 和 `api:access`;面板在登录前写明复用风险。
-  调用是 `https://api.x.ai/v1` 的 Responses(`ResponsesModel`,`accountLogin`),HTTP 403 是订阅档位不能用这个接口(`ModelError.AccountPlanNotAllowed`,不重试,说明改用 xAI 的 API Key)。
-  **OpenRouter**(`OpenRouterAuth`、`signInWithOpenRouter`):官方 OAuth PKCE。
-  授权页 `https://openrouter.ai/auth` 带本机回调(`http://localhost:<端口>/auth/callback`,监听只绑 127.0.0.1)、S256 校验、`key_label=Mika` 和 state;回调 state 对不上回 400 接着等,没 code 没 state 是用户拒绝;`POST /api/v1/auth/keys`(JSON:code、code_verifier、code_challenge_method)换到一把 OpenRouter Key。
-  按 OpenRouter 预设存成 OpenAI 兼容服务商,Key 照常加密,`Provider.signIn` 记 `openrouter`(存在 `providers.json` 的 `services[].signIn`);授权来的和用户自己填 Key 的各是一家(`findOrAddProvider` 按来历分开),授权不顶掉用户的 Key,界面上写作「OpenRouter（账号登录）」。
-  退出登录删本机的 Key(`ProviderStore.signOutOpenRouter`),提示到 OpenRouter 的 Keys 页面删。
-  说明见 `docs/dev/account-signin.md`(也写了 Claude 订阅、Google 账号、MiniMax 账号为什么不做)。
-- **请求头与会话号**(`core/model/ClientHeaders.kt`):发给模型服务的每个请求(四种协议的适配器 Chat Completions、Messages、generateContent、Responses,一次性和流式,以及 `ModelCatalog` 列模型)都带 `ClientHeaders.of` 给的头,Key(或 ChatGPT 的访问令牌)的头仍由适配器自己加;「用 ChatGPT 登录」也带 `User-Agent`,它没声明会话头,会话号只在请求体里(见下)。
-  `User-Agent` 是 `Mika/<版本>`(App 用 `BuildConfig.VERSION_NAME` 交给 `ProviderStore`,core 不写版本号)。
-  有的服务商要求每段对话带一个固定的会话号(据此路由、复用提示词缓存,不带就拒绝):预设用 `ProviderPreset.sessionHeader` 声明头名(「OpenCode Go」的 `x-opencode-session`、xAI 的 `x-grok-conv-id`),连上时记在服务商上(`Provider.sessionHeader`,存在 `providers.json` 的 `services[].sessionHeader`;旧版本存下的没有这一项,读入时按地址对得上的预设补上)。
-  没声明的服务商不在头里发会话号,代码里不按服务商名字判断。
-  会话号是 `ModelSession.of(对话 id)`(UUID v3,不可逆,不把对话 id 本身发出去):`TaskEnvironment` 的三个模型工厂多一个 `ModelSession` 参数,`TaskRun` 按自己的对话建出主、轻量、看图模型,核查、结局判定、停止后的交代都用这几个,`TaskService` 起对话标题时也按同一个对话 id 取;同一段对话里每次运行、每个旁路调用的会话号都一样,换一段对话就不同。
-  会话号另外不论服务商声没声明都写进请求体:Chat Completions 和 Responses 发 `prompt_cache_key`(`ClientSetup.promptCacheKey`)。OpenAI 一系按提示词开头加这个键路由,ULTRON-PRO 所有用户的系统提示词和工具都一样,不带键时同一段对话的各步落在不同机器上,缓存几乎不中(#1500)。不认这个字段的服务端回 400(Chat Completions 也认 422)点了名时去掉再发,这个模型之后不带,和 `parallel_tool_calls` 同一套。
-  不属于任何对话的请求(列模型、连接测试)每次用 `ModelSession.fresh()` 的新号。
-- **明文 http**(`res/xml/network_security_config.xml`,清单里 `networkSecurityConfig` 引用):用户自己在本机、局域网跑的模型服务多半只有 http,所以整个 App 允许明文(`base-config cleartextTrafficPermitted="true"`),证书信系统的和用户自己装的(企业内网自签的模型服务要靠它)。
-  代码里没有别处拒绝 http:`ModelCatalog` 和适配器只要求是合法的 http(s) 地址,添加表单只要求以 `http://` 或 `https://` 开头。
-  添加服务商时,明文 http 又不在本机或局域网(`LocalHosts.isLocal`:localhost、127/8、::1、10/8、172.16/12、192.168/16、169.254/16、fc00::/7、fe80::/10、`.local`)的地址在表单下提醒一句(`AddForm.unencryptedWarning`),不拦着。
-  内置浏览器因此也能直接打开 http 网页:以前系统先拒绝(`ERR_CLEARTEXT_NOT_PERMITTED`)、`WebScreen` 再换 https 重开,现在按原地址打开,那段换 https 的重试只在设备策略或 WebView 仍拒绝明文时才用得上;https 页面里的明文子资源仍按 `MIXED_CONTENT_NEVER_ALLOW` 拒绝。
-- **网络代理**(`core/net/NetProxy.kt`、`ProxyAddress.kt`、`LocalHosts.kt`;设置在 `app/settings/NetProxyStore.kt`):设置 › 高级 ›「网络」组里的「网络代理」(`settings/ui/NetProxySettings.kt`,只在这一处改),填 `http://[用户:密码@]主机:端口`,也认 socks5、socks5h、https(`ProxyAddress.parse` 核对,写错了不存),空着是直连。
-  地址可能带账号密码,和服务商的 Key 一样经 `KeyCipher`(安卓密钥库)加密存成 `settings/net-proxy.bin`,不进明文偏好设置、不写日志,界面上只显示协议、主机和端口(`ProxyAddress.toString` 也不带账号密码)。
-  早先它只给容器用、存在 `container-proxy.bin`(另一把密钥):`NetProxyStore` 第一次读时解出来按新的存好、删掉旧文件。
-  - 谁走它:`NetProxy.shared.client(…)` 建的 OkHttp 客户端——`ProviderStore` 的模型客户端(四种适配器一次性和流式、语音转写、连接测试)和列模型、账号登录换令牌的客户端,`UpdateChecker`,内置浏览器的下载(`WebStack`);沙箱命令经环境变量(见第 6 节 sandbox)。不走它的:远程中转(`RelayGateway`)、运行记录导出(`OtlpSender`)。
-  - 怎么走:客户端装的是 `NetProxy.selector`(`ProxySelector`),每个请求现问:`LocalHosts.bypassesProxy`(`isLocal` 那几段,加不带点的机器名、`.lan`/`.home.arpa`/`.internal`、100.64/10)直连,别的走 HTTP 或 SOCKS 代理;SOCKS 时域名交给代理解析(socks5 与 socks5h 一样)。
-    `https://` 代理(先和代理握 TLS)OkHttp 不支持,`ProxyAddress.forApp` 为假,ULTRON-PRO 自己的连接直连、设置页写明只给容器用。
-    流式回复照旧逐段读,代理不改变读法。
-    设置改了 `NetProxyStore` 调 `NetProxy.changed()`:重新解析、清掉各客户端的空闲连接(正在进行的请求照旧走完)。
-  - 账号密码:HTTP 代理由 `NetProxy.authenticator`(OkHttp 的 `proxyAuthenticator`)在代理回 407 时、以及建 https 隧道前带上 `Proxy-Authorization: Basic`;同一请求带过还被拒就不再试。SOCKS 代理只能经全进程一个的 `java.net.Authenticator` 给:`MikaApp` 启动时装上 `NetProxy.socksAuthenticator`,它只回答协议是 SOCKS、主机端口都对上当前代理的询问,别的一律不答。
-  - 报错:`HttpSupport` 连接失败时,走了代理的请求按 `NetProxy.classify` 归类成 `ModelError.Proxy`(`ProxyFailure.Unreachable`:拒绝连接、找不到代理主机、连接超时、建隧道失败、SOCKS 握手出错;`ProxyFailure.AuthFailed`:代理拒了账号密码),HTTP 407 也算后者;读回复时断了之类照旧是 `Network`。
-    任务失败说明(`FailureCode.of` → `FailureTexts`)、试调用(`ModelSetupViewModel.proxyReason`)、列模型(`ListFailure.ProxyUnreachable` / `ListFailure.ProxyAuth`)都说是代理的问题,不说成 Key 或模型不对;连不上可重试,账号密码不对不重试,也不停用模型。
-  - 更新下载:系统下载服务(`DownloadManager`)不走 App 的代理,所以设了代理时 `ApkUpdater` 改由 `ProxiedApkDownload` 经代理在进程里下(先写 `.part`,完整了再改名;进程被杀算失败,重试即可),装的时候经 `UpdateFilesProvider` 给系统安装器只读地址;校验和以前一样。
-  - 内置浏览器(`cap/web/WebProxy.kt`):WebView 支持 `PROXY_OVERRIDE` 时经 androidx.webkit 的 `ProxyController` 给本进程所有 WebView 设上同一个代理,直连规则是 `LocalHosts.BYPASS_RULES` 加简单主机名;HTTP 代理要账号密码时 `WebTab.onReceivedHttpAuthRequest` 只回答当前代理的主机(每个标签的每次主文档加载至多 3 次,下次导航或刷新重新计数)。
-    WebView 不支持、或代理是带账号密码的 SOCKS(内核不支持 SOCKS 认证)时浏览器直连,设置页那一行写明。
-    没设代理时启动不为此加载 WebView。
-- **流式回复的读超时**(`core/model/SseStallWatch.kt`;读循环在 `HttpSupport.stream`):每个模型的读超时(「上下文与压缩」里的「读超时」,留空 120 秒,`ProviderModelFactory.buildModel` 按它派生客户端)是 OkHttp 的套接字读超时,按字节计:多久没有新字节才算超时。
-  SSE 允许服务端发注释行(`:` 开头)保活,OpenRouter 的文档写明它在等上游时会发 `: OPENROUTER PROCESSING`,目的就是防止连接超时;这样的流停住时(上游卡住、网关一直替它保活)字节不断,读超时就永远不触发。
-  所以读循环另记最近一行带内容的 `data:` 的时刻:之后来的只是保活行(注释、空行、`event:` / `id:` / `retry:`、数据为空白的事件——有的网关用空的 `data:` 行保活,分帧层不交出这种事件)、且距那一刻已超过两倍读超时,就抛 `SocketTimeoutException`,由同一个 catch 包成 `ModelError.Network`,和套接字读超时同样算一时的故障,照常重试、换备援。
-  取两倍而不是一倍:网关在模型思考期间也会保活,经这类网关用思考久的推理模型不能掐;用户调大读超时,这道上限跟着放大。
-  读超时为 0(不设)时没有这道限制;服务端完全静默时仍由套接字读超时在一倍内结束;带 `data:` 的心跳(Anthropic 的 `ping`)算数据,不触发。
-  非流式回复(整份 JSON)不经这个读循环。
-- **服务商与模型配置的存储**(`app/settings/ProviderStore.kt`):`Provider` 是一个已连接的服务商(id、名字、接口类型、地址,和最近一次列出的模型),`ProviderConfig` 是挂在它下面的一个模型(记 `providerId`,接口类型、地址照抄服务商的,建模型时 Key 取服务商的)。
-  模型配置是存储内部的一层,用户看不到:选模型时当场建(`ProviderStore.use`),没有用途再用它就删掉(每次改用途、删服务商和读入时整理;Key 按服务商存,删配置不动 Key)。
-  `providers.json` 里 `services` 存服务商(含记住的模型列表)、`providers` 存模型配置、`uses` 存三个用途的选择(`{"use":"model","config":<配置 id>}`、`{"use":"main"}` 或 `{"use":"none"}`);Key 经 `KeyCipher` 加密后存在 `provider-keys.json`,每个服务商一份。
-  旧版本只有模型配置、Key 按配置 id 存:读入时按 `ProviderConnection.keyOf`(接口类型、地址、名字)归成服务商,Key 取组里任一条的,再清掉按配置 id 存的。
-  旧版本的 `roles` 只记显式指定的配置 id:读入时把那时实际生效的分配写成 `uses`——主模型没指定就取第一个配置,看图没指定时主模型能看图就「用主模型」、否则不用,轻量没指定就「用主模型」(都只做一次,已迁移好的不再动,重复执行没有副作用)。
-  删除服务商时它下面的配置和 Key 一起删,用着它的用途退回默认(主模型变成没选,看图不用,轻量用主模型)。
-- **配置模型页**(`app/settings/ui/models/ModelSetupScreen.kt`,状态在 `ModelSetupViewModel`):上手时的「配置模型」和设置 ›「模型」(`app/settings/ui/models/ModelsScreen.kt` 只是不带引导的同一页)共用页面和状态,用户只管两块:用途(主模型、看图模型两张卡,每张写明选了什么:模型名、「用主模型」和主模型是谁、「不用」或未设置)、「高级设置」(轻量模型、各用途的思考强度和上下文、备用模型、模型组、决策模型)和服务商(每家一行,写明在给哪些用途干活)。
-  上手时服务商在前、没有服务商时添加表单直接摊在页面上,底部「下一步」选好主模型才可点;设置里用途在前,没有底部按钮,改动当场生效。
-  添加服务商选预设或自定义、填 Key 后「测试并保存」:先列一次模型,列得出(或服务不提供列表)后再试一次真调用——按 `ModelOptions.candidates` 的先后(这家自己的模型在前:模型名或显示名里有预设的 `ProviderPreset.familyTokens`,如通义千问的 qwen;再是列表明说能调用工具的;自家的同一档里按模型名里的版本新的在前(`settings/ModelOptions.kt` 的 `ModelVersion`:`x-3.1-pro`、`qwen3`、`claude-4-5`、`4o` 这类版本号,b / k 结尾的参数量、上下文长度不算;同版本正式版在前,`latest` 别名其次,`preview` / `exp` / `beta` 等在后;同一档里没写日期的在前,再按 `-2025-08-07`、`-0827` 这类日期新的在前;读不出版本的排在读得出的后面;不评 flash、pro、lite 哪档好,同版本照列表顺序;别家的模型不按版本排——服务商列表常常老模型在前,老模型可能已下线);其余照列表顺序;明说不会调用工具的、像向量 / 重排 / 语音 / 画图的不试——列表的 `type`、输出模态写明了照它(`ListedModel.chat`),没写看模型名里的词;一个候选都没有就试第一个)给模型一个无参数的工具 `get_time`、请它调用,回复上限 1024 个 token(够一次工具调用连同先想一想的模型的思考;Messages、generateContent 给;Chat Completions 不给,`max_tokens` 和 `max_completion_tokens` 各家认的不同,给错整个请求被拒;Responses 也不给,ChatGPT 套餐那条路不收 `max_output_tokens`),和真实任务走同一条建模型的路(`ProviderStore.probe` 用同一个 `modelFactory`,请求头、会话号照带,会话号用新的),最多等 20 秒(用 ChatGPT 登录不走这张表单,不试:登录本身就核对过了);Key 不对、少了服务商要的请求头在这里就露出来,服务端的报错原样显示、不存。
-  `ProviderStore.probe` 回 `ProbeResult`:回了工具调用(`ToolCalled`)算通过;只回了话(`NoToolCall`)说明接口通、这个模型却不会调用工具。
-  主模型只试一个(手填了模型名的用它,否则按上面的先后取第一个,即 `ModelOptions.defaultMain`;列表里写明 ULTRON-PRO 调不了的手填名不试),列模型这一步已经证明 Key 和地址是对的,所以试调用没通过时照样存下服务商和列表、不定主模型:页面在服务商列表下说为什么没通过(`ModelSetupUi.probeNote`),下面一个「选主模型」,这家记在 `ModelSetupUi.pickToProbe`;在它里面选主模型同样先试调用(从列表选走 `pick`,手填走 `pickManual`,主模型都经 `verifyMain`),不通在那家下面说原因、不选;再测试或选好主模型时收起。
-  适配器认「这个模型不行」用同一个 `core/model/ModelAccessErrors.kt`:HTTP 400 / 403 / 404 的报错内容里有不支持工具(「does not support tools」…)、这个账号用不了(「not activated」「not authorized to access this model」「does not have access to the model」「Model.AccessDenied」「未开通」「无权限」…,带上服务端原话)、没有这个模型(400 / 403 里的「model_not_found」「model not exist」「not found for API version」…,带上 JSON 报错里的原话)这几类说法时分别给出 `ToolsUnsupported`、`ModelNotAvailable`、`ModelNotFound`,模型已下线(「no longer available」「has been retired」「model … is deprecated」「已下线」…)也算 `ModelNotAvailable`、带原话;HTTP 429 只有说这个账号在这个模型上额度为零(「limit: 0」「"quotaValue": "0"」「doesn't have a free quota tier」)时算 `ModelNotAvailable`(等也没用,换模型才行,试调用接着试下一个),别的 429 照旧是限流或额度用完;其余照各适配器按状态码处理,401 一律是 Key 的问题,404 给出 `ModelNotFound`,同样带上 JSON 报错里的原话(不是 JSON 的不带)。
-  没列出模型(列表接口不存在,或列出来是空的)时不直接存:表单要一个模型名(`AddForm.noList`,输入框的例子按接口类型,`ModelSetupCopy.modelExample`),再测试就用它试调用,通了存成不提供列表的服务商并拿它当主模型,不通不存。
-  表单上随时有「手动填写模型名」(`AddForm.manual`,列模型出错且没手填时自动展开):填了(`AddForm.typedModel`)就只试这一个,列表列得出(有没有它)、列不出、出了别的错(Key 不对、5xx、回的不是 JSON)都照样试,试调用的结论说了算,通了连同列得出的列表一起存;列表里没有的记进 `Provider.typedModels`(随服务商存下,刷新列表不丢,`ModelOptions.ofProvider` 照样列出、`ModelOption.typed` 标「手填」);没手填时列模型出错照旧说原因(Key 不对就说 Key 不对)、不存;试调用回 404 时适配器给出 `ModelError.ModelNotFound(model)`,表单说清是哪个模型、模型名大概长什么样,自定义的还说地址或接口类型可能填错了。
-  自定义填的地址主机名和某个预设一样(`ProviderPresets.forHost`,自己跑的服务除外)时提醒改用那个预设,一点就换、Key 留着;地址就是预设的那个、接口类型却不同时一并说。
-  试调用得到回复的模型名记在 `Provider.verifiedModels`(随服务商存下;旧文件没有,那时不提供列表的不试调用)。
-  都成了才经 `ProviderStore.connect` 存下这家和列表(同接口类型、地址、名字的更新原来那家),名字是预设名;自定义的可以在表单里起名字(`AddForm.name`,至多 `ModelSetupViewModel.MAX_NAME` 个字符(按码点算,emoji 不会被截成半个),不填用 `AddForm.defaultName`:地址的主机名,地址是某家预设的用预设名,输入框的提示里写着这个默认名),同一个地址起不同的名字存成两家(例如同一个中转站的两个 Key),列不出说原因、不存。
-  连上第一家且还没有主模型时自动选它的一个模型。
-  选用途页(在 `app/settings/ui/models/ModelsScreen.kt`)看图顶上有「用主模型」「不用」、轻量顶上有「用主模型」,下面按服务商分组列全部模型(多时可按名字筛),标签只作参考、不过滤不置灰,每家下面都能手填模型名(不提供列表的、列表里没有要的),手填的先试调用(`ModelSetupViewModel.pickManual`,主模型还要会调用工具),通了才选上、记为核实过(列表里没有的也记为手填),不通在那家下面说原因;其余点一下即生效并返回。
-  不提供列表的服务商里在用、却没核实过的模型(`ModelSetupUi.unverified`),服务商那一行提醒「没测试通过」,详情页有「重新测试」(`ModelSetupViewModel.retest`)。
-  任务里模型调用 404 时,失败原因写明哪个模型不存在、去设置 › 模型检查模型名或改用对应的预设;服务端 JSON 报错里有原话时不断定模型不存在,改为照引原话(「服务端回复：…」)、说可能是模型名不对或服务那边暂时不可用,再给同样的检查建议(引在句中的原话去掉末尾一个句号,ChatGPT 额度、订阅档位两种的「服务端说明」也一样);这个账号用不了的模型写明是哪个、去设置 › 模型换一个或到服务商后台开通;不支持工具的写明换一个会调用工具的(`core/agent/FailureCode.kt` 的 `FailureCode.of` 与 `FailureTexts`;这几种轻量模型遇到了,本任务余下的步都用主模型)。
-  服务商详情(同一文件)是连接(状态、接口、地址、Key 可更换)、最多三个模型(在用的在前,标着给哪个用途干活)和「查看全部 N 个模型」、删除(删除前说清哪些用途要重新选);「全部模型」页搜索框固定在顶上,右上角刷新重新列一次。
-  点任一模型从底部弹出「用作」主模型 / 看图模型 / 轻量模型,和选用途页走同一个操作。
-  三个用途的名字、做什么和说明只在 `ModelsCopy` 里写一次。
-  打开选用途页或服务商页时,还没记住列表的服务商(例如旧版本迁移来的)列一次。
-- **Token 用量**(`core/model/usage/`):在源头记账,不靠各调用方自己记。
-  App 里能调用的模型只从 `ProviderStore.modelFor` 拿(`buildModel` 是它私有的),出去前一律经 `metered` 套上计量(`MeteredModel.kt`):名字、能力照旧,异常原样抛出,逐段文字照常回调;每次调用结束记一笔——服务商 id、当时的服务商名、模型名、用途(`UsagePurpose`,就是拿模型时的 `ModelRole`:「用主模型」的看图、轻量调用记在看图、轻量名下),带用量的记输入(含缓存命中)、输出、缓存命中的 token,没报用量的、抛错的(含取消)只记次数,不估算。
-  主循环、结局判定、看图、记忆提取、路线匹配、技能与 App 知识起草等旁路调用因此全都算上;列模型不是对话调用,不记。
-  Anthropic 流式回复的用量照接口文档按累计值取:`message_delta` 里带了整数值的字段(输出,也可能有输入和缓存)覆盖 `message_start` 的,没带的、null 或不是整数的沿用;有的兼容接口 `message_start` 里全是 0,真实数字只在 `message_delta` 里。
-  账本 `UsageLedger` 按 UTC 整点 × 服务商 × 模型 × 用途累计(本地午夜落在整点中间时,午夜之后的部分另记一格,主动能力的每日预算按本地日期算今天用了多少;本地时区每次现取,进程没退出时手机改了时区也跟着变),只存在本机 `files/usage-v1.json`(和其他设置一样是 JSON;键表一份,行是紧凑数组):记账只在内存里加,多线程安全,改动后约 2 秒由后台线程整份原子写出,进程被杀最多丢最后几秒;只留 400 天。
-  统计 `UsageQuery` 是纯函数,本地时区在统计时换算:「24 小时」是滚动的最近 24 个整点(含此刻所在的小时)按小时分,「7 / 30 / 90 天」是含今天的本地日历日、「自定义」是本地起止日期(含两头),按天分,超过 45 天按周分(从第一天起每 7 天一格,`UsageStep`);一个整点桶按它开始的时刻落到本地那天(夏令时那天照样对)。
-  每格带各服务商的 token,供叠起来画。
-  每个服务商有固定的先后(`ProviderUsage.order`:连着的按连接先后,删掉的排在后面、按最早记账的时间),配色按它取主题里的分类色(`MikaColors.series` 三种,其余灰色、在趋势图里归「其他」),换范围、选服务商都不变色;文字一律用 ink 色。
-  服务商删了历史还在,用记账时的名字加「（已删除）」。
-  用途只作为存储的一个维度,界面上不分用途;用量页不显示价钱(任务的费用估算见下一条)。
-  设置 › 模型 ›「Token 用量」进入独立页面(`Route.Usage`、`app/settings/ui/UsageScreen.kt`,没有下一层):时间(24 小时 / 7 天 / 30 天 / 90 天 / 自定义,下面一行写实际范围,自定义的带「改日期」)、总用量卡(始终是全部服务商:大数字、输入 / 输出 / 缓存命中 / 调用次数),然后三张图——「用量趋势」(按服务商叠起来的柱子,图例、两条虚线网格和右侧刻度,点一根看这一格的合计和各家用量)、「按服务商」横条排行(用量和占比,点一家选中、再点取消,选中时别家变淡、趋势图里别家淡到四分之一)、「按模型」横条排行(上面一排胶囊和服务商排行是同一个选择;选了只列这家的模型,横条是它服务商的颜色,占比按这一排算);页脚写没报用量的次数和「数字以服务商返回的为准」。
-- **费用估算**(`core/model/usage/Pricing.kt`):每个任务都用 `RunCost`(没有开关) 按计价、模型和时段累计 token,收尾时按价目表估一个金额区间(`TaskCost`:最低、最高、币种、`partial`),记进运行记录的 `model_calls` 事件;任务详情「更多详情」里按 `ChatTokensCopy.cost` 写「费用」,算不出价格(没有价目表的服务商、价目表读不到)时不写这一行。每个任务不设 Token 预算,跑飞由 ULTRON-PRO 定的步数上限兜住。
-  计价按服务商登记在 `Tariffs.all`(`Tariff`:只认官方接口地址、币种、计价时段、价目表来源),目前只有 DeepSeek(`DeepSeekTariff`,人民币,北京时间工作日高峰时段按两种价算区间);其他服务商的调用、没报用量的调用、价目表里没有的模型都记成没算进去(`partial`)。一次任务只按一种币种合计。
+- **Memory**(`core/learn/memory/`): Three categories of `MemoryKind` - facts, preferences, and practices.
+  All three categories are recorded as immediately available and can be revoked (previous user approval is required, and are stored for approval for reading and processing as of effective date, see `MemoryStore`); the memory pages are grouped according to these three categories.
+  Only from the user's own words.(`UserUtterances`,Page description with screens, browser pages, quotes ULTRON-PRO , the answer, the attachments are only typographically written,He's got his own words.,`UserWords.said`),Not from the screen or the web page. Users' statements and content are from their own words.(`memory_save``memory_edit`♪ Set handwritten, ♪`profile_edit`The one that's taken from the auto-extract is the one that's gonna make it remember.)Organisation,Same with the password and number.(`MemoryStore.add(userAsked = true)`);Auto-extracting without opening the door ULTRON-PRO I've been putting it together.(`inferred`)I'm not gonna let you do this. `SensitiveFilter` The same skills.:Users give up, write and change.(`SkillDrafter.validate(userAsked = true)`),Drafts of self-learning and import are checked.
+  The non-receipt of these rules is a response to the article, which resulted in the inclusion of `counts_as_failure=false`, which does not count as a continuous failure.
+  When ULTRON-PRO was opened (`MemoryStore.inferenceAllowed`, now fixed, not switch), the user's own turn was to make it remember (for the words it is recorded in the interface in the languages, see `core/general/MemoryRequests.kt`), and the phrase was to be quoted with the specific values that the user did not say, and the source was to be recorded as `inferred`: the opening of the game, the results of `memory_search` and the memory page, which were not mentioned by the user, and the facts that were not reported by the verification tool, but not by the user.
+  Tools `memory_save`, `memory_search`, `memory_edit`; Only this user's original message is recognized in the quoted text; the only exception is that the last user clearly identified the immediate next round of assistant suggestions or questions, and the content discussed at the time the current round is requested to be saved; updates and deletions are not relaxed until the previous round, and the numbering of the steady in this round and in the last `memory_search` result must be clearly requested and must be contained in the current round of quotations at multiple times, and the exact number must be included without searching, not iding, repeating or unclear targets, changing to the existing result card and revoking it.
+  `MemoryExtractor` is extracted from the user ' s original language at the end of the mission (reading the web page is not drawn; it is also requested that this operation be initiated by the dialogue interface and the answer is given, `RunLearning`).
+  `MemoryContext`: The total amount of memory is given within the full budget without a single loss (budget follows the main model window: 1/16 in the window between `FULL_MAX_TOKENS` and `FULL_CAP_TOKENS`; see `MemoryContext.fullBudget` in front of the top, with the rest in reverse order of the update time) and overturns the relevant entry with only the top and the search (`MemoryIndex` BM25) and is given to full time, with the search taking the relevant `MAX_PROCEDURES` bars at the relevant level; the product path (`AgentLoop`) retains the old behavior using automatic mode and `Mode.Relevant`.
+  There is also a separate user image (`ProfileStore`, tool `profile_edit`, change effective from next assignment).
+  Memory, portrait and mission summary are stored explicitly (`app/memory/EncryptedMemoryFile.kt` via `PlainData.codec`), and removed with the Android system backup (see "backup").
+  Memory does not have a switch: it is always used, kept and kept in the job summary, only visitors' mode and evaluation is turned off in order (`MemorySwitches`); previous `memory_settings.json`s are not read anymore. The memory page is not completely cleared, one strike; the task summary is not listed on the page and only is checked by ULTRON-PRO (`task_memory_search`, etc.).
+- ** model **: Four interfaces - OpenAI compatible (Chat Completions), OpenAI Responses, Anthropic, Gemini (`core/model/`); also logged in with ChatGPT account number and holstered (see "Responses and ChatGPT login" below).
+  The model is used for three purposes: main model, visual model, light model.
+  Voice-to-speech text is the fourth use, but is not in `ModelRole`, and is also in a unified voice directory (see [voice-input.md](voice-input.md)).
+  What is chosen for each use is clearly stated by the user (`RoleChoices`, in `app/settings/ProviderTypes.kt`) and is not assigned by default based on ability: the main model is a specific model, a model group or not yet selected; the visual chart is a specific model, a "master model" or "no" (new default is not needed); and a lightweight is a specific model or a "owner model" (new default).
+  Select not to use a capability tag (`ProviderStore.choose` does not reject) and mark the corresponding tags when selecting a specific model: the master model reference tool calls, selects a visual image, and at the time of running, the two marks decide not to send a tool definition and attach a map; when viewing the "master model", `configFor` gives the configuration of the main model and takes the image tags seriously (the user says it can see the map), the master model does it itself and still follows the tags it keeps.
+  Capability labels are used for reference purposes only.
+  The end-determination, memory extraction, route matching, priority for light-weight models during mission planning; simple steps are also given to them (the "simply step to light-weight model" has been corrected and measured off) (`core/agent/ModelRouter.kt`, light-weight model does not support mobile phone access).
+  The "`Capabilities.groundingVerified`" is modified in the setting of the › developer option, and is not shown when no graph model is shown on the configuration of the current graph model (`ProviderStore.setVisionGroundingVerified`).
+  API Key is encrypted in a key library (`app/settings/KeyCipher.kt`).
+- **Service Provider Presets** (`app/settings/ProviderPresets.kt`): Pre-filled interface type, address and initial capability value, model name and Key are filled in by the user.
+  National:DeepSeekand the commons of the people,KimiThe brain spectrum, the silicon flow, the volcano ark.(Bean buns.,Model name fillable model ID or access points `ep-…`)MiniMax(Domestic stations `api.minimax.cn`)♪ The stars, the information ♪(TokenHub `tokenhub.tencentmaas.com`)- I'm a hundred thousand sails.(`qianfan.baidubce.com/v2`);Abroad:OpenRouterOpenCode GoAnthropicGeminiOpenAIxAIMistralGroqCloudflare Workers AI;I ran on my own machine.:OllamaLM Studio;The last one is "auto-defined".
+  The type of interface for OpenAI is Responses (`ProviderConfig.Kind.OpenAiResponses`): The official document states that the new main power model caller must go Responses, Chat Completions, and the column model is also `GET /models`.
+  The rest is OpenAI compatible.
+  The Cloudflare 1KT 2KT has a `{account_id}` placeholder (`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`) in its address, and the form is for it to keep the address unchanged and to give a single Account ID input (also receiving account page links for dash.cloudflare.com) and to spell it in the address by code.
+  The OpenAI interface type is optional when a " custom " service provider is added, OpenAI compatible, Anthropic, Gemini, OpenAIK4KT (`ProviderConfig.Kind.withApiKey`, Responses last), Responses selected `ResponsesModel` to `{base}/responses`, the column model is `GET {base}/models`; the custom Responses and Anthropic, Gemini fill in Key (only OpenAI of the custom service provider is optional, most of which is local, see `AddForm.keyRequired`).
+  The default port for the `ProviderPreset.selfHosted` address (Ollama, LM Studio) prefiller (`http://127.0.0.1:11434/v1`, `http://127.0.0.1:1234/v1`), the local area address of the computer in the form (`AddForm.urlEditable`, how to change the next hint), and the name of the service provider stored (`AddForm.keyRequired`) are not filled in (`AddForm.keyRequired`).
+  The preset list in README is generated by `./gradlew updateReadme` from this file (see `ReadmeSections`).
+- **Column model and connection service provider**: `ModelCatalog`(`core/model/ModelCatalog.kt`) adjusts the public column model interfaces (OpenAI compatible `GET /models`, Anthropic `GET /v1/models`, Gemini `GET /v1beta/models`, the latter two turn pages), return the model name and the capabilities given by the interface (tool calling, picture viewing, context length, reasoning); those not provided by the interface are empty, and `ModelOptions` (`app/settings/ModelOptions.kt`) uses the default initial value and marks it as unconfirmed.
+  Cloudflare Workers AI Other Organiser `{account_id}` Placeholder(`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`),The form says it won't change the address.,One for me. Account ID Input Item(I'll take it. dash.cloudflare.com Account Page Link),Other Organiser
+  Optional interface type when adding a "Customized" service provider OpenAI Compatibility,Anthropic、Gemini、OpenAI Responses(`ProviderConfig.Kind.withApiKey`,Responses Last row.),Choose Responses The Book. `ResponsesModel` Tranquility `{base}/responses`,The column model is the same. `GET {base}/models`;Custom Responses and Anthropic、Gemini Same as the rest. Key(Only the custom service provider OpenAI Compatibility allows non-filling,Mostly local.,See `AddForm.keyRequired`)。
+- **One service provider, several protocols**: Some service providers (such as subscription-based aggregation services) use different protocols for models under one Key. Each model in the list has an `api` table, the key is the protocol (`chat-completions`, `messages`, `generate-content`, `responses`...), and the value contains the `base_url` of this protocol (the compatible interface can also be written as `compatibility.reasoning_field`).
+  README ..the preset list in the `./gradlew updateReadme` Generate From this file(See `ReadmeSections`)。
+  The ability to write in the same way is recognized: `capabilities.tools.supported`, `capabilities.reasoning.supported`, `limit.context`, `modalities.input` (with `image/…`).
+  `endpoint` is in the `services[].models[].api` (with `unsupportedApis`) of `providers.json` with the model list.
+  `endpoint`, which is a model in the list that `ProviderStore.modelFor` Current Checker Service remembers, has a protocol adapter (`ProviderConfig.Kind.of`:Chat Completions →`OpenAiCompatModel`, Messages →`AnthropicModel`, generateContent →`GeminiModel`, Responses →`ResponsesModel`), an address that is not used, the interface type and address of the service provider is not used; re-listed, the address is changed, and the next model is used.
+  The adaptor's own version path (Anthropic to `/v1/messages`, Gemini to `/v1beta/models/…`) is removed from `/v1`, `/v1beta`, which is already available at the end of the list address, and will not be repeated.
+  This segment is also removed from the end of the server address or voice service address (e.g. `…/v1beta`), the dialogue adaptor (`AnthropicModel`, `GeminiModel`), `GeminiTtsModel`, `GeminiImageModel`, the web search (`GoogleGroundingSearch`), the column model (`ModelCatalog`) and the transliteration (`Transcriber` Gemini branch).
+  Key used the service provider that one.
+  Thinkback of compatible interfaces (`OpenAiCompatModel`, not judged by the name, address or model name of the service provider): each family places its thinking in `reasoning_content`, `reasoning`, or `content`, which is a fractional group, thinking in `thinking` (text block is the answer); the thought received is recorded at its address and location (`ReasoningVia`, with `Part.Thinking.opaque`), and the request for the tool is put back in its original place (same name in the field; the entire article in the section is put back in the column and the section is in front).
+  Only those received from the same address are returned, and the other address, other adapter, is not given thought, and the service provider who does not recognize these fields will not receive it; no call is made by the side without tools.
+  The list shows that the thought of an unknown (old version of history) is also transmitted back to the `reasoning_field` (`reasoning_content` or `reasoning`).
+  This is the case with the preset "OpenCode Go" address: `https://opencode.ai/zen/go/v1` (list not Key), interface type OpenAI compatibility is only a back-track when no protocol is written; only the model of `responses` (address like `https://opencode.ai/inference/go/openai/v1`) is written for call by `ResponsesModel`.
+- **Responses and logging in with ChatGPT**: `ResponsesModel`(`core/model/ResponsesModel.kt`) calls `POST {base}/responses`, always `stream:true`, `store:false`, put the context into the `input` array each time: put the system prompt words into `instructions`, the system message in the dialogue is changed to developer message, the picture is `input_image` (replaced with a placeholder sentence when the model cannot view the image), the tool is the function tool (`strict:false`), and the tool call and result are `function_call` / `function_call_output` entries.
+  Only `model`, `instructions`, `input`, `tools`, `store`, `stream`, `include`; `reasoning.effort`, `service_tier`, temperature and output caps are not issued when users choose the thinking strength, speed slot.
+  The reasoning model is considered requesting encrypted content (`include: reasoning.encrypted_content`), stored in the original version of the first `Part.ToolCall.opaque` called in this round, and put back in front of the tool called (deleting only meaningful `id` at the service end); and removed from the service when the service provider said no `include` was taken.
+  Only successful `response.completed` (or `response.incomplete`:`max_output_tokens` recorded as output cut) was `response.failed` 4KT `error` returned to `ModelError` by `error.code`, which was cut off as a network failure (which is repeated).
+  The token is given by `BearerToken` to: APIK2KT to stay fixed; to exchange new (ChatGPT) for HTTP 401 to be sent again.
+  The amount of Token is recorded from `response.usage` (`input_tokens`, `output_tokens`, `input_tokens_details.cached_tokens`).
+  The path that OpenAI takes to open source, running App with ChatGPT login (`core/model/chatgpt/`, interface type `ProviderConfig.Kind.ChatGpt`): Open client, no key, authorized code + PKCE (S256), each login to generate new state, nonce, check string.
+  `LoopbackCallback`(`core/model/oauth/`,and OpenRouter Shared)Yes. `127.0.0.1` Up with an empty port selected by the system,Only `GET /auth/callback` Once.(Other paths back 404,state It's not right. 400And then wait.);We'll check the login for the login, check the switch, change the token, check the login. ID tokens, ration rights.,Up to 20 Seconds -- return the results to the browser(The browser's waiting for this connection.):"Logging in successful. Go back." ULTRON-PRO,Failed to write and interface for the same reason,The button on the page is open. ULTRON-PRO It's... intent Link;Turn it off if you're late or cancel.
+  The authorized page `https://auth.openai.com/api/accounts/authorize` is opened with a system browser: for the first time, registered with `client_id=dynamic_agent_client`, with `agent_name_hint=ULTRON-PRO` and with its own machine identification, `ext_agent_host_id` (`urn:uuid:…`, generated once per device); and before the change of token, which gives this account exclusive client_id (`settings/chatgpt-host.json`, with its own logo, is not a key), it is used for the change of token, refreshing, re-entry (and then entering with the last ID and postbox as a hint, without ID).
+  `scope` is `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`, `resource` is `https://api.openai.com/v1`.
+  Checking the ID tokens after changing the tokens (`/api/accounts/oauth/token`, form): Checking the signature of RS256 by `/.well-known/jwks.json`, checking the issuer, audience (= client_id), expiry and nonce; the authority granted does not count as successful without `chatgpt.tokens.use.direct` (`signInWithChatGpt` sets these strings).
+  The reason for the rejection is by `ChatGptAuth.failureOf` Category,The interface and the page are saying the same thing, and the diagnosis is recording the wrong code.:Not back. JSON It's... 403 / 429 It was stopped by the security.(`SignInFailure.Blocked`,Change the network or try again later.),It's in the code or description. `unsupported_country` / `region` / `territory` It's not supported by the region.(`SignInFailure.Region`),`invalid_grant` It's a login code that's expired or used.(`SignInFailure.CodeExpired`),`access_denied` The first is the user's failure to agree.(`SignInFailure.Denied`),The code or instructions say the food package, the rights.(`invalid_scope``plan``subscription``scope`)Or the right to a meal is not part of the right. PlusPro(`SignInFailure.NoPlanScope`),The rest is "ChatGPT We're turning down this login.(Error:Code)(`SignInFailure.Exchange`);From the authorized page `error` And so will he.,I can't tell you the area, the package. `SignInFailure.Denied`
+  Login Period ULTRON-PRO Pass passwords and two steps to verify in backstage, user in browser,Andre will freeze or recycle backstage processes,The port is still open and nobody's answering it.,The browser waits until the time is over, the authorization code may expire.:So login doesn't run in the interface field.,♪ And running in ♪ App That one. `ChatGptSignIns`(`app/settings/ChatGptSignIns.kt`,The interfaces are being rebuilt and backstageed.,Only once at the same time.),Start front-office service `ChatGptSignInService`(`specialUse`,Hang on to the quiet mission progress channel.:"I'm waiting for you to log in on the browser. ChatGPT,Take "Close"),I can't get up, I can't remember. I'm just going to log in.;The service is on the watch. `ChatGptSignIns.running`,Login End(Success, failure, cancellation, time out.)Just stop.
+  The latest login failure (time, category, error code, a little post-sensitization description) is only recorded in the memory and is written in the "reproduction of diagnostic information".
+  The entire login (`ChatGptSession`:client_id, identity, token, expiry time, privileges) is the "Key" of this service provider, which is encrypted by the same `KeyCipher`.
+  Access tokens expire one hour: `ChatGptTokens` replaces a new set of tokens with a new one when they expire (less than 5 minutes) or are rejected, with new tokens saved together with access cards, and only one at the same time; the refreshing token can no longer be used (`invalid_grant`, etc.) clears the token, the newspaper "entry is invalid" and the network or service end has an error when the token is left.
+  Exit login takes place at the service end by cancelling the refreshing token (`/api/accounts/oauth/revoke`), and by failing to confirm and clear the name and description; the service provider, model and use are kept and then login for subsequent use.
+  Delete ChatGPT service provider and forget client_id (register next, account number change), and keep this machine identifier.
+  Model list is `GET https://api.openai.com/v1/models` (access tokens), only `models` returns `visibility` tables that are `list`, in service-end order, are called `slug`, displaying name is given to `display_name`, `input_modalities`, `context_window`, `supported_reasoning_levels`; all call via `ResponsesModel` (`chatGptPlan`).
+  Error in the package: `subscription_sharing_usage_limit_exceeded` (or HTTPK2KT) is the maximum amount (`ModelError.ChatGptLimitReached`), `subscription_sharing_user_not_eligible` (or HTTP 403) is the account number that cannot be used (`ChatGptNotEligible`), and does not try again, the cause and the amount of which is to be used (chatgpt.com/settings/usage) at the end of the task; `subscription_sharing_usage_unavailable` is not available at any time.
+  Interface: Add to the server directory the following row of the "Login with an account" line of ChatGPT, the panel at point is "Use your ChatGPT package" and "Use ChatGPT to continue" buttons (identify Plus, Pro available, ULTRON-PRO free of charge), and indicate once-in-time ChatGPT set after first login successfully; the details of the service provider are account numbers (mail box), management usage (open chatgpt.com/settings/usage), exit or re-entry, no interface type, address and Key.
+- **Login with account number(xAIOpenRouter)**(`core/model/oauth/`):and ChatGPT Side,Filter the panel open with the "Input the account" at the bottom of the "Adder the server" directory(`settings/ui/models/AccountSignIn.kt`:Three lines.,ChatGPTxAI / GrokOpenRouter;Login written " Login" and click details,Unlogged points for the description panel,Just start with "continue to login.";xAI Risk hint;xAIOpenRouter "Replaced API Key* Open this house's own fill * Key Page)
+  The login is in `ChatGptSignIns` (whichever one is in `SignInTarget`, the two sentences that are entered in the account number of the front office ' s notice), the successful rear column model, the stored one, and the choice of one when the master model is not available, then the details of the family (`ModelSetupUi.signedInProvider`); the details (`ModelsScreen.kt`) are the account number, state, set as the main model, open the account page of the other, exit or re-entry, exit the only machine.
+  Failed category and error code to record diagnostic information.
+  This machine calls `LoopbackCallback` and `Pkce` in `core/model/oauth/`, ChatGPT and OpenRouter; `SignInBrowser` opens the browser, returns to ULTRON-PRO, returns the result page after the call.
+  **xAI** (Interface type `ProviderConfig.Kind.Xai`): Login, encrypted save, refresh, and call xAI’s own interface are separated into four steps.
+  Walking device code (RFC 8628, `DeviceCodeClient`, `awaitDeviceGrant`): Users open authentication pages in browsers, check short numbers, App exchanges commands according to the service-ended interval (`slow_down` plus 5 seconds, attached to 3 is unsuccessful); displays the same short code, validity period and "copying and reopening the confirmation page" on panel; the host of the authentication page is not on the allowed list to change the fixed official page.
+  Access tokens, refreshing tokens, and not log numbers.
+  The whole login (`AccountSession`) also exists as an encryption device for `provider-keys.json`; `AccountTokens` replaces it with a refreshing token when it is expired or rejected, so that it can no longer be used to clear it, and reports that "xAI login is invalid " (`ModelError.SignInExpired.account`).
+  `XaiAuth` first reads `https://auth.x.ai/.well-known/openid-configuration`, the issuer and device code, and the token address must be `auth.x.ai` (`OauthUrls`) of https, or else stop.
+  Client reuses the public login entry for the xAI official command line tool (not registered to ULTRON-PRO), scope includes `grok-cli:access` and `api:access`; panels write the reuse risk before login.
+  The call is Responses (`ResponsesModel`, `accountLogin`), HTTP 403 is a subscription slot that cannot be used (`ModelError.AccountPlanNotAllowed`, not retry, API9KT, which is changed to xAI).
+  **OpenRouter**(`OpenRouterAuth`, `signInWithOpenRouter`): Official OAuth PKCE.
+  Full Login(`AccountSession`)Press API Key Encryption also exists `provider-keys.json`;`AccountTokens` Use refreshing tokens for new ones when they are about to expire or rejected,"and you can't use it anymore.xAI Login is invalid."(`ModelError.SignInExpired.account`)。
+  Stored as a OpenRouter compatible service provider, Key is encrypted, `Provider.signIn` (`openrouter`) is encrypted, `openrouter` (`providers.json` exists); each of the authorized and user fills in Key (`findOrAddProvider` by history), authorized to not topple the user 's Key, with an interface writing "OpenRouter" (account login).
+  Exiting the Key (`ProviderStore.signOutOpenRouter`) login to delete the Keys page from OpenRouter.
+  The description is given in `docs/dev/account-signin.md` (also written on Claude subscription, Google account, MiniMax account).
+- ** requests the first-time participant, ** (`core/model/ClientHeaders.kt`): Each request for model services (the adapter of the four protocols Chat Completions, Messages, generateContent, Responses, one-time and current, and the `ModelCatalog` column model) is accompanied by the header given by `ClientHeaders.of`, and the header of Key (or ChatGPT) is still added by the adaptor himself; the "ChatGPT Login" also carries `User-Agent`, which does not declare a session header, but only a session sign in the requesting body (see below).
+  Authorization Page `https://openrouter.ai/auth` Bring the machine back.(`http://localhost:<Port>/auth/callback`,The wiretap is tied. 127.0.0.1)、S256 Verify,`key_label=ULTRON-PRO` and state;Rewind state I can't. 400 Wait.,Nope. code Nope. state It's the user who refused.;`POST /api/v1/auth/keys`(JSON:code、code_verifier、code_challenge_method)Change it to one. OpenRouter Key。
+  Some service providers requested that each session be accompanied by a fixed session number (by which route, repeat hint cache, reject without permission): the initial name of the `ProviderPreset.sessionHeader` was predefined (`x-opencode-session` "OpenCode Go", `x-grok-conv-id` "xAI" and the time was recorded on the service provider (`Provider.sessionHeader`, with `services[].sessionHeader` 7KT; none of the items were saved in the old version and the prefix on the address was added when read).
+  Undeclared service providers do not have headlines and codes do not depend on the name of the service providers.
+  See the description. `docs/dev/account-signin.md`(It's written too. Claude Subscriptions,Google Account number,MiniMax Why don't you do the account number?)。
+- **Requesting first call.**(`core/model/ClientHeaders.kt`):Every request sent to model services(Appendant for four protocols Chat Completions、Messages、generateContent、Responses,One-time and fluent,and `ModelCatalog` Column Model)Both. `ClientHeaders.of` Head.,Key(or ChatGPT Access tokens)The head is still attached to the adapter.;"Use ChatGPT "Loging" with `User-Agent`,It's not saying anything about the head of the meeting.,Session number only in request body(See?)。
+  Requests that do not belong to any dialogue (column model, connection test) are given a new number for `ModelSession.fresh()` at a time.
+- **Clear text http** (`res/xml/network_security_config.xml`, referenced by `networkSecurityConfig` in the manifest): Most of the model services that users run on their local machines and LANs are only http, so the entire App allows clear text (`base-config cleartextTrafficPermitted="true"`), certificates from the system and those installed by the user (self-signed model services in the enterprise intranet rely on it).
+  There is no other refusal in the code for http:`ModelCatalog` and adapter to require only a legitimate http (s) address and to add a form only to start with `http://` or `https://`.
+  When adding a service provider, the address of the specified http is not in the current or local area network (`LocalHosts.isLocal`:localhost, 127/8, ::1, 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10, `.local`) is not stopped by a reminder under the form (`AddForm.unencryptedWarning`).
+  The built-in browser can also open the http web page directly: the previously rejected (`ERR_CLEARTEXT_NOT_PERMITTED`), `WebScreen`, and then reopened (https) with the original address, and the https retry is only used when the device policy or WebView still refuses to specify; the specified subresources on the https page are still rejected by `MIXED_CONTENT_NEVER_ALLOW`.
+  Requests not for any dialogue(Column model, connection test)Every time `ModelSession.fresh()` New number.
+  The address may be a number password, which is stored electronically as `KeyCipher` by `KeyCipher` (Anzor Key Library), without explicit preferences, without logs, and only protocols, hosts and ports (`ProxyAddress.toString`) are displayed on the interface.
+  It was previously only given to containers, with the presence of `container-proxy.bin` (another key): `NetProxyStore` was unloaded with new storage and deleted from old files on its first reading.
+  - Who walked it: `NetProxy.shared.client(…)` built OkHttp client - model client of `ProviderStore` (four adapters one-time and streaming, speech transliteration, connection test) and column model, client for account login and token exchange, `UpdateChecker`, built-in browser download (`WebStack`); sandbox command via environment variables (see Section 6 sandbox). Don’t use it: remote relay (`RelayGateway`), running record export (`OtlpSender`).
+  - How to go: The client is installed with `NetProxy.selector` (`ProxySelector`). Each request now asks: `LocalHosts.bypassesProxy` (the paragraphs of `isLocal`, add the machine name without dots, `.lan`/`.home.arpa`/`.internal`, 100.64/10) direct connection, otherwise use HTTP or SOCKS proxy; SOCKS The domain name is handed over to the proxy for resolution (socks5 is the same as socks5h).
+    `https://` Agent (first and proxy) OkHttp does not support, `ProxyAddress.forApp` fakes that ULTRON-PRO has its own direct connection, setting page for packagings only.
+    The current response is paragraph by paragraph and the proxy does not change the reading.
+    The settings have been modified to `NetProxyStore` `NetProxy.changed()`: Re-define and clear the free connection of the client (the ongoing request is done as it is).
+  - Account password: HTTP proxy was taken by `NetProxy.authenticator` (OkHttp `proxyAuthenticator`) on the agent back to 407 and before the https tunnel was built; the same request was not taken and rejected, and SOCKS agent was only given a `java.net.Authenticator` to `NetProxy.socksAuthenticator` at the start of `UltronProApp`, which answered only that the protocol was SOCKS, and that the host port was asking the current agent, and none else.
+  - Error report: `HttpSupport` When the connection fails, the request that went through the proxy is classified into `ModelError.Proxy` according to `NetProxy.classify` (`ProxyFailure.Unreachable`: connection refused, proxy host not found, connection timed out, tunnel establishment failed, SOCKS handshake error; `ProxyFailure.AuthFailed`: proxy rejected the account password), HTTP 407 It can be considered the latter; if it is interrupted when reading the reply, it is still `Network`.
+    The job failure statement (`FailureCode.of` → `FailureTexts`), the test call (`ModelSetupViewModel.proxyReason`), and the column model (`ListFailure.ProxyUnreachable`4KT `ListFailure.ProxyAuth`) all refer to the agent as a problem, not to be said to be Key or the model not; they cannot be retried, the account code is not retried, and the model is used continuously.
+    Streaming back to paragraph after paragraph,The proxy does not change the reading.
+  - Built-in browser (`cap/web/WebProxy.kt`): WebView supports `PROXY_OVERRIDE`. When the `ProxyController` of androidx.webkit is used, the same proxy is set for all WebViews in this process. The direct connection rule is `LocalHosts.BYPASS_RULES` plus a simple host name; when the HTTP proxy requires an account and password `WebTab.onReceivedHttpAuthRequest` only answers the host of the current proxy (up to 3 times per main document load per tab, counting again on next navigation or refresh).
+    WebView does not support or is a account password-based SOCKS (kernel does not support SOCKS authentication) when the browser is connected, setting the line on the page.
+    Start without loading WebView for this purpose when no proxy is set up.
+- **-flowing replies read-timed ** (`core/model/SseStallWatch.kt`; read-cycle in `HttpSupport.stream`): The read-time of each model ( "read-timed" in "text and compression" , leave space for 120 seconds, `ProviderModelFactory.buildModel`-based client) is the OkHttp package-reading timeout, by by bytes: how long does it take to count time out without a new byte?
+  SSE allows the service-end comment line (`:` at the beginning) to save, and the OpenRouter document states that it will release `: OPENROUTER PROCESSING` when waiting upstream to prevent the connection from going up; such a stopover (upstream stuck, the gateway kept it alive) is byte constant and reading the delay never triggers.
+  - Internal Browser(`cap/web/WebProxy.kt`):WebView Support `PROXY_OVERRIDE` Time androidx.webkit It's... `ProxyController` To this process WebView Set up the same agent.,The direct line is... `LocalHosts.BYPASS_RULES` Add Simple Host Name;HTTP When the agent wants the account code `WebTab.onReceivedHttpAuthRequest` Answer only the current proxy host(Up to 1 per tab master document loaded 3 Number of times,Next navigation or refresh count)。
+  Double rather than double: the gateway will survive during model thinking, and the thought-long reasoning model cannot be strangled through such gateways; the upper limit is magnified by the user's turn-up reading time.
+  There is no such limit when reading timeout as 0 (without setting); service ends in twice the timeout when the service is completely silent; and the heart beat with `data:` (`ping` for Anthropic) counts data, which is not triggered.
+  Non-flowing responses (whole JSON) are not available on this read cycle.
+- **Service provider and model configuration storage** (`app/settings/ProviderStore.kt`): `Provider` is a connected service provider (id, name, interface type, address, and the most recently listed model), `ProviderConfig` is a model hanging under it (note `providerId`, the interface type and address are copied from the service provider, and the Key is taken from the service provider when building the model).
+  Model configuration is a layer of storage that users do not see: build on-site (`ProviderStore.use`) when selecting the model, delete it when there is no use for it (checking every change, delete service provider and read-in; Key by service provider and delete configuration).
+  Double, not double.:The gateway will survive the modeling.,A long-thinking reasoning model can't be strangled through a gateway like this.;Timeout for user-to-large reading,This is the upper limit that goes up.
+  The old version only uses model configuration, Key by configuration, id: when read, you are classified as a service provider by `ProviderConnection.keyOf` (interface type, address, name), and when Key takes any article from the group, you clear the id memory.
+  The old version of `roles` only notes the configuration specified in the visible format, and the allocation that actually took effect when id: was read into `uses` - the primary model takes the first configuration without specifying it, and the main model is "user model" when it does not specify the main model, or "master model" if it is not specified, or "master model" (both once, moved intact, repeated without side effects).
+  When removing the service provider, its lower configuration is deleted together with Key, using its use to return the default (the main model becomes unselected, the image is not used, the light-weight main model is used).
+- ** configuration model page ** (`app/settings/ui/models/ModelSetupScreen.kt`, status in `ModelSetupViewModel`): The "configuration model" and the "simulation model" (`app/settings/ui/models/ModelsScreen.kt`, only the same page without guidance) are shared and the user only has two sections: the use (two cards for the main model, the visual model, each of which is selected: the model name, the "owner model" and the main model, who is not needed" or not set), "high set" (light model, the thought strength and context of the various uses, the backup model, the model group, the decision model) and the service provider (one line for each, indicating which uses are being worked).
+  When the service provider is in hand, the form is placed directly on the page when there is no service provider, so the bottom "next" selects the master model to be served; the settings are used before, without a bottom button, and the change is effective on the spot.
+  Add preset or customize, fill Key Then "test and save":First set of models,Line(or the service is not available)And then try the real call again -- press. `ModelOptions.candidates` Order(This one's own model ahead.:Presetd in model name or display name `ProviderPreset.familyTokens`,As Thong Yi-jin asked, qwen;And the column says you can call the tool.;The same set of home-based versions of the new version of the model.(`settings/ModelOptions.kt` It's... `ModelVersion`:`x-3.1-pro``qwen3``claude-4-5``4o` This version number,b / k The number of parameters at the end, the length of the context, does not count;The same official version is in front of the same version,`latest` It's not a bad name.,`preview` / `exp` / `beta` Wait behind.;The one in the same file with no date.,Press again. `-2025-08-07``-0827` This kind of date is new before;The unreadable version is behind the readable version.;No comment. flashprolite Which one?,Same version in list order;The others are not in the same order. The list of service providers is often ahead of the model.,The old model may have been offline.);The rest in list order;It's like a vector that doesn't call. / Reorder / Voice / No drawings -- list `type`The output model is written to be taken.(`ListedModel.chat`),I didn't write the words in the model name.;I'm not even a candidate.)A tool for models without parameters `get_time`Please call it.,Response limit 1024 individual token(A tool to call with a thought of a model.;MessagesgenerateContent Here.;Chat Completions I'm not giving it to you.,`max_tokens` and `max_completion_tokens` Different families.,The entire request was denied.;Responses I'm not giving it to you.,ChatGPT The course of the meal is not taken. `max_output_tokens`),And the same way you're going to build a model as the real mission.(`ProviderStore.probe` Use the same `modelFactory`,Request header, session number.,New session number),At most. 20 sec(Use ChatGPT I can't log this out.,No, I'm not.:The login itself was checked.);Key No, no, no, no, no.,The service ' s error is shown and not available.
+  `ProviderStore.probe` returns to `ProbeResult`: Tool call (`ToolCalled`) is calculated; only `NoToolCall` indicates interface is used, but this model does not call the tool.
+  Only one main model will be tried.(I filled it with a model name.,Or we'll take the first one in the order above.,That's... `ModelOptions.defaultMain`;List ULTRON-PRO I'll give you a hand-written name.),This step in the column model has been proven. Key The address is right.,So, the pilot call goes through and saves the service provider and list, the master model.:Pages are on the list of service providers and say why they didn't pass.(`ModelSetupUi.probeNote`),The next "select master model",This family remembers `ModelSetupUi.pickToProbe`;Select the main model inside it and try to call it first.(Select From List `pick`,Hand over. `pickManual`,The main model is passing. `verifyMain`),It doesn't make sense to say why.;Closes when the main model is tested or selected.
+  The adaptor says "This model is not good" for the same. `core/model/ModelAccessErrors.kt`:HTTP 400 / 403 / 404 Unsupported tool in error reporting(does not support tools)This account doesn't work.(not activatednot authorized to access this modeldoes not have access to the modelModel.AccessDenied"Unopened" "unauthorized"...,Bring the service source.)No model.(400 / 403 "In"model_not_foundmodel not existnot found for API version,Take it. JSON The words in the wrong report.)These are the kinds of statements that are given separately. `ToolsUnsupported``ModelNotAvailable``ModelNotFound`,Model is offline(no longer availablehas been retiredmodel  is deprecated"Done")- Yeah. `ModelNotAvailable`Take the original.;HTTP 429 Only that this account is zero on this model.(limit: 0"quotaValue": "0"doesn't have a free quota tier)Time count `ModelNotAvailable`(It's not gonna work.,We'll change the model.,Test to move and try next),Something else. 429 As usual, it's a limit or a limit.;The rest of the adapter is processed by status code.,401 - It's always been. Key Issues,404 Give `ModelNotFound`,Same thing. JSON The words in the wrong report.(No, it's not. JSON Not with)
+  Models are not stored directly when they are not listed (list interfaces do not exist or are empty): the form requires a model name (`AddForm.noList`, input box examples by interface type, `ModelSetupCopy.modelExample`), then the test is used to test the call, the server that is stored as non-provider and the list is used as the main model, and it is not available.
+  There's a manual model name on the form.(`AddForm.manual`,Automatically expand column models when they are wrong and are not filled in hand):I'm filling it out.(`AddForm.typedModel`)Just one.,List Columns(Is there it?)I can't. I made other mistakes.(Key No, no, no.5xxNot back. JSON)Let's try it all.,The call is up to you.,Saved with the list from the rows;Not recorded in list `Provider.typedModels`(With the service provider,Refresh List Undisclose,`ModelOptions.ofProvider` We'll do it.`ModelOption.typed` Mark "handfill");There's been a mistake in the time column without hand-filling the usual reason.(Key Say it right. Key No, no, no.)I'm not alive.;Debugback 404 Time adapter `ModelError.ModelNotFound(model)`,The form says which model, what model name, what kind of model?,The custom also states that the address or interface type may be wrongly filled out.
+  The custom address hostname is the same as a preset (`ProviderPresets.forHost`, except for running services), when the alarm is changed to that preset, and the Key is kept; the address is the predefined interface type, but not the same.
+  The model name for which the response was received is recorded in `Provider.verifiedModels` (deposit with the service provider; no old file, no list untried call is provided at that time).
+  The name is a default; the name can be defined by a name in a form (`AddForm.name`, up to `ModelSetupViewModel.MAX_NAME` (not to be cut in half by code points), without the name of the host of the address `AddForm.defaultName`, which is a default name for a given family, and the default name is written in the hint of the input box), and the name of the same address is stored in two families (e.g. two Keys at the same transit station), without the reason being given or not being stored.
+  If you have the first one and you don't have it, you will choose it.
+  The optional page (in `app/settings/ui/models/ModelsScreen.kt`) has a master model "no" and a light-size top "master model" and is shown below as a list of all models by service provider (sift by name, many times), labels are used only for reference, filtering and dust, each home can hand-fill the model name (no list, no list), hand-filled first call (`ModelSetupViewModel.pickManual`, the master model also calls tools), selected and recorded as verified (and not in the list, also written by hand) and not used to explain the reasons below. The rest of the points are effective and return.
+  The list of non-list service providers is a model (`ModelSetupUi.unverified`) that is not verified, the service provider ' s reminder "failed " and the detailed page is "Retested " (`ModelSetupViewModel.retest`).
+  Models in Tasks 404 Time,The reason for the failure is to state which model does not exist, to set it up › Model check model names or change to corresponding presets;Service JSON When there are words in the error report, you don't assume the model does not exist.,Replace the text with the original text.("Sergeorial response:...")It's probably not a model name or a service service that's not available for the time being.,And give the same inspection advice.(Delete the last stop in the quote.,ChatGPT The same goes for the "service-end description" of the scale and the subscription slot.);This account is not a model to identify which one to set. › Models to one or service provider backstage.;Unsupported tool for writing to call(`core/agent/FailureCode.kt` It's... `FailureCode.of` and `FailureTexts`;These lightweight models have been encountered.,The rest of this task is based on the main model.)
+  Service provider details (the same document) are connections (state, interface, address, Key reversible), up to three models (to which use is indicated) and "see all N models" , delete (to which uses are re-selected before deleting); the "all model" page search box is fixed to top and re-set at top right corner.
+  Point any model pops up from the bottom as a "main model" for /, and the image model for / is the same operation as the selected use page.
+  The names, what and what to do for the three uses are written only once in `ModelsCopy`.
+  When you open the selected or service provider pages, you do not remember the list of service providers (e.g., the old version moved) once.
+- **Token usage** (`core/model/usage/`): Accounting is done at the source, not by each caller.
+  App The only model that can be called in is from `ProviderStore.modelFor` Take it.(`buildModel` It's private.),Before you go out, you'll be passing through. `metered` Set Measurement(`MeteredModel.kt`):Name, skills, same.,Unusual Throw,Rewind text paragraph by paragraph as usual;One per call closure - service provider idand then, the service provider, the model name, the purpose(`UsagePurpose`,It's when you get the model. `ModelRole`:The main model's visual, light-called, light-called.),Input with usage(With Cache Cache)♪ Output, Cache in life ♪ token,No charge, no error.(Including Cancel)Only number of times,No estimate.
+  The main cycle, ending determination, visualization, memory extraction, route matching, skills and App knowledge drafting are all counted accordingly; column models are not conversational calls and are not recorded.
+  The Anthropic flow-through interface document is taken by cumulative value: the fields (outputs, possibly input and caches) in `message_delta` that cover `message_start`, are not, are not, are not, are not, or are not, integers; there are `message_start` interfaces, all 0, and the real numbers are only in `message_delta`.
+  Account books `UsageLedger` Press UTC Full Point × Service provider × Model × Cumulative use(Local midnight falls in the middle of the point.,After midnight, a different one.,How much of the active daily budget is spent today on local dates?;Every time in the local time zone,The time zone changes when the process doesn't quit.),Only live `files/usage-v1.json`(Same as any other settings. JSON;One of the keys.,Lines are tight arrays.):Recording only in RAM Riga,Multi-linear secure.,Changed contract 2 Seconds written by the entire atom of the back-stage thread,The process is being killed for the last few seconds at the most.;Just stay. 400 God.
+- **Token Usage**(`core/model/usage/`):Keep your tab at source,It's not by the callers themselves.
+  Each cell with the service providers is a token, which is folded up for painting.
+  Each service provider has a fixed order (`ProviderUsage.order`: attached in consecutive order, deleted in the back, as early as the time of the account), and colours are given by the colour of the subject (`UltronProColors.series`, three types, the rest grey, in the trend map, as "others" ), with the range changed, the selection of the service provider being the same; the text is always in ink colour.
+  The service provider has deleted history and added the name "(deleted)" when it was posted.
+  The use is only a dimension of storage, with no use on the interface; the price is not shown on the measurement page (see the cost estimate for the mission in the next section).
+  Settings › Model ›Token Use '%1' to access a separate page(`Route.Usage``app/settings/ui/UsageScreen.kt`,There's no lower floor.):Time(24 Hours / 7 Oh, my God. / 30 Oh, my God. / 90 Oh, my God. / Custom,The following line will write the actual scope,Customised tape "change date"), Total used cards(Always the whole service.:Big numbers, inputs / Output / Cache / Call Number),And then three -- "Trend of usage."(Pairs by service providers,Legend, two dashed lines grid and right-hand scale,I'll take one of these and see the sum of the household sizes.)"Stand by Servicer"(Use and share,Click to select, cancel.,The others are down, the trend is down to a quarter.)Line by Model(The same choice is made for a line of capsules and service providers.;I picked a model for this one.,The strip is the color of its service provider.,The ratio is this one.);The number of times and "numbers are based on the service provider's return" are not reported in the script.
+- **Cost estimates**(`core/model/usage/Pricing.kt`):Every mission. `RunCost`(No switch.) Cumulative value, model and time period token,An amount range at the end of the schedule(`TaskCost`:Minimum, highest, most expensive,`partial`),Record running records `model_calls` Events;Click in Task Details "More Details" `ChatTokensCopy.cost` Write "cost.",It's not a price.(The price list is not read by the service provider without a price list.)Do not write this line from time to time. No task set Token Budget,Run by ULTRON-PRO Sets a maximum number of steps to go around.
+  The price is registered by the service provider in `Tariffs.all` (`Tariff`: only official interface address, currency, timing period, price list source), only DeepSeek (`DeepSeekTariff`, renminbi, Beijing time peak time between two price ranges); calls by other service providers, calls without a reported amount, and models not included in the price list are not recorded (`partial`).
 
-## 13. 运行记录
+## 13. Operation record
 
-电脑任务台经 `RemoteHistory` 只读接口查看手机保存的对话与运行。
-`PhoneHistory` 直接读 `ConversationStore`、`RunRecordStore` 和 `TraceStore`，按对话核对运行归属，活动任务读任务中心自己的状态。
-历史读取一直开着，没有开关，USB、私有网络、Tailscale 和自建网关都能读；发现响应里的历史开关字段固定为 true，留给旧版电脑端。
-新接口仍先过 `RemoteAccess`；模型请求与回复正文只在任务台显式展开时分页读取。
-控制接口继续只认 `RemoteTaskHub` 登记的任务，历史读取不扩大任务控制范围。
-任务状态附带实际 `"run_id"`，供前端将远程任务与同一历史轮次合并；任务台在原有可见页面的刷新调度中更新录制，保持所选轮次与草稿。
+The computer task desk views the conversations and operations of mobile phones via a read-only interface via `RemoteHistory`.
+`PhoneHistory` directly reads `ConversationStore`, `RunRecordStore` and `TraceStore`, checking the operational attributions by dialogue, and the active missions read their own status at the task centre.
+History reading is always on, there is no switch, and the USB, private network, Tailscale and self-built gateways are all read; historical switch fields in the response were found to be fixed to true and left to the old version of the computer.
+The new interface is still ahead of `RemoteAccess`; model requests and response body are only page-striped when the task table is visible.
+The control interface continues to recognize only the `RemoteTaskHub` registration tasks and historical reading does not extend the mission control.
+The task status is accompanied by actual `"run_id"` for the front end to merge remote tasks with the same historical rotation; the taskstation updates the recording in the refreshing schedule of the original visible page, maintaining the selected wheel and draft.
 
-每次运行写一份记录(`app/record/RunRecordStore.kt`,由 `MikaApp.runRecords` 持有一份,和 core 的运行账本 `RunStore` 不是一回事):`files/runs/<时间>-<编号>/` 下的 `run.json`、`events.jsonl` 与画面截图,保留 7 天内的全部且至少最近 30 次,再按总字节上限从最旧的删起。
-事件类型见 `core/run/record/RunEvent.kt`(模型回复与用量、工具结果、观察、活动、确认、接管、来源、压缩、结局判定等);写入前由 `Redactor` 遮掉密码框输入和像密钥的字符串。
-界面上「查看过程」打开时间线(`app/task/ui/RunTimelineScreen.kt`):顶部是目标、标准、结局、用时,模型调用次数等细节收在「更多详情」里,下面用竖线步骤(`components/StepLine.kt`)逐步列出,点有画面的步骤看当时的画面。
-任务在跑时对话页的步骤下面就有「运行过程」:编号按卡片所在的对话取(`TaskCenterState.run(对话).runId`,和结束时的 `endedRunIds` 同一个来处,不用服务对外那份显示中的编号);页面顶上结局写「进行中」,每秒重读一次记录、步骤往下长,不自动滚到底;有结束记录或任务已不在(`RunTimelineViewModel` 的 `alive`,进程被杀、记录没写完的那种)就停。
+History reading is always on, no switch.USBprivate networks,Tailscale Read both the user and the self-build gateway; historical switch fields found in the response are fixed to true, leave it to the old version of the computer.
+Type of event is shown in `core/run/record/RunEvent.kt` (model response and usage, tool results, observation, activity, confirmation, taking over, source, compression, ending determination, etc.); before writing, a password box entered and a key-like string is hidden by `Redactor`.
+The "See process" on the interface opens the time line (`app/task/ui/RunTimelineScreen.kt`): the top is the target, standard, ending, time, the number of calls to the model is included in more details, and the steps below are shown in vertical steps (`components/StepLine.kt`), with a visual look at the picture.
+Mission status with actual `"run_id"`, for the front end to merge remote tasks with the same historical rotation; the taskstation updates the recording in the refreshing schedule of the original visible page, maintaining the selected rotations and drafts.
 
-「查看过程」里的「导出本次记录」(`app/task/RunRecordZip.kt`):先用 `RunRecordStore.copyTo` 取一份快照(任务还在跑也不读到写了一半的目录),再按电脑拉取运行记录那一套(`RunRecordExport`)脱敏成 `run.jsonl`,和 ULTRON-PRO 自己的日志(`logs/`)、崩溃记录(`crash/`,按诊断信息那一套脱敏)一起打成 zip,交给系统分享面板(和任务报告分享同一个出口);不带截图。
+The "Export this Record" (`app/task/RunRecordZip.kt`) in "See Process": First, a snapshot (the mission is still running and half-reading a directory) is taken from the one (`RunRecordExport`) that runs the records, and then a computer is drawn from the one (`run.jsonl`), which is used to make `run.jsonl`, and ULTRON-PRO's own log (`logs/`), crash record (`crash/`, which is dissensitized by diagnostic information) is made to zip, which is given to the system sharing panel (and the mission report shares the same export); and without a screenshot.
 
-崩溃记录与最近日志(`app/diag/`):
-- `CrashGuard` 在进程一起来就装上:全局没接住的异常写进崩溃记录再交给原来的 handler;安卓 11 起读系统记下的上次退出原因,把 ANR、native 崩溃、低内存被杀补进同一份记录。
-- `CrashRecords`:`files/crash/` 下一次崩溃一个文件,最多留 20 个;10 分钟内崩 3 次算连着崩,这时启动不自动拉起渠道、主动能力这些后台活。
-- `MikaLog`:进程内的环形日志,留最近 300 条警告和错误;定期、崩溃时、收诊断信息或导出记录时落到 `files/logs/recent.log`,进程起来时把上次的改名成 `previous.log`。App 主干的警告和错误一律经 `MikaLog.w` / `MikaLog.e`(照样进 logcat),不直接调 `android.util.Log.w/e`,这样都能随诊断带出;`Log.i/d` 只进 logcat。
+Breaking Record and Recent Log (`app/diag/`):
+- `CrashGuard` is installed as soon as the process comes up: exceptions that are not caught globally are written into the crash record and then handed over to the original handler; starting from Android 11, the last exit reason recorded by the system is read, and ANR, native crash, and low memory kill are added to the same record.
+- `CrashRecords`:`files/crash/` The next time a file crashes, a maximum of 20 files will be left; 3 crashes within 10 minutes are considered consecutive crashes. At this time, background activities such as channels and active capabilities will not be automatically started.
+- `UltronProLog`: a circular log within the process, leaving the last 300 warnings and errors; it falls to `files/logs/recent.log` periodically, when crashing, when collecting diagnostic information or exporting records. When the process starts up, the last one is renamed to `previous.log`. Warnings and errors of the App trunk are all passed through `UltronProLog.w` / `UltronProLog.e` (still entered into logcat), not directly called `android.util.Log.w/e`, so that they can be brought out along with the diagnosis; `Log.i/d` only enters into logcat.
 
-电脑侧用同一份落盘记录排障(`core/remote/RunRecordExport.kt`,`app/task/RemoteRunExport.kt`):`GET /api/v1/tasks/{id}/export`(CLI `mika task export`)按任务编号或运行记录编号导出,头里写 `task_id`、`conversation_id`、run_id,`exportFormat` 为 1。
-导出时字符串再过一遍 `Redactor`。
-只认 `RemoteTaskHub` 收件索引里、且属于这次请求所用令牌位的任务（网络令牌位：局域网、私有组网与远程网关共用；USB 令牌位；换令牌不改变归属，见 `RemoteOwnership`）；运行概要里的来源字段和缺失索引都不能代替归属校验，手机上发起的运行不导出。
-进行中、或任务已交但记录还没开,标 `partial`。
-不读截图文件,也不附带 OTLP Trace。
-运行记录一打开,`TaskRun` 把编号记到对应的收件上,进程重启后按任务编号仍能导出。
+The computer side is shown with the same drop-down record (`core/remote/RunRecordExport.kt`, `app/task/RemoteRunExport.kt`): `GET /api/v1/tasks/{id}/export` (CLI `ultronpro task export`) is exported by task or running record number, with the headlines `task_id`, `conversation_id`, run_id, `exportFormat` being 1.
+A string is re-examining the `Redactor` when exporting.
+Only tasks that are identified as part of the `RemoteTaskHub` in-receiving index and which belong to the token slot used in this request (web tokens: LAN, private group network and remote gateway; USB tokens; change tokens not to change attribution; see `RemoteOwnership`); neither source fields in the runout summary nor missing index are substitutes for attribution verification, and no operation initiated on the mobile phone is exported.
+In progress, or the assignment has been submitted but the record is not yet open, mark `partial`.
+No screenshot files are read, nor are there any OTLP Trace attached.
+When running records are opened, `TaskRun` records the numbering on the corresponding incoming and the process is re-started and exported by task number.
 
-**详细 Trace** 默认关闭。调试版和性能测试版可在「设置 → 开发者选项 → 运行记录」开启，从下一次任务起采集，关闭即停录。四种模型接口的每次主循环请求（含重发）和顶层工具调用各记一个 span。在「查看过程 → 详细 Trace」可对照同一模型相邻请求中首个变化的块，缓存用量未上报与命中为零分开显示。
+** details Trace** by default. Debug and performance test versions can be started in "Set the developers options run records " and collected from the next task, and will be closed and closed. Each request (re-export) for four model interfaces and top-level tool call one span each. In " View process Quote Trace" the first change in the same model's adjacent request, the cache amount is not reported separately from the one that was not shown.
 
-- 「保存本次 Trace」默认导出只含诊断元数据的 OTLP Protobuf 文件（`.pb`）。勾选「附带脱敏正文」才保存 ZIP，内含同一份 `trace.pb` 和按 span ID 命名的脱敏正文。
-- 在「详细 Trace」点「通过 OTLP/HTTP 发送」，填写完整的 traces 接收地址，可选填鉴权头。确认后只发送默认 `.pb` 的诊断元数据，鉴权值仅用于当次请求。公网地址须用 HTTPS，本机、局域网 IP 和解析到本地地址的 `.local` 名称可用 HTTP。界面显示接收确认、拒收的 span 数或 HTTP 错误，发送失败后仍可在本机查看或保存归档。
-- 遇到「部分记录」，先看根 span 的 `mika.trace.partial_reasons`。要定位截断的块，查看模型 span 上 `mika.trace.truncated` 事件的 `mika.block.path` 和 `mika.truncation.reason`。单次运行的正文预算为 8 MiB，最多记录 1,024 个子 span。
+Do Not Read Screenshot File,And no one. OTLP Trace。
+- The full traces receiver address is filled in at the "Detail Trace" point, "Send via OTLP/HTTP". Only default `.pb` diagnostic metadata are sent after confirmation, and the AA values are used only for current requests. The public network address is to be viewed or archived on this machine using HTTPS, local area network IP, and resolves to a local address. The HTTP is available. The interface shows confirmed, rejected span numbers or HTTP errors.
+- When you encounter a "partial record", look at a `ultronpro.trace.partial_reasons` root. To locate the block that was cut off, see `ultronpro.block.path` and `ultronpro.truncation.reason` for the span events on the model span. The single running body budget is 8 MiB, recording 1,024 items up to span.
 
-应用私有归档的总容量默认 100 MiB，可在开发者选项中调整。空间不足时先清理最旧的已结束归档，正在录制或导出的归档会保留。
+Apply the total capacity of private archives by default 100 MiB, which can be adjusted in the developers' option. Cleans up the old and closed archives when space is insufficient. The archive that is recording or exporting will be kept.
 
-**每件事一份小结**(`core/run/record/RunMetrics.kt`):`RunMetrics.of(events)` 是纯函数,只看运行记录里的事件;时间都从开始事件算起(之前载入知识、连手机的准备不计)。
-- 总时长到结局事件(没结束的到最后一个事件,结局记 unfinished);结局另带失败类别(结局事件的 `kind`,即 `FailKind` 的小写名)和交出回答后判的结局。办成 = 报了成功(含没能核实的),且没被判成只办了一部分或办不到。
-- **第一次反馈**:开始到用户第一次看到这次运行的实际进展——最早一条真执行了的模型回复到手的时刻(回复事件的 `repliedAtMs`;带调用的回复执行完才记,所以另记到手时刻),这时界面显示它的进度说明、要做的事或回答;或最早一条活动(回放不经模型时第一步做完)。改派掉的轻量模型回复不算;回答逐段显示时第一段字更早,没有记录,不算。
-- **和模型来回**:模型回复事件数(主循环的请求,含改派掉的轻量模型回复);token 是这些回复的用量之和,没报用量的另计次数。旁路调用(核查、看图、压缩)和失败重试不发回复事件:运行把 `RunUsageTally` 放进自己的协程上下文,`metered` 套上的模型每次请求顺手加一笔,收尾时记成一条 `RunEvent.ModelCalls`(全部请求、没报用量的次数和 token)。交出回答后的结局判定、记忆提取在这个上下文之外,只进 Token 用量页。
-- **时间去向**:模型思考是各回复的请求耗时之和(重试前失败的请求和退避另记);读屏 / 操作是顶层工具调用(模型调的、回放的)的执行耗时,按唯一执行入口给活动定的种类分(工具声明的风险是只读的算读,其余算操作),没有新加计时点。一批动作、页面脚本的外层调用耗时已含子步:子步里的读计入读,余下算操作,不重复计;等待、问用户、请确认、交给用户这类控制调用不算读也不算操作。其他 = 总时长减这三项:等用户、重试退避、控制调用、核查和其余开销。
-- **一步慢在哪**:执行入口(`ActionExecutor`)每次调用在协程上下文里装一个 `core/tool/StepTimer.kt`,`ScreenSession.withScreen` 等界面稳定、手机端口的 `EventClock.awaitQuiet` / `awaitChange`、网页端口的 `waitStable` 往里记等界面的时间(层层套的等待只量最外层),`TextInput` 一段一段打字记打字时间;手机端口的读屏(`snapshot` / `peek`)、截图(`screenshotPng`)、认字(`readVisibleText`)和动作本身(`verified` 里注入手势、按键那一下)也各记一项;连同为节奏停的(`waitMs`)记成 `tool_result.timing`(`StepTiming`:`settleMs` / `typeMs` / `paceMs` / `readMs` / `shotMs` / `ocrMs` / `gestureMs`,全是 0 不记)。
-  各项互不重叠(套在另一项里的只算最外层,比如等界面里的读屏只算等界面),都含在那次调用的耗时里,减下来剩的是找控件、核对、拼结果;脚本、一批里的子步各装各的,不进外层。
-  小结把各步的逐项加起来,评测汇总多「其中等界面稳定 / 节奏停留 / 打字占比」和「其中读控件树 / 截图 / 认屏上文字 / 动作本身占比」几行。
-- **开局慢在哪**:第一次问模型之前,`AgentLoop.reportOpening` 记一条 `opening_ms` 状态事件,按段给毫秒数:`opening`(整理原话、找记忆)、`tools`(预先展开工具组)、`apps`(读已装 App)、`knowledge`(匹配知识)、`stages`(任务阶段)、`candidates`(找话里可能指的已装 App)、`context`(拼开局上下文)、`replay`(回放路线)、`ask`(第一步问模型前的准备)。每次运行只记一次。
-- 运行记录的写线程边写边算(`RunMetrics.Builder`,只留每个工具结果的几个数字),关上时把小结交给 `RunMetricsStore`:`files/run-metrics.jsonl` 一行一份,只留最近 500 份,不随 30 次的运行记录清理;判了结局再补进去。读不出的行跳过,写是整份换上。主循环上没有多一次读写。
-- 界面:「查看过程」顶上一行「共 2 分 13 秒 · 和模型来回 14 次 · 8.6 万 Token · 第一次反馈 3.2 秒」,点开是模型思考 / 读屏 / 操作 / 其他的用时与占比、输入 / 输出 / 缓存命中的 token、步数(`app/task/ui/RunMetricsUi.kt`;token 的写法和 Token 用量页同一个)。
-  对话页上不用点开也看得到(`app/chat/ui/ChatTokens.kt`):每轮结束那一行接着写这一轮的 token(「做了 5 步 · 32 秒 · 1.2 万 Token」,没做步骤的只写 token)。
-  点顶部 ULTRON-PRO 标题可在运行中或结束后打开「对话用量与上下文」。
-  面板累计归属这段对话的主模型与辅助调用（包括起标题、核查和收尾学习），缓存命中率按有缓存报告的输入 Token 加权。
-  「当前模型」一区显示这段对话下一次任务要用的主模型（`chat/CurrentModelAllowance.kt`，与任务启动同走 `ProviderStore.effectiveRoles`），模型组按启用成员的服务商去重，逐家现查余额（与 Token 用量页同用 `rememberAllowanceQuery`）；底部「查看 Token 用量」进 `Route.Usage`。
-  最近一次主模型请求在压缩、裁剪及提示词钩子处理后按来源估算，仅保留分类计数、模型名、步号和窗口大小。
-  会话统计与对话一起保存和删除，分支从新消耗开始。
-  早期对话按保留的运行小结补出用量下限，缓存报告覆盖范围和上下文构成未知。
-  开发者选项 ›「运行统计」按最近 10 / 30 / 100 次或全部算办成率、用时与第一次反馈的中位数、平均来回次数与 token、时间去向(`RunStats`),能把这几次的小结复制或分享成 JSON。
-- 「查看过程」里的「导出用量记录」通过系统文件选择器保存这一轮的用量明细（JSONL），也适用于仍保留的旧记录。每个 `model_reply` 保留步号和原始 Token 计数，同一步的多次回复逐条列出。输入已含缓存命中，缺失的计数表示未知。`compressed` 事件按原顺序保留时间和 `foldedSteps`，旧记录没有给它单独记步号。`model_calls` 是含旁路调用的整次合计。导出只取诊断字段，解析失败的行用 `unreadable_event` 标出原行号。
-- 评测:每题的 `Observed` 带上 `RunMetrics`,`EvalReport` 的汇总多一节「运行小结」(汇总和逐题一行),结果目录另写 `metrics.json`(`EvalReport.metricsJson`)。
+**A summary of everything** (`core/run/record/RunMetrics.kt`): `RunMetrics.of(events)` is a pure function, only looking at the events in the running record; the time is calculated from the start event (previous loading of knowledge and preparation of the mobile phone are not counted).
+- The total duration reaches the ending event (the last event that is not finished, the ending is unfinished); the ending also has the failure category (the `kind` of the ending event, that is, the lowercase name of `FailKind`) and the ending that is judged after handing in the answer. Completed = The application was successful (including those that could not be verified), and it was not judged that only part of the application was completed or that it could not be completed.
+- **First Feedback**: From the beginning to the first time the user sees the actual progress of this run - the moment when the earliest truly executed model reply is received (`repliedAtMs` of the reply event; the reply with the call is not recorded until it is executed, so it is recorded separately). At this time, the interface displays its progress description, things to be done or answers; or the earliest activity (the first step is completed when the playback does not go through the model). Replies from lightweight models that have been reassigned are not counted; when responses are displayed paragraph by paragraph, the first paragraph is earlier and there is no record, so it is not counted.
+- **Back and forth with the model**: The number of model reply events (requests from the main loop, including dispatched lightweight model replies); token is the sum of the usage of these replies, and the additional number of times if the usage is not reported. Bypass calls (verification, image viewing, compression) and failed retries without sending reply events: Run puts `RunUsageTally` into its own coroutine context, and the model attached to `metered` adds one sum for each request, and at the end records it as one `RunEvent.ModelCalls` (all requests, the number of unreported usage and token). The ending judgment and memory retrieval after handing in the answer are outside this context and only go to the Token usage page.
+- **Time direction**: Model thinking is the sum of the request time of each reply (failed requests and back-off before retry are recorded separately); screen reading/operation is the execution time of top-level tool calls (model adjustment, playback), divided according to the type of activity given by the only execution entrance (the risk declared by the tool is read-only, and the rest are operations), and there are no new timing points. The outer call time of a batch of actions and page scripts already includes sub-steps: reads in sub-steps are counted as reads, and the rest are operations and are not counted repeatedly; control calls such as waiting, asking the user, please confirm, and handing over to the user are not counted as reads or operations. Others = total time minus these three items: waiting for user, retry backoff, control call, verification and other overhead.
+- **Where is the slow step**: Each time the execution entry (`ActionExecutor`) is called, install a `core/tool/StepTimer.kt`, `ScreenSession.withScreen` and other interfaces in the coroutine context for stable interfaces, `EventClock.awaitQuiet` / `awaitChange` for the mobile port, and `waitStable` for the web port Record the time spent waiting for the interface (the layers of waiting only cover the outermost layer), `TextInput` records the typing time one by one; record the screen reading (`snapshot` / `peek`), screenshot (`screenshotPng`), word recognition (`readVisibleText`) and action itself (`verified` of gestures and key presses) on the mobile phone port; also record one item each; together with the pause for rhythm (`waitMs`) `tool_result.timing`(`StepTiming`:`settleMs` / `typeMs` / `paceMs` / `readMs` / `shotMs` / `ocrMs` / `gestureMs`, all 0 are ignored).
+  The various elements do not overlap (set at the outermost level in another, for example, the reading screen in the other interface) and are covered by the time of the transfer, with the remaining reductions being the search for controls, checks, spelled results; scripts, a series of steps are all individually assembled and not going to the outer layer.
+- **First feedback**:And it started to show the first time that the user was actually getting back to the actual operation -- the first real model to come back to hand.(Reply to Event `repliedAtMs`;Only after the caller's reply is executed,So, when you're back on the phone,),This is when the interface shows its progress statement, what to do or what to answer.;Or the first one.(First step is done without a model.). The lightweight model that was reassigned does not count.;First word is even earlier when the answer is paragraph by paragraph,No record.,Not really.
+- **Why is the start slow**: Before asking the model for the first time, `AgentLoop.reportOpening` records an `opening_ms` status event and gives milliseconds by segment: `opening` (organizing the original words and finding memories), `tools` (pre-expanding the tool group), `apps` (reading installed apps), `knowledge` (matching knowledge), `stages` (task stages), `candidates` (finding the installed ones that may be referred to in the words) App), `context` (playing context), `replay` (replay route), `ask` (the first step to prepare before asking the model). Only recorded once per run.
+- The writing thread of running records calculates as it writes (`RunMetrics.Builder`, leaving only a few numbers of the results of each tool). When closing, the summary is handed over to `RunMetricsStore`: `files/run-metrics.jsonl`, one per line, leaving only the last 500 copies, and will not be cleaned with the 30 running records; it will be added after judging the ending. Lines that cannot be read are skipped, and the entire line is replaced when writing. There is no more reading or writing on the main loop.
+- The interface: View Processes topline "2 minutes 13 seconds . and models return to 14 times . . 8.6 10,000 Token first feedback .K4KT seconds" with the mode thinking / reader / operation / other time-to-time ratio, input / output / cache token, steps (`app/task/ui/RunMetricsUi.kt`; token writing and Token page).
+  The dialogue page does not need to be opened and read (`app/chat/ui/ChatTokens.kt`): the line at the end of each round continues with the token ( "5 Step . 32 sec . 1.2 10,000 Token" , only token without steps.
+  The top of the dot ULTRON-PRO title opens the "dialogue usage and context" in or after running.
+  The panel is cumulatively attributed to the primary model of the dialogue and the ancillary call (including header, verification and end-of-service learning), with the Cache Cache Rate weighted by Token input with a cache report.
+  The current model shows the main model (`chat/CurrentModelAllowance.kt`, which follows the start of the mission) for this dialogue for the next mission, which is re-heavy by the service provider of the active member, and looks at the balance of the current household (like the Token page); and the bottom "See Token Usage" for `Route.Usage`.
+  The latest master model requests that only the classification count, model name, step number and window size be maintained after compression, cropping and hint hook processing by source.
+  Session statistics are saved and deleted with dialogue, starting with new consumption.
+  The lower limit for use is added by the operational cut-off of the early dialogue, and the coverage and context of the cache report is unknown.
+  The panel is cumulatively attributed to the primary model of the dialogue and the supporting call (including header, verification and end-of-learning) and Cache Cache Rates are entered with a Cache Report Token Weighted.
+- The Export Usage Record in Viewing also applies to the old record that is still retained. Each `model_reply` saver and original Token count is listed in multiple returns of the same step. Entering a number of counts that already contain a cache life, missing counts are unknown. `compressed` events are kept in the original order and `foldedSteps`, and the old record does not give it a separate step mark. `model_calls` is the whole sum that contains the side path. The only fields are extracted, and the failed line is marked with the original line number in `unreadable_event`.
+- Evaluation: Each `Observed` takes a combined "Run-Down Summary" section of `RunMetrics`, `EvalReport` (summary and itemized) and the results catalogue is a separate `metrics.json` (`EvalReport.metricsJson`).
 
-## 14. 提示词
+## 14. Prompt word
 
-模型看到的固定文字都在 `core/src/main/resources/prompts/`,分层与规则见那里的 `README.md`:`system/`(身份与通用准则)、`capabilities/`(每种能力一段,只在那组工具展开后拼进去)、`tools/`(每个工具的说明)、`entries/`(入口工具在那一组收着时的短说明)、`feedback/`(工具结果与主循环的反馈)、`roles/`(核查、结局判定、记忆提取、技能草稿等内部角色)。
-系统提示词由 `SystemPrompt`(`core/agent/SystemPrompt.kt`)在任务开始时拼好,只在展开一组工具时重拼(段落按固定的先后);全部文字有金样测试,收着、只开手机、只开网页、全开四种情形的全貌和大小在 `prompt-surface/layers/`。
+The fixed text that the model sees is in `core/src/main/resources/prompts/`, where the layers and rules are found in `README.md`: `system/` (identity and common guidelines), `capabilities/` (one section of each capability, which is adjoined only after the tool set has been developed), `tools/` (description of each tool), `entries/` (short description of the entry tool when the tool is in that set), `feedback/` (results of the tool and feedback from the main cycle), `roles/` (internal roles such as verification, outcome determination, memory extraction, draft skills, etc.).
+The system alert is spelled by `SystemPrompt` (`core/agent/SystemPrompt.kt`) at the start of the mission, and is respelled only when a set of tools is developed (the paragraph is in fixed order); all text is tested in gold, with a collection, a cell phone, a web page only, and a full view and size of four scenarios in `prompt-surface/layers/`.
 
-## 15. 界面与可见性
+## 15. Interface and Visibility
 
-主题与组件令牌、背景图片、导航与侧栏、对话页(草稿、分支、附件)、文件库与文件查看页、小画面、悬浮胶囊、扇形入口、默认数字助理、通知、设置搜索、关于与检查更新、诊断信息、兼容性自检、首次上手、界面语言。详见 [ui.md](ui.md)。
+Theme and component tokens, background pictures, navigation and sidebars, dialogue pages (drafts, branches, attachments), file library and document view pages, small images, suspension capsules, fan portals, default digital assistants, notifications, set-up searches, updates to inspections, diagnostic information, compatible self-checks, first handing, interface language.
 
-## 16. 语音输入
+## 16. Voice input
 
-统一的语音目录、语音的密钥池与备援链、引擎只在 `SpeechResolver` 里选、手机自带识别不响应时的兜底、对话输入框与悬浮胶囊里的语音输入,以及本机离线识别(语音包)。豆包流式识别 2.0 见 [doubao-asr.md](doubao-asr.md)。详见 [voice-input.md](voice-input.md)。
+A unified voice catalogue, a key pool and backup chain, an engine selected only in `SpeechResolver`, a floor for cell phone belts to identify non-response, voice input in dialogue input boxes and suspension capsules, and offline recognition (speech packages).
 
-## 17. 应用访问
+## 17. Application access
 
-按包名限制标准手机工具可以读取和操作的 App，规则和边界见 [`app-access.md`](app-access.md)。
+App, which is readable and operated by a standard mobile phone tool with a package name limit, is available at the [`app-access.md`](app-access.md) for rules and boundaries.
 
-- **策略**(`core/device/access/AppAccess.kt`):没有设置的应用默认允许。空阻止列表不因包名缺失而拒绝；非空时归属未知则短暂等待并重读一次，仍未知返回 `app_access_unverified`。文件读不出来时名单按空的算、照常放行，设置页提示重置。
-- **门禁**(`core/screen/uistate/AppAccessScreenPort.kt`):包装任务的手机端口，保护读屏结果与显式目标；`ActionExecutor` 在动作前后检查，拒绝以工具结果交回模型。
-  `ScreenPort` 的每个成员都在门禁里显式写出、不用 `by` 委托，测试逐个成员核对「转交给里面的端口」且「除几个不碰 App 界面的之外都被检查」，端口以后加成员不会漏检。
-  Android 端口只提供窗口归属（`AndroidScreen.accessPackages`），自己只在门禁看不到目标的地方看名单：没指定 App 的链接和系统动作由谁接、开到用户主屏上的 App；不向下转型读取设置实现。
-  `ScreenSession` 按权限 revision 清除旧元素引用、截图与定位缓存。
-- **开销**:名单为空时什么也不多做（不问窗口、系统提示词里也没有应用访问那一段）。名单非空时读屏直接用读到的这一屏里的窗口归属核对，不另问窗口；其余读取和动作的核对结果在窗口没变（无障碍的窗口变动计数没变）、名单没变时最多沿用 1 秒，同一次读屏紧接着的截图和任务预览的一帧帧画面因此不必每次都问窗口。
-- **提示词**:应用访问的规则在 `prompts/capabilities/app-access.md`，只在名单非空（或设置读不出来）时接在手机一段后面；任务进行中才禁用的，拒绝结果自带的说明照样告诉模型下一步怎么做。
-- **存储与界面**(`app/settings/AppAccessStore.kt`、`app/settings/ui/AppAccessScreen.kt`):进程共享、原子写入；打开设置页只读本机应用，不发给模型；页面只有搜索和每个应用的开关，禁用的排在最上面。页面和分享文案跟随界面语言。
-- **主动分享**(`app/cap/phone/a11y/ScreenShareConsent.kt`、`ShareChoice.kt`):用户可允许仅分享屏幕、允许此应用或取消；独立分享许可不解除自动操作限制，采集前后复核来源与权限。敏感授权界面只能由用户操作。
-- **边界**:shell 命令、沙箱、电脑接入（MCP）不受此门禁限制；脚本内调用标准手机工具仍受检查。模型遇到受限应用应重新评估路线，确实需要时说明「设置 › 手机操作 › 应用访问」中的允许位置。
+- **Policy**(`core/device/access/AppAccess.kt`): Applications without settings are allowed by default. An empty block list will not be rejected due to missing package names; if it is not empty and the ownership is unknown, it will wait briefly and reread it again. If it is still unknown, `app_access_unverified` will be returned. When the file cannot be read, the list will be counted as empty and will be released as usual. The settings page will prompt to reset.
+- **Access Control** (`core/screen/uistate/AppAccessScreenPort.kt`): wraps the mobile port of the task to protect the screen reading results and explicit targets; `ActionExecutor` checks before and after the action and refuses to hand back the model with tool results.
+  Each member of `ScreenPort` is written in a closed-door feature, without `by` commissioning, testing members to check "transmit to the port" and "checking except for a few that do not touch the App interface" and the port plus members will not be leaking.
+  The Android port only provides window attribution (`AndroidScreen.accessPackages`), and only looks at the list where the target is not visible at the door: no link and system action for App is specified who is to connect to App on the user main screen; no downward transition to read settings is made.
+  `ScreenSession` clears the old element references, screenshots and position caches by permission to revision.
+- **Overhead**: Nothing more is done when the list is empty (no window, no system prompts, no application access section). When the list is not empty, the screen reading directly uses the window ownership in the read screen to check, without asking the window; other reading and action checking results will be used for up to 1 second when the window has not changed (the accessible window change count has not changed) and the list has not changed. The screenshots and task preview frames that follow the same screen reading therefore do not need to ask the window every time.
+- **Prompt word**: The rules for application access are in `prompts/capabilities/app-access.md`, which is only followed by the mobile phone section when the list is not empty (or the settings cannot be read); it is only disabled when the task is in progress, and the instructions that come with the rejection result still tell the model what to do next.
+- **Storage and Interface** (`app/settings/AppAccessStore.kt`, `app/settings/ui/AppAccessScreen.kt`): process sharing, atomic writing; open the settings page to read only native applications and not send to models; the page only has search and switches for each application, with disabled ones at the top. Page and share copy follow the interface language.
+- **Active sharing** (`app/cap/phone/a11y/ScreenShareConsent.kt`, `ShareChoice.kt`): Users can allow only screen sharing, allow this application, or cancel; independent sharing permission does not lift automatic operation restrictions, and review sources and permissions before and after collection. Sensitive authorization interfaces can only be operated by users.
+- ** border **: shell command, sandbox, computer access (MCP) is not restricted to this door; the standard mobile phone tool for calls within scripts is still checked. Models should reassess routes when they encounter restricted applications, and specify the permitted location in "Setting the phone operation, ›Application Access " .
 
-## 18. 前台
+## 18. Front Desk
 
-聊天页和语音通话里,用户先跟前台说话;前台陪着说、把要办的事派给后台任务,自己不操作手机。
+In chat pages and voice calls, users speak to the front desk; the front desk is accompanied by a message that they send what is to be done to the back office and do not operate their own mobile phones.
 
-- **前台本身**(`core/frontdesk/FrontDesk.kt`):每条对话一个,常驻;按任务编号订阅它派出的各件任务,把值得说的变化排成一队,一条一条交给此刻接着的入口(`DeskSurface`:聊天页、语音通话、别的 AI 经 MCP 的入口);没有入口在线时交给兜底(`DeskSink`,App 里是 `DeskNotifier`:收尾的结果写回对话一行 `desk_report`,收尾和前置条件不满足的再发通知)。前台不持有模型,怎么说由各入口定。
-- **说什么**(`ReportPolicy`):开始、排队、要用户回答或动手、收尾都说;用户自己取消的不说;同一件任务的进度在上次汇报后一段时间内不再说。
-- **任务板**(`DeskBoard`):这条对话派过的任务列成几行字;和相关记忆、用户的小应用一起,每次调模型前由代码作为一条附注放在请求末尾(`DeskBackground`),不进系统提示词和历史。前台没有查询类工具。相关记忆按用户这句话检索一次(`app/frontdesk/AppDeskMemory.kt`,只读本机记忆,超时就少这一段)。
-- **工具**(`DeskTools`,执行在 `DeskToolExecutor`):和用户本人说话时有 `dispatch_task`、`add_to_task`、`answer_task`、`cancel_task`、`read_task_result`。
-  前四个都带用户原话,代码核对确是用户说过的(`DeskWords`),交给后台的是那一整句,不是前台摘的片段。
-  任务编号只认这次对话派过的(`DeskLedger`),同一句原话短时间内重派当成重复。
-  `dispatch_task` 的说明和 `front_desk.md` 写明派出去的工作能做什么(手机上的 App、网页和下载、Linux 环境里跑命令、文件、写代码测试),前台手上没有那些工具不等于做不了,要执行的都派出去。
-- **派单**(`app/frontdesk/AppDeskTaskPort.kt`):每件事开一个挂在前台对话下的子对话,用户原话和前台说明分开交给 `TaskService`;任务编号就是子对话编号。子对话里打的字不经前台,直接对它的任务说。前台跟着的运行收尾时,任务不再自己发「任务完成」(`DeskRegistry.reportsEnding`),一件事只有一条结果。
-- **登记处**(`app/frontdesk/DeskRegistry.kt`):按对话编号懒建前台,建时从对话记下的已派任务接回;对话删掉后前台一并收掉。聊天页经 `app/chat/ui/DeskChatOps.kt` 接上,每一轮按此刻的模型新造前台模型、用存下的轮次垫上;带附件的一句不经前台模型,直接派成新任务。语音通话经 `app/voicecall/VoiceDeskBridge.kt` 接上;别的 AI 经 `app/frontdesk/ExternalDeskEntry.kt` 接上。前台一轮的写法在 `app/frontdesk/DeskTurns.kt`,聊天页和这个入口共用。
-- **任务工具索引**(`core/assembly/DeskToolIndex.kt`):任务那边能用的工具按能力分组列成一段,由调用方现生成后传进前台提示词(聊天页、标准通话、实时通话同一份),接在人格层之后。
-  索引住在装配层:前台那边按规矩不认识能力,只有装配层同时认识几种能力。
-  每组入口工具(调用它就把整组带出来)带一句短说明,取 `prompts/entries/<工具名>.md`(任务那边收着这组时看到的入口说明)的第一句;其余只列名字。
-  整段从 `allTools()` 现生成,工具增删、改名自动跟上,不另手抄;只是知识,前台仍然只谈话和派活,不能自己调。
-  每次生成逐字节一样,提示词缓存不受影响。
-- **模型与人格**:前台模型按「通话方式」里选的自定 / 轻 / 主模型及备援链构建(`app/frontdesk/DeskModel.kt`);人格和后台任务同一套(`DeskPersonas`)。
+- **The front desk itself** (`core/frontdesk/FrontDesk.kt`): one for each conversation, permanent; subscribe to each task it sends according to the task number, queue up the changes worth mentioning, and hand them over one by one to the entrance at the moment (`DeskSurface`: chat page, voice call, other AI entrance through MCP); when there is no entrance online, hand it over to the bottom (`DeskSink`, in the App `DeskNotifier`: The closing result is written back to the dialogue line `desk_report`, and notification will be sent if the closing and preconditions are not met). The front desk does not hold models, so it is determined by each entrance.
+- **What to say** (`ReportPolicy`): Start, queue, ask the user to answer or take action, and finish. Not said if the user cancels it. The progress of the same task will not be mentioned for a period of time after the last report.
+- ** taskboard ** (`DeskBoard`): This dialogue is sent by several rows of words; together with the related memory, user's small application, each time the mode of transfer is followed by a code at the end of the request (`DeskBackground`), without system hints and history. There is no query type tool at the front desk. The relevant memory is retrieved by user in this sentence (`app/frontdesk/AppDeskMemory.kt`, read-only memory, less than this paragraph).
+- **Tools** (`DeskTools`, executed in `DeskToolExecutor`): When talking to the user himself, there are `dispatch_task`, `add_to_task`, `answer_task`, `cancel_task`, `read_task_result`.
+  The first four were in the user's original language, and the code check was indeed a user's statement (`DeskWords`), and the whole sentence was given to the backstage, not the clips taken from the front desk.
+  The mandate number only recognizes the dialogue (`DeskLedger`) and reassigns the same sentence for a short period of time as a repetition.
+  The description of `dispatch_task` and the description of the work that `front_desk.md` can do (App on the phone, web page and download, running commands, documents, writing code tests in the Linux environment) are not the same as the tools that are not available on the front desk, but are sent to do them.
+- ** is a ** (**): Each thing opens a sub-dialogue that is attached to the front desk, with the user and the front desk description given separately to `TaskService`; the task number is the sub-dialogue number. The words that are typed in the sub-dialogue are not attached to the front desk and speak directly to its mission. When the front desk ends its running, the task is no longer a "task4KT" of its own, but one result is one.
+- **Registry** (`app/frontdesk/DeskRegistry.kt`): The front desk is lazily built according to the conversation number. When building, it is retrieved from the assigned tasks recorded in the conversation; after the conversation is deleted, the front desk is also closed. The chat page is connected via `app/chat/ui/DeskChatOps.kt`. In each round, a new front-end model is created based on the current model, and the saved round is used to pad it; a sentence with attachments is directly assigned as a new task without going through the front-end model. Voice calls are connected via `app/voicecall/VoiceDeskBridge.kt`; other AIs are connected via `app/frontdesk/ExternalDeskEntry.kt`. The front desk turn is written in `app/frontdesk/DeskTurns.kt`, and the chat page shares this entrance.
+- **Task Tool Index** (`core/assembly/DeskToolIndex.kt`): The tools that can be used on the task are grouped into one section according to their capabilities. They are generated by the caller and then passed to the front desk prompt word (the same one for chat page, standard call, and real-time call), followed by the personality layer.
+  The index is located on the assembly floor: the front desk is not customarily equipped, and only the assembly layer is aware of several abilities at the same time.
+  `dispatch_task` and `front_desk.md` Tell me what you can do with your job.(It's on the phone. App, web pages and downloads,Linux Run commands, files, code tests in the environment.),Without those tools, it's not like you can't do it.,All the people who are going to execute are sent.
+  The entire section is now generated from `allTools()`, with tools added, deleted, renamed and automatically followed without copying; only knowledge, the front desk is still only talking and sending, and cannot be adjusted.
+  The hint cache is not affected, as is the case for each byte generation.
+- ** model and personality **: The front-office model uses the self-determined / light / master model and backup chain construction (`app/frontdesk/DeskModel.kt`); the same set of personality and back-office tasks (`DeskPersonas`).
 
-## 19. AI 电话与语音通话
+## 19. AI Phone and Voice Call
 
-语音通话(用户在 App 里和 ULTRON-PRO 说话)与 AI 电话(ULTRON-PRO 替用户接打真实电话)共用前台和「听 → 想 → 说」的语音链路;包括通话运行时、通话音频被占、电话里的前台、设置与记录、通话结束后的摘要与跟进草稿、来电待命的恢复。详见 [calls.md](calls.md)。
+  Same as every byte generated,The Cache of the hint is unaffected.
 
-## 20. 屏图
+## 20. Screenshot
 
-屏图(`core/screen/map/`)是每个 App 一张页面结构图:节点是结构页(按骨架锚点认,`ScreenNode`、`ScreenId`),边是点击导航(`ScreenGraph`)。
+The screenchart (`core/screen/map/`) is a page chart for each App: node is a structure page (by bone anchor, `ScreenNode`, `ScreenId`) with a click on navigation (`ScreenGraph`).
 
-- **怎么长**:任务收尾时,`RunLearning` 把本次运行记录里各动作前后的骨架锚点重放成屏和边的片段(`ScreenMapBuilder`,同一批记录重放结果逐字节相同),再按屏编号并进已存的图(`ScreenMapGrower`)。只学对话界面发起的运行;失败只计数,不影响任务结局。
-- **存在哪**:`app/knowledge/FileScreenMapStore.kt`,每个 App 一份 `screens.json`,和 App 知识放在一起;读写失败等于没有图。
-- **怎么用**:进入一个 App、给模型补 App 知识(APP.md)时,有图的 App 再接一段页面结构(`AgentLoop.injectKnowledge`,每个 App 每次运行只试一次;`ScreenMapRender` 渲染成紧凑文字)。经验回放时(`RouteReplay`、`core/learn/replay/Replayer.kt`)用 `ScreenRecognizer` 认屏(纯函数、不调模型,不确定就不认):走偏时告诉模型落在了哪一屏,并附上图。
+- **How long**: At the end of the task, `RunLearning` replays the skeleton anchor points before and after each action in this run record into screen and edge fragments (`ScreenMapBuilder`, the replay results of the same batch of records are the same byte by byte), and then merges them into the saved map according to the screen number (`ScreenMapGrower`). Only runs initiated by the dialogue interface are learned; failures are only counted and do not affect the mission outcome.
+- **Where exists**: `app/knowledge/FileScreenMapStore.kt`, each App has a copy of `screens.json`, which is placed together with the App knowledge; failure to read and write means there is no picture.
+- **How to use**: When entering an App and adding App knowledge (APP.md) to the model, the App with pictures will be connected to a page structure (`AgentLoop.injectKnowledge`, each App is only tried once per run; `ScreenMapRender` is rendered into compact text). During experience playback (`RouteReplay`, `core/learn/replay/Replayer.kt`), use `ScreenRecognizer` to recognize the screen (pure function, do not adjust the model, if not sure, just recognize it): when it goes wrong, tell the model which screen it falls on, and attach a picture.
 
-## 21. 通知主动学习
+## 21. Notify active learning
 
-设置 ›「读取通知」打开后,ULTRON-PRO 读用户勾选的 App 的通知(`app/proactive/NoticeListenerService.kt`,运行时 `ProactiveRuntime`),判定、提醒、归纳的逻辑在 `core/proactive/`。
+Sets the ULTRON-PRO reader-selected App notification (`app/proactive/NoticeListenerService.kt`, running on `ProactiveRuntime`) after the ›Read Notification is opened, and determines, alerts, and summarizes the logic in `core/proactive/`.
 
-- **筛选**(`NoticeFilter`):先看包名(白名单、不是 ULTRON-PRO 自己、没被应用访问禁用),不在白名单里的连内容都不读;再看通知特征和有没有内容,去重后进内存里的收件箱(`NoticeInbox`)。锁屏期间的在解锁后补收(`CatchUp`)。
-- **判定**(`NoticeTriage`,批次与冷却在 `TriagePlanner`):按 App 分批请一次模型,判成忽略、记下或值得提醒;通知文字一律当不可信数据包好,工具列表为空、不重试。值得提醒的只在胶囊上给条数,用户点开时才写成对话里 ULTRON-PRO 的一条消息(`NoticeTalk`,不调模型)。
-- **归纳**(`NoticeLearn`):待归纳的通知先攒在 `LearnBuffer`,按 App 一批归纳成话题(`TopicPool`)和联系人(`ContactPool`);分段归纳和当日、周、月归纳在 `DigestPool`。都不存通知原文。
-- **选哪些 App**:每个 App 一个勾,勾上的读通知也归纳(`NoticeAllowStore`)。用户没改过名单时,打开主动能力先选上默认短信 App,之后收到消息类通知(`CATEGORY_MESSAGE` 或会话样式)的 App 自动勾上(`AppAutoPick`),用户一改就停。
-- **任务里用**:主动能力开着时,任务里能用 `notices_read` 查收到过的通知和各级归纳(通知原文加密存在本机最多两天)。不再自动把当日归纳带进任务开局(以前的「自动把今天的消息带进任务」已去掉),要用时由模型自己查。
-- **设置页**(`ProactiveScreen`):只放总开关和状态(没授权时一个「授权」按钮,内置助手能用就由它授权,不行打开系统页)、值得提醒(有没看的才出现)、读哪些 App、页尾一句。打开就用模型页选好的模型,不另外确认(`ProactiveRuntime` 开着时按当前模型生成 `TriageConsent`,请求回来对不上就不用);归纳出的话题、联系人和各级归纳不在界面上,由判定和 `notices_read` 用;关掉开关时 `LearnRunner.clearAll` 一起删。敏感类推断不做;每日 Token 上限由 ULTRON-PRO 定(`ProactiveBudget.DEFAULT_DAILY_LIMIT`,以前改过的也按默认);诊断在开发者选项(`ProactiveDiagScreen`)。
+- **Filter** (`NoticeFilter`): First look at the package name (whitelist, not ULTRON-PRO itself, not disabled by application access), if not in the whitelist, the content will not be read; then look at the notification characteristics and whether there is content, remove duplicates and then enter the inbox in the memory (`NoticeInbox`). Catch up after unlocking during the lock screen period (`CatchUp`).
+- **Judgment** (`NoticeTriage`, batches and cooling are in `TriagePlanner`): Press the App to request models in batches, and judge them to be ignored, recorded or worthy of reminder; the notification text will always be regarded as an untrusted data package, the tool list will be empty, and no retry will be performed. It is worth reminding that only the number is given on the capsule. When the user clicks on it, it will be written as a message of ULTRON-PRO in the conversation (`NoticeTalk`, without adjusting the model).
+- **Summary** (`NoticeLearn`): The notifications to be summarized are first saved in `LearnBuffer`, and are summarized into topics (`TopicPool`) and contacts (`ContactPool`) in batches according to App; segmented summary and day, week, and month are summarized in `DigestPool`. The original text of the notification is not saved.
+- **Which apps to choose**: Each app has a check mark, and the read notifications checked are also summarized (`NoticeAllowStore`). When the user has not changed the list, open the active ability and first select the default SMS App, and then the App that receives the message notification (`CATEGORY_MESSAGE` or conversation style) will be automatically checked (`AppAutoPick`), and it will stop as soon as the user changes it.
+- When the ** mission is active, the ** is able to check the notifications received and the various levels of the mission (notification that the original message is encrypted for up to two days). No longer automatically bring the day to the start of the mission (the former "Automated Bringing Today's Messages to Work" has been removed), and the model has to be checked.
+- **Set Page**(`ProactiveScreen`):Only the total switches and status(An "Authorized" button when no authorization is granted,It's authorized by the built-in assistant.,No system page open)It's worth reminding.(I'm not here until I see something.)What are you reading? App, end of page. Open the model selected on the model page,No other confirmation.(`ProactiveRuntime` Generate on current model when it is open `TriageConsent`,I'm not asking for it.);Topics summarized, contacts and levels of aggregation are not on interface,By decision and decision `notices_read` Use;When you turn off the switch, `LearnRunner.clearAll` Delete it together. Prefer sensitive-type inferences are not done.;Daily Token Upper limit by ULTRON-PRO Freeze.(`ProactiveBudget.DEFAULT_DAILY_LIMIT`,You've changed it before, and you've also been by default.);Diagnosis in Developer Options(`ProactiveDiagScreen`)
 
-## 22. 插件
+## 22. Plugins
 
-插件是一个本地 zip 包,在设置 › 高级 ›「扩展」里的「插件」页用系统文件选择器选取安装(`app/plugin/`,页面 `plugin/ui/PluginsScreen.kt`);没有在线市场或网址安装。
+Plugin is a local zip package, which is installed with the System File Selector (`app/plugin/`, page `plugin/ui/PluginsScreen.kt`); no online market or web site installed on the set-up Advanced ›Plugin page.
 
-- **安装**(`PluginInstaller`):解到 `files/plugins/<id>/`;防 zip-slip、绝对路径和超量解压,先解到 `.staging` 校验完再原子换入,升级失败可回滚。
-  安装信息与启停开关存在 `files/plugins/registry.json`(`PluginRegistry`),装好默认启用,同 id 升级保留原来的开关。
-- **包里有什么**(`PluginManifest`):`skills/<名字>/SKILL.md` 以 `<插件 id>/<名字>` 作为只读技能出现(`PluginSkillsProvider`,core 侧 `PluginSkills`);`tools` 是包内的 `.sh` 脚本,以 `plugin_<id>_<工具名>` 注册成工具并声明风险等级(core 侧 `PluginScriptTool`、`PluginCapability`);`promptTransform` 是改写系统提示词的脚本(`PluginPromptHook`,3 秒超时,失败用原提示词)。
-  权限只认 `run-scripts`、`rewrite-prompt`;带 `pages`、`settings` 的包拒绝安装。
-- **脚本怎么跑**(`PluginScriptRunner`):在 App 进程里用 `/system/bin/sh` 执行,不进 Linux 沙箱;设置 › 高级 › 环境变量里存的变量(`EnvVarStore`)会传进插件脚本和提示词钩子的进程环境。
-- **安装时告知**(`PluginDisclosure`):插件带工具或会改写提示词时,装好后弹窗写明它会得到哪些工具、风险等级、会不会改提示词,并说明脚本以 ULTRON-PRO 的身份运行、能读到对话、记忆和模型密钥,也能改动 ULTRON-PRO 的数据和设置。只带技能的插件是纯文字,插件页的空状态说明同样分开讲这两种。
-- 官方插件在仓库的 `plugins/`,给插件作者看的示例在 `plugins/examples/`。
+- **Installation** (`PluginInstaller`): Unlock `files/plugins/<id>/`; To prevent zip-slip, absolute path and excessive decompression, unzip `.staging` first and verify it before atomically swapping it in. If the upgrade fails, it can be rolled back.
+  Installs information and disables the switch with `files/plugins/registry.json` (`PluginRegistry`), installs the default enabled, and maintains the original switch with id upgrades.
+- **What's in the bag?**(`PluginManifest`):`skills/<Name>/SKILL.md` Here. `<Plugin id>/<Name>` It's a read-only skill.(`PluginSkillsProvider`,core Side `PluginSkills`);`tools` It's in the bag. `.sh` Script,Here. `plugin_<id>_<Toolname>` Register as a tool and declare risk level(core Side `PluginScriptTool`、`PluginCapability`);`promptTransform` It's a script for the system tip.(`PluginPromptHook`,3 Second timeout,Failed to use original hint)。
+  Permissions to only recognize `run-scripts`, `rewrite-prompt`; packages with `pages`, `settings` refuse installation.
+- **How to run the script** (`PluginScriptRunner`): Use `/system/bin/sh` to execute in the App process, without entering the Linux sandbox; the variables stored in Settings › Advanced › Environment Variables (`EnvVarStore`) will be passed into the process environment of the plug-in script and prompt word hook.
+- **Information during installation** (`PluginDisclosure`): When the plug-in has tools or will change the prompt words, a pop-up window after installation will indicate which tools it will get, the risk level, whether the prompt words will be changed, and explain that the script runs as ULTRON-PRO, can read the dialogue, memory and model keys, and can also change the data and settings of ULTRON-PRO. Plug-ins with only skills are pure text, and the empty status descriptions on the plug-in page are also discussed separately.
+- The official plug-in is in `plugins/` of the repository, and the examples for plug-in authors are in `plugins/examples/`.
 
-## 23. 个人助手(已退役)
+## 23. Personal Assistant (retired)
 
-个人助手曾是一条单独的长期主对话,能派任务、改任务、记事;主对话的前台做成同样的事以后它就退役了,代码已删除。
-用过的人的历史不丢:启动时 `app/chat/PersonalHistoryImport.kt` 把旧的 `files/personal/main-v1.json` 搬成侧栏里一条普通对话(编号 `personal-main`,标题「个人助手」),每句用户的话一轮、后面的回复接在回答里,搬完删掉整个 `files/personal/`(含回放画面);已经搬过就不再覆盖,恢复旧备份带回来的旧文件也照此处理。
+The personal assistant was a separate, long-term primary dialogue capable of sending, changing, and writing; the front desk of the main dialogue was decommissioned and the code was deleted.
+The history of the person used is not lost: `app/chat/PersonalHistoryImport.kt` moved the old `files/personal/main-v1.json` into a regular conversation in the sidebar (No. `personal-main`, title "Personal Assistant"), and each user's reply was rounded and the subsequent reply was answered, and the entire `files/personal/` was removed (including backplaying); the old file that was already moved was not covered, and the old file that returned the old backup was processed accordingly.
 
-## 24. 备份
+## 24. Backup
 
-设置 › 备份与数据里的备份(`app/backup/`,页面 `backup/ui/BackupScreen.kt`)把 App 数据导出成一个 zip、再从 zip 导入,用户说明见 [备份、导出与导入](../backup-export-import.md)。
+Sets the backup for › and the backup for data (`app/backup/`, page `backup/ui/BackupScreen.kt`) to export App data into a zip, then import it from zip, for user instructions see [Backup, Export and Import](../backup-export-import.md).
 
-- **格式**(`BackupEngine`、`BackupManifest`):不加密的 zip,根目录 `manifest.json` 记格式版本,条目放在 `files/` 和 `shared_prefs/` 两个目录下;整个包不超过 128 MB。
-- **内容**:遍历整个 `filesDir` 和 `shared_prefs`;不带沙箱、文件库附件、语音包、通话录音和运行截图(`BackupEngine.excludedDirs`,太大或换机无用,语音包恢复后重新下载)。
-  用安卓密钥库加密的文件(各渠道的账号、MCP 访问令牌、远程网关配对、设备解锁凭据、外部 MCP 服务器密钥、代理设置、环境变量等,登记在 `BackupEngine.SECRET_FILES`)导出时解成明文,导入时先完整校验、再用新安装的密钥重新加密。
-  偏好里的密文值只登记在 `BackupPrefs.encryptedKeys` 一张表:整个值是密文,或是 JSON 对象、每个值是密文(出图、视频服务的 Key);`PlainData` 那几份从它的清单派生。`BackupAliasRegistryTest` 核对每个用 cipher 写文件或偏好的存储都已登记、登记里没有过时的键,以及两份系统备份规则与秘密文件清单一致。
-- **安卓系统备份**:`allowBackup` 打开,规则在 `res/xml/data_extraction_rules.xml`(安卓 12 起)和 `res/xml/backup_rules.xml`(安卓 11 及以下),两份同一个清单。
-  不是秘密的数据明文存、随云备份和换机迁移带走;以前也加密的那几份(记忆、画像、任务摘要、话题、联系人、归纳、通话记录、人设、模板、规则)登记在 `PlainData`,
-  存储拿 `PlainData.codec(旧别名)` 当 `KeyCipher`:写明文,读时先按旧密钥解一次;启动时 `PlainData.migrate` 把旧密文改写成明文、删掉旧密钥。应用内备份按别名取 `PlainData.cipher`,这几份进出都是明文。
-  排除:密钥库加密的秘密(换机解不开)、通知原文、通话录音、沙箱、语音包、文件库附件、WebView 数据;云备份另不带 `runs/`(大小上限)。
-- **导入**:比当前版本新的 App 导出的备份拒绝导入;导出前把各小应用库写回主文件,导入后重新排定时任务的闹钟,并恢复界面语言;导入完成后重启 App。
+- **Format** (`BackupEngine`, `BackupManifest`): Unencrypted zip, the root directory `manifest.json` records the format version, and the entries are placed in the two directories `files/` and `shared_prefs/`; the entire package does not exceed 128 MB.
+- **Content**: Traverse the entire `filesDir` and `shared_prefs`; without sandbox, file library attachment, voice package, call recording and running screenshot (`BackupEngine.excludedDirs`, too large or useless when changing the machine, re-download the voice package after recovery).
+  The files encrypted in the Anzor Keys Library (account numbers of the channels, MCP access tokens, remote gateway matching, device unlocking documents, external MCP server keys, proxy settings, environment variables, etc., are deciphered when registered in the `BackupEngine.SECRET_FILES` export, complete verification of import, re-encrypted with newly installed keys.
+  The secret value in the preference is only registered in one table in `BackupPrefs.encryptedKeys`: the whole value is a secret, or the JSON object, each value is a secret (chart, video service Key); `PlainData` is derived from its list. `BackupAliasRegistryTest` checks that each cipher file or preferred storage is registered, there are no obsolete keys in the register, and two system backup rules are consistent with the secret list.
+- **Android system backup**: `allowBackup` is turned on, the rules are in `res/xml/data_extraction_rules.xml` (Android 12 and above) and `res/xml/backup_rules.xml` (Android 11 and below), two identical lists.
+  The data are not stored in secret, are moved with the cloud back up and rerouted; the previously encrypted (memory, portraits, mission summaries, topics, contacts, summation, call records, people, templates, rules) are registered in `PlainData`, which is a very important tool for the development of the Internet
+- **Contents**:♪ All over the place ♪ `filesDir` and `shared_prefs`;No sandboxes, attachments to the file library, voice packs, voice recording and operational intercepts(`BackupEngine.excludedDirs`,Too big or no use changing.,Redownload when the speech bag is restored)。
+  Excludes: Secrets encrypted in key library (replacement unsolved), original notice, call recording, sandboxes, voicebags, file library attachments, WebView data; cloud backups are not accompanied by `runs/` (size limit).
+- **Import**: Exported backups of Apps that are newer than the current version are refused to be imported; write each small application library back to the main file before exporting, reschedule the alarm clock of scheduled tasks after importing, and restore the interface language; restart the App after the import is completed.

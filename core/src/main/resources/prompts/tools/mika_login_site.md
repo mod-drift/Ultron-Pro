@@ -1,1 +1,0 @@
-Open a site in ULTRON-PRO's browser in "sign in for ULTRON-PRO" mode so the user can sign in themselves. Use it when a site needs a login the user has not done. Tell them plainly what to do and that they should say when they are done; then call mika_confirm_login.

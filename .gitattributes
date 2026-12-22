@@ -1,6 +1,6 @@
-app/src/main/assets/sandbox/mika text eol=lf
+app/src/main/assets/sandbox/ultronpro text eol=lf
 
-# 文本文件统一 LF:金样、提示词、README 都按字节比较,换行不能随平台变。
-# text=auto 不碰二进制文件;gradlew.bat 保持 CRLF(Windows 批处理对纯 LF 兼容性不稳)。
+The # text file harmonizes LF: gold samples, hints, and README bytes to compare , lines that cannot change with the platform.
+# Git keeps binary files untouched and keeps CRLF in gradlew.bat for Windows compatibility.
 * text=auto eol=lf
 *.bat text eol=crlf

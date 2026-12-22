@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">Uygulama erişimi</string>
-    <string name="appaccess_intro">ULTRON-PRO\'nın açıp kullanabileceği uygulamaları seç.</string>
-    <string name="appaccess_unavailable">Uygulama erişim ayarları okunamıyor, bu yüzden şimdilik tüm uygulamalara izin veriliyor. Yeniden ayarlamak için sıfırlayın.</string>
-    <string name="appaccess_reset">Uygulama erişimini sıfırla</string>
-    <string name="appaccess_search">Uygulama ara</string>
-    <string name="appaccess_blocked">Engellendi</string>
-    <string name="appaccess_revoke_share">%1$s için ekran paylaşımını iptal et</string>
+    <string name="appaccess_title">Apply Access</string>
+    <string name="appaccess_intro">Select the ULTRON-PRO that can open and operate.</string>
+    <string name="appaccess_unavailable">Apply access settings to read, and all are allowed at this time. Reset and reset.</string>
+    <string name="appaccess_reset">Reset Application Access</string>
+    <string name="appaccess_search">Search App</string>
+    <string name="appaccess_blocked">Disabled</string>
+    <string name="appaccess_revoke_share">Undo screen sharing permission for %1$s</string>
 
 
 
 
-    <string name="appaccess_error_save">Kaydedilemedi</string>
-    <string name="appaccess_error_load">Uygulama listesi okunamadı</string>
+    <string name="appaccess_error_save">Save Failed</string>
+    <string name="appaccess_error_load">Failed to read application list</string>
 
 
-    <string name="appaccess_share_title">%1$s ekranını paylaş</string>
-    <string name="appaccess_share_body">Bu uygulama engellendi. Ekran paylaşımı, onu bilerek paylaşmanızı sağlar; otomatik okuma ve çalıştırma engelli kalır.</string>
-    <string name="appaccess_share_allow">Yalnızca ekran paylaşımına izin ver</string>
-    <string name="appaccess_share_unblock">Engellenenlerden kaldır</string>
-    <string name="appaccess_share_cancel">Paylaşımı iptal et</string>
-    <string name="appaccess_share_expired">Ekran paylaşımı izninin süresi doldu. Yeni bir ekran görüntüsü alın.</string>
+    <string name="appaccess_share_title">Share screen of %1$s</string>
+    <string name="appaccess_share_body">This application is disabled. Screen sharing permission is only for your own benefit and automatic reading and operation is still forbidden.</string>
+    <string name="appaccess_share_allow">Allow sharing screens only</string>
+    <string name="appaccess_share_unblock">Allow this application</string>
+    <string name="appaccess_share_cancel">Cancel Share</string>
+    <string name="appaccess_share_expired">Screen sharing permission is disabled. Please rescreen</string>
 
-    <string name="appaccess_unavailable_title">Uygulama erişimi kullanılamıyor</string>
-    <string name="appaccess_loading">Uygulamalar yükleniyor…</string>
-    <string name="appaccess_empty_search">Eşleşen uygulama yok</string>
-    <string name="appaccess_clear_search">Aramayı temizle</string>
-    <string name="appaccess_empty_apps">Başlatılabilir uygulama bulunamadı</string>
-    <string name="appaccess_all_apps">Tüm uygulamalar</string>
-    <string name="appaccess_blocked_count">%1$d engellendi</string>
+    <string name="appaccess_unavailable_title">Application access settings not available</string>
+    <string name="appaccess_loading">Reading application list..</string>
+    <string name="appaccess_empty_search">No matching application</string>
+    <string name="appaccess_clear_search">Clear Search</string>
+    <string name="appaccess_empty_apps">No startable applications found</string>
+    <string name="appaccess_all_apps">All App</string>
+    <string name="appaccess_blocked_count">%1$d is disabled</string>
 </resources>

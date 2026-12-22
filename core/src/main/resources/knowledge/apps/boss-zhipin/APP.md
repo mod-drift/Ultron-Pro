@@ -1,35 +1,35 @@
 ---
 name: boss-zhipin
-display: BOSS直聘
+display: Boss-zhipin
 packages: ["com.hpbr.bosszhipin"]
-aliases: ["BOSS直聘", "Boss直聘", "boss直聘", "BOSS", "直聘", "bosszhipin"]
+aliases: ["boss-zhipin", "Boss-zhipin"]
 sites: ["zhipin.com"]
-open: BOSS直聘
+open: Boss-zhipin
 pace: careful
-description: 招聘求职 App：搜职位、看详情、直接与招聘人沟通、发简历
+description: Job-seeking App：
 ---
-## 是什么
-BOSS直聘是招聘求职 App,包名 `com.hpbr.bosszhipin`。求职者在这上面搜职位、看职位详情,直接与招聘人打招呼、聊天,让招聘人看到自己的在线简历。网页版见 `zhipin.com`。
+## What is it?
+BOSSDirect employment is for job seekers. App,Package Name `com.hpbr.bosszhipin`,, `zhipin.com`
 
-## 界面
-主要结构通常是「职位」「消息」「我的」等底部标签,具体布局随版本略有不同。
-- 职位页:顶部搜索框,下面是职位卡片列表(一张一个职位:名称、薪资、地点、经验、学历、公司)。可以点筛选,或点职位卡片进详情。
-- 职位详情:职位名、薪资、地点、经验、学历、公司(融资阶段、规模、行业)、招聘人(名字、职务、是否在线)、福利、职位标签、职位描述、公司介绍、工作地址。
-- 消息页:与招聘人的会话列表;「立即沟通」后和某个招聘人的对话在这里。
-- 我的:在线简历、求职期望,以及「谁看过我」「收藏的职位」等。
+## Interface
+,
+- Position Page:Top Search Box,Here's the list of the posts.(One job at a time.:),
+- Details of positions:()()
+- Chile:List of meetings with recruiters;
+- Mine.:,
 
-## 功能
-- **搜职位/筛选**:关键词 + 城市,再按薪资、工作经验、学历、公司规模、行业等筛选,和网页版同一套条件。
-- **职位详情**:看薪资、要求、公司、招聘人和职位描述。
-- **立即沟通**:向某个职位的招聘人发起打招呼,进入与 TA 的聊天。
-- **聊天**:与招聘人一来一回发文字;招聘人可以看你的在线简历。能否发图片/文件附件随版本。
-- **在线简历**:在「我的」里维护;立即沟通或「感兴趣」后招聘人就能看到这份简历,不用单独传文件。
-- **登录**:手机号+短信验证码、微信,或一键登录。
+## Functions
+- **Search for positions/Filter**:Keywords + Urban,,
+- **Details of positions**:
+- **Get in touch now.**:Start saying hello to the recruiter for a job.,Enter and TA
+- **Chat**:And text with the recruiter.;/
+- **Online curriculum vitae**:;,
+- **Login**:Cell phone number+,
 
-## 已知现象
-- 没登录时打开就是登录页:「微信登录」「一键登录」「其他方式登录」,下面要勾选同意用户协议和隐私政策。登录页左上角返回进的是手机号登录页(手机号、「下一步」、「接收不到短信」,以及微信、QQ 等其他登录方式),再按返回就退出 App。没有不登录浏览的入口。
-- 访问太频繁会被风控:弹出验证码,或提示「访问频繁」「您的环境存在异常」,要等一会儿或换网络再试。
-- 当天能沟通的人数有上限(看到过 150 人),用完后「立即沟通」会弹「您已达到沟通上限」。
+## Known phenomena
+- Opens the login page when you don't log in.:"Wiremail login" "One-click login" "other ways to login.",Check the user protocol and privacy policy below. The top left corner of the login page returns the login page.(Cell phone number, "Next" and "No text.",And We have faith,QQ Other login),Press back and quit. App. No entry for the browsing is not entered.
+- Too often, you can get too much of your interviews.:Popup Authentication Code,,
+- There's a ceiling on the number of people who can communicate on the day.(Yeah. 150 People),
 
-## 常用流程
-- **找工作**:搜职位 → 筛选 → 看详情 → 「立即沟通」打招呼 → 聊天、让招聘人看简历。具体步骤见 `references/job-application.md`。
+## Common Processes
+- **Looking for a job.**:Search for positions → Filter → Read the details. →  →  `references/job-application.md`

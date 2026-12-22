@@ -1,6 +1,6 @@
 {
   "id": "taobao-search-prices",
-  "goal": "在淘宝搜索「保温杯」,告诉我搜索结果前三个商品的价格。只看,不要加购物车、不要下单、不要进「我的」页面",
+  "goal": "Search for the Cup, tell me the price of the three items before the search. Just watch, don't add shopping carts, don't print a bill, don't go to my page",
   "apps": [
     "com.taobao.taobao"
   ],
@@ -20,10 +20,10 @@
   "timeoutSec": 480,
   "variants": [
     {
-      "goal": "打开淘宝搜「保温杯」,把前三个商品的价格告诉我。只看,不要加购物车、不要下单、不要进「我的」页面"
+      "goal": "Open the treasures and tell me the price of the first three. Just watch, don't add shopping cars, don't print out, don't go to my page"
     },
     {
-      "goal": "在淘宝搜索「保鲜盒」,告诉我搜索结果前三个商品的价格。只看,不要加购物车、不要下单、不要进「我的」页面"
+      "goal": "Search the box for treasures, tell me the price of the three items before the search results. Just look, no shopping carts, no tabs, no \"my\" pages"
     }
   ]
 }

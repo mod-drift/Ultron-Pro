@@ -1,30 +1,30 @@
 ## ADDED Requirements
 
-### Requirement: 能力缺失报错必须可诊断、可行动
-CLI 在手机 Mika App 广播的 capabilities 缺少当前操作所需能力而抛出 `incompatible_api` 时，错误信息 MUST 同时包含：缺失的能力名（`task_recovery` / `task_steer` / `run_export` / `task_files`）、手机已广播的 `server_version`（当且仅当 `GET /api/v1` 已返回该字段）、以及一句可执行的补救（更新手机上的 Mika，或去掉对应参数照常执行）。
+### Requirement: failure reporting must be diagnostic and actionable
+CLI On the phone. ULTRON-PRO App It's a radio. capabilities Throw out without the capacity required for current operations `incompatible_api` , Error message MUST Also includes: Missing Capabilities Name (Leave)`task_recovery` / `task_steer` / `run_export` / `task_files`The phone's on the radio. `server_version`"and only `GET /api/v1` The field has been returned, and an enforceable remedy (updated on the mobile phone) ULTRON-PRO, or remove the corresponding parameters and implement them as they should be.
 
-#### Scenario: 显式 --request-id 撞上无 task_recovery 的旧 App
-- **WHEN** `mika task run --request-id UUID` 且 `GET /api/v1` 返回的 capabilities 不含 `task_recovery`（含 `server_version`）
-- **THEN** 以 `incompatible_api` 退出（不发起 POST），错误信息包含能力名 `task_recovery`、该 `server_version`，并写明可去掉 `--request-id` 重试以照常提交
+#### Scenario: Visibility -- request-id crashes old task_recovery without App
+- **WHEN** `ultronpro task run --request-id UUID` and `GET /api/v1` Returned capabilities Does Not Contain `task_recovery`(Incl. `server_version`）
+- **THEN** exits with `incompatible_api` (do not start POST), error information contains the capability name `task_recovery`, the `server_version`, and indicates that `--request-id` can be deleted and retryed for regular submission
 
-#### Scenario: steer 撞上无 task_steer 的旧 App
-- **WHEN** `mika task steer` 且 capabilities 不含 `task_steer`
-- **THEN** `incompatible_api` 错误信息包含能力名 `task_steer` 与补救指引
+#### Scenario: steer crashes old task_steer without App
+- **WHEN**K`ultronpro task steer` and capabilities does not contain `task_steer`
+- **THEN** `incompatible_api` Error message contains a capability name `task_steer` And remedial guidance
 
-#### Scenario: export / 附件下载撞上对应能力缺失
-- **WHEN** `mika task export` 且无 `run_export`，或带附件/`download` 且无 `task_files`
-- **THEN** `incompatible_api` 错误信息分别包含 `run_export` / `task_files` 与补救指引
+#### Scenario: export / attachment download crashing counterpoint
+- **WHEN** `ultronpro task export` None `run_export`, or with attachments/`download` None `task_files`
+- **THEN** `incompatible_api` Error message contains `run_export` / `task_files` And remedial guidance
 
-### Requirement: 错误输出携带结构化能力字段
-`incompatible_api` 错误的 JSON 输出（`--json` 的 stdout 与非零退出的 stderr 文档）MUST 附带 `capability` 字段（缺失能力名）；手机已广播版本时 MUST 附带 `server_version` 字段，供桥接程序按字段自动降级。
+### Requirement: error output carries structured capability fields
+`incompatible_api`'s wrong JSON output (stdout for `--json` and non-zero exit stderr documents) MUST with `capability` field (lost capability name); MUST with `server_version` field when a mobile phone is broadcasted, for the bridge application to automatically downgrade by field.
 
-#### Scenario: 桥接程序按结构化字段降级
-- **WHEN** 能力缺失触发 `incompatible_api` 且 `--json` 输出
-- **THEN** 输出的 `error` 对象含 `capability`（及可用时的 `server_version`），无需解析自由文本
+#### Scenario: Bridger downgraded by structured field
+- **WHEN** has failed capability to trigger `incompatible_api` and `--json` output
+- **THEN** output `error` object with `capability` (and `server_version` when available) does not need to parse free text
 
-### Requirement: 无版本可报时保持明确指引
-`GET /api/v1` 404（老 APK 无任务 API）或 `api_version` 不符时，错误信息 MUST 保持「装带 CLI 支持的构建」指引，MUST NOT 因缺少 `server_version` 而省略补救或抛未定义错误。
+### Requirement: Keep clear when no version is available
+`GET /api/v1` 404 (old APK has no task API) or `api_version` does not match, the error message MUST maintains the "Buy with CLI Supported" guide, and MUST NOT omits or discards an error because `server_version` is missing.
 
-#### Scenario: 老 APK 404
-- **WHEN** `GET /api/v1` 返回 404
-- **THEN** 报 `incompatible_api` 并指引安装带 CLI 支持的构建，不出现版本字段也不崩溃
+#### Scenario: Old APK 404
+- **WHEN**K`GET /api/v1` returns 404
+- **THEN** Report `incompatible_api` and guide the installation of a build supported by CLI without a version field or crash

@@ -1,9 +1,9 @@
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="relock_guard_title">Tugas membuka kunci ponsel</string>
-    <string name="relock_guard_body">ULTRON-PRO akan mengunci ponsel lagi setelah tugas selesai. Jika ULTRON-PRO berhenti tiba-tiba, periksa apakah ponsel terkunci.</string>
-    <string name="relock_failed_title">Ponsel mungkin masih terbuka</string>
-    <string name="relock_failed_body">ULTRON-PRO tidak dapat memastikan ponsel telah terkunci lagi. Periksa dan kunci sendiri.</string>
-    <string name="unlock_recovery_title">Buka kunci untuk melanjutkan tugas</string>
-    <string name="unlock_recovery_body">Ponsel terkunci saat tugas berjalan dan pembukaan otomatis tidak berhasil. Buka sendiri dan tugas akan berlanjut.</string>
+    <string name="relock_guard_title">Job unlocked</string>
+    <string name="relock_guard_body">ULTRON-PRO will automatically lock back the phone after the mission. If the ULTRON-PRO has stopped by accident, check if the phone is locked.</string>
+    <string name="relock_failed_title">The phone may not be locked</string>
+    <string name="relock_failed_body">ULTRON-PRO failed to confirm that the phone has been re-locked, please check and lock the screen manually.</string>
+    <string name="unlock_recovery_title">Unlock your cell phone to continue the mission</string>
+    <string name="unlock_recovery_body">The task is closed to the cell phone screen and the automatic unlocking of the lock has not succeeded. Please unlock the lock manually and the task will continue.</string>
 </resources>

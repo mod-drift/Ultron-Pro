@@ -1,0 +1,51 @@
+package com.wangzan101.ultronpro.voice.ondevice
+
+import com.wangzan101.ultronpro.i18n.AppLanguage
+import com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment
+import java.util.Locale
+
+/**
+ * The "Auto" picks which voice packs if the cell phone is not able to identify itself: the one recommended to the language of identification is used
+ * Otherwise, use the first one installed in the list (if the model does not support this language, it will judge it by itself). If it is not installed, it will be null.
+ * Only ask here when the built-in recognition on the phone cannot be used (see [com.wangzan101.ultronpro.voice.SpeechResolver]).
+ */
+object OnDeviceAuto {
+
+    /**
+     * [speechTag] is the recognition language (BCP-47), press it to convert to the interface language to find recommendations; if not, press [app] (press the system language when following the system).
+     * [installed] Determine whether a package can be used directly.
+     */
+    fun pick(
+        speechTag: String?,
+        app: AppLanguage,
+        catalog: VoicePackCatalog,
+        installed: (VoicePackEntry) -> Boolean,
+    ): VoicePackEntry? {
+        val language = speechTag?.takeIf { it.isNotBlank() }?.let { OnDeviceLanguage.appLanguageFor(Locale.forLanguageTag(it)) } ?: app
+        val recommended = OnDeviceLanguage.recommended(catalog, language)
+        if (recommended != null && installed(recommended)) return recommended
+        return catalog.packs.firstOrNull(installed)
+    }
+
+    /**
+     * The App means "loaded": the document is registered in the engine, in the voice catalogue.
+     * Only look at the directory and file size, not counting the checksum. The interface will adjust it every time the card label is retrieved. It is null when there is no voice package environment (test) or the list cannot be read.
+     */
+    fun installedPack(environment: VoiceModelEnvironment, speechTag: String?): String? {
+        val store = environment.voicePacks ?: return null
+        val backends = environment.voicePackBackends ?: return null
+        val catalog = try {
+            environment.voicePackCatalog?.invoke()
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        val registered = environment.catalog.state.value.models
+            .filter { it.serviceId == OnDeviceCatalog.SERVICE_ID }
+            .mapTo(HashSet()) { it.id }
+        return pick(speechTag, AppLanguage.System, catalog) { entry ->
+            entry.id in registered &&
+                backends.find(entry.backend)?.abiSupported() == true &&
+                store.installedAny(entry) != null
+        }?.id
+    }
+}

@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: 办事步骤卡不丢中间状态行
+### Requirement: The service step card does not lose the intermediate status line
 
-语音通话页的办事步骤卡（`VoiceCallFeed`）MUST 把任务快照（`DeskTaskView`）里**每一次新
-出现的**状态行都排进对应卡片：单次快照携带多行新状态时这些行 MUST 全部成为步骤（顺序
-保留）；快照的 recent 滚动窗口滚出的行 MUST 从快照自带的全程 `steps` 历史补齐——即无论
-收集方合并丢了多少次中间快照，卡上步骤 MUST 与前台账本一致。快照没有带来新行时 MUST NOT
-产生新步骤；任务首次上卡时携带的已有进展 MUST 直接成为卡上步骤。
+`VoiceCallFeed` MUST, every time ** is in the `DeskTaskView`,
+All the lines of the current ** state are queued into the corresponding card: all of these lines are steps (orders) when a single snapshot carries a new multiline state
+Keeps); snapshotd recent scrollout lines MUST from a snapshot-showed full `steps` history completion - i.e. whatever
+How many times did the collector merge lose an intermediate snapshot, and the next step of the card is the same as the front desk account book. When the snapshot does not bring a new line, MUST NOT
+Generates a new step; the progress that MUST carries when the task first goes on the card becomes a direct step on the card.
 
-#### Scenario: 收集方合并丢中间快照、窗口滚出中间步骤
-- **WHEN** 任务连续产出多条进展，两次 `desk.active` 收集之间超过 recent 窗口容量（3 条），
-  中间步骤已滚出 recent 窗口
-- **THEN** 下一次收集到的快照凭全程 `steps` 把滚出窗口的步骤全部补进卡，不丢任何一步
+#### Scenario: The collector merges and loses the intermediate snapshot and the window rolls out of the intermediate step.
+- **WHEN** The task continuously produces multiple pieces of progress, and the recent window capacity (3 pieces) is exceeded between two `desk.active` collections.
+  Middle step rolled out of the recent window
+- **THEN** The next snapshot collected is based on the entire process `steps`. All the steps for rolling out of the window are added to the card without missing any step.
 
-#### Scenario: 任务首次上卡时已带进展
-- **WHEN** 通话开始时任务已在做（快照的全程 `steps` 已有多步），该任务第一次上卡
-- **THEN** 卡以快照全程步骤开卡，而不是只有最近几行
+#### Scenario: Progress has been made when the mission is first uploaded
+- **WHEN** The call starts with a mission already. `steps` It's a long walk. It's the first time the mission has been marked.
+- **THEN** The card is opened with a snapshot of the entire process, instead of just the latest few lines.
 
-#### Scenario: 单次快照多行新状态
-- **WHEN** 一次快照的 `recent`/`line` 携带多行新状态（StateFlow 合并后的快照）
-- **THEN** 这些行全部成为步骤，顺序保留
+#### Scenario: New status of multiple rows in a single snapshot
+- **WHEN** `recent`/`line` of a snapshot carries multiple lines of new state (StateFlow merged snapshot)
+- **THEN** These lines all become steps, the order is preserved
 
-#### Scenario: 无新行的快照不产生步骤
-- **WHEN** 一次快照携带的状态行与卡上已有步骤相比没有新行（重复通知）
-- **THEN** 步骤卡内容不变
+#### Scenario: Snapshot without new rows does not generate steps
+- **WHEN** The status line carried by a snapshot does not have new lines compared to the existing steps on the card (duplicate notification)
+- **THEN** The content of the step card remains unchanged.

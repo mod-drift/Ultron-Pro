@@ -1,114 +1,114 @@
-# 设计：跨屏循环原语 `do_each`
+# Design: Cross-screen loop primitive `do_each`
 
 ## Context
 
-现状批量能力矩阵（explore 结论）：
+The current mass capacity matrix (explore) concludes:
 
-| 工具 | 屏面 | 形状 | 能循环？ |
+| Tools | Screen | Shape | Can you recycle? |
 |---|---|---|---|
-| `do_steps` | 单屏 | 线性批（带 expect 条件） | 否（明文 same screen） |
-| `phone_run` | 跨屏 | 线性序列（30 命令，逐条重找目标） | 否 |
-| `web_script` | 网页 | 一整个 JS 程序 | 是（门槛高：写程序） |
-| `phone_wait` / `web_wait_for` | 各屏 | 条件等待 | —（能省轮询，但被冷落） |
+| `do_steps` | Single Screen | Linear batch (with expect condition) | No (specify same screen) |
+| `phone_run` | Crossscreen | Linear sequence (30 command, re-targeting article by article) | Yes |
+| `web_script` | Web | A full JS program | Yes (threshold: writing procedure) |
+| `phone_wait` / `web_wait_for` | Screens | Conditions are waiting | - (can save the question, but be left behind) |
 
-真实记录证据（`20261114-223716-79pbvk`「看广告领福利」）：35 轮 = 3 个广告 ×（等待轮询 ~5 + 关 ×3 + 领 ×1）；工具分布 `wait` 9、`phone_observe` 8、`phone_tap` 12、`phone_wait` 2、`do_steps` 0、`phone_run` 0；输入 token 15K→148K（历史 O(N²)，95% 缓存）。
+True record evidence (in the form of a document)`20261114-223716-79pbvk`"Look at the ads for benefits":35 Wheel = 3 An ad. ×(Waiting for a round of questioning) ~5 + Off ×3 + - Yes. ×1); distribution of tools `wait` 9`phone_observe` 8`phone_tap` 12`phone_wait` 2`do_steps` 0`phone_run` 0;inputs token 15K→148K(History) O(N²)95% Cache.
 
-要补的洞：手机侧没有「跨屏循环」这一形状；同时决策层没有任何「重复→批量」的教导，反而被 `effect`/`guard` 反向拉。
+Hole to fill: no "cross screen" shape on the side of the phone; no "repeated" on the decision-making level→"The teachings of mass are taught by `effect`/`guard` Pull backwards.
 
 ## Goals / Non-Goals
 
 **Goals：**
 
-- 一个 `do_each` 原语，表面无关，表达「打开→操作→返回 ×N」这类跨屏循环。
-- 声明式、低门槛——和 `do_steps` 一样是步骤数组，不是 JS 程序。
-- 循环体复用 `do_steps` 的步骤语义（expect 条件等待、本地校验、失败即停、受控动作过闸）。
-- 决策层：措辞层面教会「重复→do_each」，先不动运行时。
+- A `do_each` original language, not related to the surface, means a crossscreen cycle such as "Opening the Zoomback XN".
+- Declarative, low threshold - like `do_steps` it is an array of steps, not a JS program.
+- The loop body reuses the step semantics of `do_steps` (expect conditional waiting, local verification, stop on failure, controlled action gate).
+- Decision-making level: The language level is the church "repeat do_each" and is not operational.
 
 **Non-Goals：**
 
-- 不做运行时重复识别 / 计划阶段（后续方向；本设计只留摘要形态，不加识别逻辑）。
-- 不改 `web_script`（保留为 do_each 覆盖不了的任意程序的逃逸口）。
-- 不做并行子代理版「一条一代理」（那是子代理并行的问题，正交）。
+- Do not repeat the identification/planning phase during runtime (subsequent direction; this design only leaves the summary form without identification logic).
+- Do not change `web_script` (reserved as an escape port for any program that cannot be covered by do_each).
+- No parallel sub-agents, "A one agent." (That's a parallel issue, handing over).
 
 ## Decisions
 
-### D1：循环结构表面无关，只有 item 定位与动作执行分派
+### D1: The loop structure surface has nothing to do, only item positioning and action execution dispatch
 
-`do_each` 是一个工具（`Verb.DoEach`），同时挂到手机与网页工具组。循环引擎（找下一个 → 跳过已做 → 执行循环体 → 判断终止 → 汇总）完全共享；两处按屏面分派：
+`do_each` It's a tool (`Verb.DoEach`The next one is the next one. → Skip done → Execute Cyclical → Discontinuation of judgement → (a) The following are the main areas of the project:
 
-- **item 定位**：手机在 a11y 树上匹配（role/text/resourceId + 可选容器），网页在 DOM 上匹配（cssSelector/role/text）。
-- **动作执行**：走现有 `ActionExecutor`（`phone_tap`/`web_tap` 已共用执行与录制路径）。
+- **item positioning**: The mobile phone matches on the a11y tree (role/text/resourceId + optional container), and the web page matches on the DOM (cssSelector/role/text).
+- **Action Execution**: Go to the existing `ActionExecutor` (`phone_tap`/`web_tap` already share the execution and recording path).
 
-`mixed_surface` 判定沿用 `do_steps` 的：一次 `do_each` 里的 item 与 body 必须同屏面，混屏直接拒绝。
+`mixed_surface` determines that to follow `do_steps`: item and body in `do_each` must be on the same screen and mixed directly.
 
-### D2：循环头 = body 里显式 `@item`，不是隐式「打开」
+### D2: Loop Head = visible `@item`, not hidden "open"
 
-循环体是**完整的单条目步骤序列**，其中第一步通常「打开当前条目」，用特殊引用 `@item` 指代本轮定位到的条目；最后一步「返回列表」由模型自己在 body 里写（通常是 `back`）。这样比「引擎隐式打开+隐式返回」更灵活：
+The loop is a complete single-entry step series of **, with the first step usually "opening the current entry" and using a special reference to `@item` as the item that is located in this cycle; the last step "return list" is written by the model itself in body (usually `back`). This is more flexible than "engine invisible opening + hidden return":
 
-- 「点开→打招呼→返回」：`body = [ tap @item, tap "打招呼", back ]`。
-- 「就地循环」（滚动采集、批量已读，不离开列表）：`body` 里不用 `@item`、也不 `back`，同样表达。
+- "Try it up.→Say hello.→Return:`body = [ tap @item, tap "Say hello.", back ]`。
+- "Runting in situ" (rolled collection, batch read, not leaving list): `body` does not use `@item`, nor `back`, which is the same.
 
-**被否的替代**：引擎隐式 open/return——少了 `@item` 那步的模板，但把「有些循环不打开/不返回」的变体堵死，还要额外一个 `navigate` 字段去开关，反而更啰嗦。
+** was replaced by **: The hidden engine open/return - less template for `@item` - but more obfuscated by blocking the variant "some cycles do not open / and do not return" and adding an `navigate` field to the switch.
 
-### D3：参数形状（草案，原型再收）
+### D3: Parametric shape (draft, prototype will be collected later)
 
 ```
 do_each(
-  item: ItemPattern,        // {role?, text?, resourceId?, cssSelector?} 按屏面取字段
-  body: [Step],             // 每条的步骤；可用 @item
-  until?: Until,            // {count: N} | {text: ...} | 默认「无更多条目且 reveal 到底」
-  skip?: Skip,              // {text_matches: ...} 跳过命中的条目
-  reveal?: "scroll"|"none", // 当前屏找不到未做的条目时，滚动找更多（列表任务默认 scroll）
-  max_items?: N,            // 安全上限（缺省取自每调用资源上限）
+  item: ItemPattern,        // {role?, text?, resourceId?, cssSelector?} Press screen to fetch fields
+  body: [Step],             // Steps per article; available @item
+  until?: Until,            // {count: N} | {text: ...} | Default "no more entries and reveal "What the hell?"
+  skip?: Skip,              // {text_matches: ...} Skip the item in your life
+  reveal?: "scroll"|"none", // Scroll more when undoed entries are not found on the current screen (list task default) scroll）
+  max_items?: N,            // Security ceiling (deficient from ceiling per redeployment)
 )
 ```
 
-`Step` 复用 `do_steps`/`phone_run` 的步骤形状（tap/type/scroll/swipe/key/back/wait/assert/observe），并带 `expect`/`expect_gone`/`wait_stable` 条件等待——这样「等广告播完出领取按钮」在 body 里是一步条件等待，而不是外部 14 次轮询。
+`Step` Reuse `do_steps`/`phone_run` Step shape (tap/type/scroll/swipe/key/back/wait/assert/observe) and with `expect`/`expect_gone`/`wait_stable` Conditions are waiting -- so that the "button" is in the middle of the ad. body One step in the way, not the outside. 14 Second round of questions.
 
-### D4：逐轮 guard 与紧凑摘要
+### D4: round-by-round guard and compact summary
 
-每轮循环体走正常执行与录制路径，沿用 `BatchRunner` 的停止规则：body 步失败、app 切换、需要视觉复核、expect 未满足、until 命中——都停，并记在哪一条哪一步。**关键**：结束后给模型的是一份**紧凑摘要**，不是逐步截图：
+Each cycle follows the normal execution and recording path, following the `BatchRunner` stop rule: body step failure, app transition, need for visual review, expect failure, until hit - all stopped and recorded in which step. ** key **: After the model is given a ** compact summary, **, not step-by-step:
 
 ```
 { done: 3, failed: 0, skipped: 0, stopped_at: null,
-  per_item: [ {i:1, ok, note:"已打招呼"}, {i:2, ok, ...}, {i:3, ok} ] }
+  per_item: [ {i:1, ok, note:"Say hello."}, {i:2, ok, ...}, {i:3, ok} ] }
 ```
 
-模型一次调用读回 N 条的结局，N 轮压成 1 轮——这正是「思考一次、执行多次」落在 token 上的回报。
+The model calls back to the end of the N article, and the N wheel is turned into a 1 wheel -- this is the return of the "think once, execute many times" falling on token.
 
-### D5：与既有工具的边界（教给模型的一句话判据）
+### D5: Boundary with existing tools (a one-sentence criterion for teaching models)
 
-| 场景 | 用 |
+| scene | Use |
 |---|---|
-| 一屏内确定几步（填一个表单） | `do_steps` |
-| 跨几条屏的固定路线，走一遍 | `phone_run` |
-| **同一动作对多个条目做（打开→操作→返回）** | **`do_each`** |
-| 任意程序 / 数据变换 / 多标签（仅网页） | `web_script`（逃逸口） |
+| Identification of steps within one screen (filling a form) | `do_steps` |
+| A few screens of a fixed line. Go over | `phone_run` |
+| ** does multiple entries (opening operation back) for the same action | **`do_each`** |
+| Any application / data transformation / multiple tags (pages only) | `web_script` |
 
-`do_each` 不取代 `do_steps`/`phone_run`，它们是「线性」；`do_each` 是「循环」。`web_script` 长期保留，但 `do_each` 覆盖其九成的「逐条点」用法后，它退化成很少用的任意程序口。
+`do_each` does not replace `do_steps`/`phone_run`, which is "linear"; `do_each` is "cycle". `web_script` is permanently retained, but `do_each` has deteriorated to a very small number of random program mouths after covering 90% of its "lines-by-point" usage.
 
-### D6：决策层只落措辞（不动运行时）
+### D6: The decision-making layer only talks about the language (does not move the runtime)
 
-1. `capabilities/batch.md` 追加：「同一动作要对多个条目做时（逐个点开→操作→返回，如逐条打招呼、逐条领福利），用 `do_each` 一次做完，别一条一回合。」
-2. `feedback/loop.md` 的 `guard.same_state` 豁免，从「If you are deliberately going through items one by one, carry on.」改为「…going through items one by one, **put the remaining items in one do_each call instead of doing them one at a time**.」
-3. 新增 `tools/do_each.md`，带一个投递类的真实例子（点开→打招呼→返回 ×N）。
-4. 不动运行时：不新增「连续 3 次同动作」检测，不新增计划阶段。
+1. `capabilities/batch.md` Add: "When the same action is done for multiple entries (dot-by-dot operation returns, e.g. greeting each other, receiving benefits by each article), do it at a time with `do_each`, and not at a turn
+2. `feedback/loop.md` It's... `guard.same_state` Exempt fromIf you are deliberately going through items one by one, carry on."...and then, "...going through items one by one, **put the remaining items in one do_each call instead of doing them one at a time**
+3. Add a new `tools/do_each.md` with a true example of the type of delivery (telephone greeting back x N).
+4. Do not move: do not add a "continuous 3 repeat action" test, and do not add a new schedule phase.
 
 ## Risks / Trade-offs
 
-- **「找下一个、跳过已做」是引擎最难点**（见 Q1）：ref 每次变，得靠稳定键（text/resourceId/位置）去重，同名条目有歧义。先原型跑通这一点再定稿。
-- **失败语义**：投递里一条打招呼失败，是停还是跳过继续？默认「停并汇报」（安全），`on_error: skip` 作为可选（见 Q4）。
-- **「返回列表」不总是 back**：body 最后一步由模型写，引擎只负责「返回后重新定位 item，定位不到就停」，不替模型猜返回方式。
-- **把「重复」从卡死信号改成批量信号，可能放走真卡死**：guard 的豁免本来就是「逐条过」时才放行，改成「用 do_each」后，若模型误判成循环而实际是绕圈，`do_each` 的 until/max_items 兜底限住次数，不会比现在更坏。
+- ** "Find Next, Skip Done" is the hardest thing about the engine, ** (see Q1): Every time a ref changes, it has to be weighed by the text/resourceId/ position, and the same name is not the same. The prototype runs through this point and then finalizes.
+- ** failure synonym **: failed to deliver a greeting, stopped or jumped on? Default "Stop and Reporting" (Security), `on_error: skip` as optional (see Q4).
+- ** Return List does not always back**: body is the last step written by a model, and the engine is only responsible for "repositioning item after return, if not stopping" and does not guess how the model returns.
+- ** changed the word "repeat" from a card dead signal to a mass signal, possibly releasing the exemption from **: guard when it was "by article" and then "using do_each" instead of "a model that misjudges a loop and is actually circular, the `do_each`-based until/max_items is not so limited as to be worse than it is now.
 
 ## Migration Plan
 
-纯新增工具 + 两处提示词文字改动，无存量数据迁移。回滚 = 撤销提交；模型没被教之前不会调 `do_each`，行为与今天一致。
+Add a tool + two text changes for the hint, and no stock data migration. Rolling back = Unsubmitting; the model will not be transacted before being taught to `do_each`, and the behaviour is consistent with today.
 
 ## Open Questions
 
-- **Q1 稳定键（已原型验证 ✅）**：item 去重的键是什么？同名条目怎么区分？原型 `core/.../agent/EachCursor.kt`（+ `EachCursorTest`）跑通：**`role|name`，同名冲突退 `role|name#k`（容器内序号）**。关键发现：`resourceId` 在真实 a11y 树里存在但**列表条目同构**——N 条卡片同一 widget 类型、resourceId 一模一样，不能区分第 1 条和第 2 条，故否决「优先 resourceId」。ref 每次快照重排、不能用。唯一名条目的键与位置无关（列表重排也不变）；真同名才靠位置兜底。剩余边界：列表滚动 / 条目被移除时位置键会失效——归入 Q2（reveal）。
-- **Q2 reveal 语义（已原型验证 ✅）**：`ScrollCursor` 跑通——停止条件 = 「刚滚过一次、且这次读屏没出现任何新 contentKey」。contentKey（`role|name`）跨滚动稳定：滚出屏的条目键不变、不重做；`ordinal`（同名序号）位置依赖、滚后失效、不能当跨屏键。边界：同名条目收敛成「做一次」——元素信息不足以跨滚动区分两条同名条目，根治靠更细的 item 匹配让 contentKey 唯一，不是靠键。
-- **Q3 就地循环（已原型验证 ✅）**：不打开条目的循环（滚动采集、批量已读/领取）**不需要新机制**——执行器只关心「这条做没做成」，就地移除时列表上移、但 contentKey 不变，游标照常去重。v1 直接支持，`body` 不用 `@item`/`back` 即可表达（`EachRunnerTest.inPlaceRemovalDedupsWhenItemsShiftUp`）。
-- **Q4 on_error（已原型验证 ✅）**：`stop`（安全默认，失败那条不记 done、留给上层决定重试，后面的不再做）与 `skip`（失败也记 done、继续做后面，投递类「一条失败不挡一屏」）都要 v1 暴露；`EachRunner.OnError` 跑通两者。摘要含 `done/failed/stoppedAt/perItem`。
-- **Q5 与 do_steps 的关系**：是否最终把 do_steps 收敛成 `do_each` 的 `count=1` 特例，还是长期并存？本设计先并存，观察使用后再收敛。
+- **Q1 Stabilisation Key (protocol validated) ✅）**：item What's the heavy key? How does it distinguish between the same name entries? Prototype. `core/.../agent/EachCursor.kt`（+ `EachCursorTest`Run through:**`role|name`♪ The same name is retreating ♪ `role|name#k`(Serial number of container)**. Key findings:`resourceId` In reality. a11y It exists in a tree but...**List Entry Consistency**——N The same card. widget Type,resourceId It's the same. It doesn't make any difference. 1 and 2 "Priority" is denied. resourceId」。ref Every snapshot re-aligns, not working. The only name entry key is not related to location (the list is also re-numbered); the real name is only at the bottom of the position. The remaining border: the list scrolls / The location key will expire when the entry is removed - to be included Q2（reveal）。
+- **Q2 reveal Semantics (prototype validated) ✅**`ScrollCursor` Run-off conditions = "Just once, and this time there's nothing new on the screen. contentKeycontentKey`role|name`) cross-roll stabilization: the entry key of the roll-out screen is unchanged and not redacted;`ordinal`Positions depend on, roll over, fail as cross-screen. Boundaries: same name entry condensed into "do it once" -- element information is not enough to cross the scroll to distinguish between two same-name entries, and root is more detailed. item Match Jean contentKey The only, not by keys.
+- **Q3 In situ cycle (protocol validation) ✅）**: do not open a loop (rolled collection, batch read)/(Received)**No new mechanism required.**— Executor only cares about "this is not working" and moves up the list when removing it in situ, but contentKey No change. The cruise is heavy.v1 Direct support.`body` No, I'm fine. `@item`/`back` .`EachRunnerTest.inPlaceRemovalDedupsWhenItemsShiftUp`）。
+- **Q4 on_error(Pretocol validated) ✅）**：`stop`"Safe default, failed one." done, leave it to the upper level to try again, and then stop doing it) `skip`"And I remember my failure. doneKeep doing the back. v1 Exposure;`EachRunner.OnError` Run through both. Summary includes `done/failed/stoppedAt/perItem`。
+- **Q5 Relationship with do_steps**: Will do_steps eventually converge to the `count=1` special case of `do_each`, or will it coexist in the long term? This design coexists first, and then converges after observation and use.

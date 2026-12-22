@@ -1,25 +1,25 @@
-# 应用访问
+# Application access
 
-设置 → 手机操作 → 应用访问按包名控制 ULTRON-PRO 标准手机工具。新应用及没有设置过权限的应用默认允许，包括金融应用。禁用只针对用户关掉的那几个包名，不会自动禁用以后安装的应用。同包名的分身及工作资料副本共用规则。
+Sets the cell phone operation Quest Apply access to ULTRON-PRO standard mobile phone tools by package name. New applications and applications that do not have access to them, including financial applications, are allowed. Disables only the package names that are closed to users, and does not automatically disable applications that are installed later. Common rules for the split and copy of work data.
 
-禁用后，标准手机工具拒绝自动读取及操作，并返回 `app_blocked`。任务运行中修改权限也影响后续调用。模型收到 `app_blocked` 后先重新评估路线：有别的应用、分享目标或网页路径就继续；目标应用必须用时，向用户说明该应用已在「设置 › 手机操作 › 应用访问」里禁用，并说明可以自行允许，不以原始错误码收尾。回答与错误说明均沿用用户消息的语言。阻止列表为空时不因包名缺失而拒绝；列表非空且无法确认归属时短暂等待并重读一次，仍无法确认目标归属返回 `app_access_unverified`，不改变权限；权限文件损坏时名单按空的算、照常放行，设置页提示重置；授权敏感界面返回 `app_access_protected`，交用户操作。
+After disabled, standard mobile phone tools refuse to read and operate automatically and return `app_blocked`. Changes in permissions during task run also affect subsequent calls. Model received `app_blocked` Re-evaluate the route before: another application, share the target or web path continues; target applications must be used to inform users that the application is already in " settings › Cellular Operations › Apply Access is disabled and indicates that you can allow it to be done without using the original error code. The answer and error statement follow the language of the user message. Stop lists from being empty without the package name being missing; the list is not empty and cannot be confirmed for short periods and read again, and the target is not able to return. `app_access_unverified`, do not change permissions; list empty, always released when the permission file is corrupted, set a page hint to be reset; authorize sensitive interface returns `app_access_protected`, to be submitted to user operation.
 
-应用访问页打开时只读取本机能启动的应用，不发送给任何模型。页面只有说明、搜索和列表：禁用过的应用单独排在最上面「已禁用」一组（有才出现），其余是「全部 App」，按名字排；每个应用一个开关，点整行也切换。手机操作页「应用访问」那一行在禁用过应用时写「已禁用 N 个」。以前的 AI 分类（分组、分类理由、修改分类、推荐禁用）已去掉：它只影响列表怎么排，不决定权限；旧版本存的分类读时忽略。页面文案跟随界面语言。
+Apply access pages to read only applications that are initiated by the use of the engine and do not send any model. The page only describes, search and list: the previously used applications are disabled in a separate "disable" group (if they occur), the rest being "all App" by name; each application applies a switch and line is changed. The line on the mobile phone operations page "Application Access" writes "N is disabled" when the application is disabled. The former AI classification (grouping, justification, modification, recommendation disables) has been removed: it affects only how the list is scheduled and does not determine privileges; the old version is not read in the same way as the previous version. The page text text is ignored when the interface language is read.
 
-用户主动分享被禁用应用屏幕时可以选择：
+Users who actively share disabled application screens have the option:
 
-- **允许仅分享屏幕**：以后可主动分享该应用屏幕，自动读取及操作仍禁止；可在应用访问页撤销。
-- **允许此应用**：恢复正常调用，并继续本次分享。
-- **取消分享**：不采集、不分享、不改变权限。
+- **Allow screen sharing only**: You can actively share the application screen in the future, but automatic reading and operation are still prohibited; it can be revoked on the application access page.
+- **Allow this application**: Resume normal calls and continue this sharing.
+- **Cancel sharing**: No collection, no sharing, no change of permissions.
 
-主动分享包含图片及同屏文字。采集前确认来源，采集后及发送前复核许可；多窗口需覆盖所有涉及的应用。允许此应用会清理独立分享许可，重新禁用需重新授权。
+Actively share the text containing pictures and screens. Prior to collection, the source is identified, and clearance is obtained and sent; multiple windows cover all applications involved.
 
-名单为空时应用访问不做任何额外的事：不查窗口，系统提示词里也不加应用访问的规则。名单非空时，读屏用读到的那一屏自带的窗口归属核对；窗口没有变化时，紧接着的读取沿用刚才的核对结果（最多 1 秒）。
+The list applies access without any additional action: no window check, no system hints apply access rules. The list is not empty, the screen is checked by the window with the screen that is read; the window is not changed and the immediate reading follows the results of the check (up to 1 in seconds).
 
-打开 App 带 `wait` 等别的任务放开时，等之前先看目标：被禁用的应用当场返回 `app_blocked`，不去等它。等待只看占用登记、不读屏，不经过窗口核对。
+Opens a new App with a `wait` when a different task is released, and waits for the target to be checked: the disabled application returns to `app_blocked` on the spot, and does not wait for it. Waiting to see only the registration, not the screen, not the window check.
 
-## 限制边界
+## Limit boundaries
 
-本功能只约束标准手机工具；shell 命令、沙箱及电脑接入（MCP）不受此门禁限制。任意 Android shell 和 Linux 命令保留现有能力及 CommandSteer 行为。脚本通过标准 phone 工具调用时仍受门禁；任意命令自身和同 UID 文件访问不是本版的隔离对象，因此不能宣称应用访问规则可抵御这些路径绕过。提示词要求 AI 尊重禁用决定，但不是 shell 的强制封锁。
+This function only limits the standard mobile phone tool; the shell command, sandboxing and computer access (MCP) is not subject to this door restriction. Any Android shell and Linux commands retain existing capability and CommandSteer behaviour. Scripts are still prohibited when they are called through standard phone tools; arbitrary orders to access themselves and to UID files are not a stand-off object of this version and therefore cannot be declared to apply access rules to resist the route bypassing. The hint requires AI to respect the ban, but not to impose a blockade on shell.
 
-第三方应用仍可能启动被禁应用。包名检查会阻止标准工具继续跟进，不能撤回已提交给 Android 的输入，也不承诺查验与输入之间零竞态。历史记录和已经发送给模型的内容不追溯删除。应用卸载重装的识别依赖列表刷新，不作为身份隔离保证。
+Third-party applications may still be activated. Package name checks prevent standard tools from continuing to follow, do not withdraw input submitted to Android, and do not promise to check and check zero competition between input. History records and the content that has been sent to the model are not deleted retroactively. Use unloaded heavy loads of the IDL list to be refreshed and not used as an identity isolation guarantee.

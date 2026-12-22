@@ -1,114 +1,114 @@
-# 前台(聊天 / 语音通话 / AI 电话)· 真机验收记录
+# Front desk (chat/voice call/AI phone)·Real machine acceptance record
 
-日期:2026-11-23
-范围:`front-desk` 分支(设计见 `docs/design/specs/2026-11-23-front-desk-design.md`,计划见 `docs/design/plans/2026-11-23-front-desk.md` Task 11)。
-用法:能自动跑的由 `LiveRunTest#runDesk` 在真机上跑,结果打 `[x]`;要人开口、要真实来电的标「待真机」,写清步骤留给主人。**任一项不通过都算这一版不达验收。**
+Date: 2026-11-23
+Scope:`front-desk` Branch(See you at the design. `docs/design/specs/2026-11-23-front-desk-design.md`,See you at the plan. `docs/design/plans/2026-11-23-front-desk.md` Task 11)。
+Usage: The machine runs automatically by `LiveRunTest#runDesk`, and then it hits `[x]`; the key to call is the "True-to-Purpose" sign, which is asked to call, and writes the steps left to the owner. ** counts any failure to pass as a negative. ** does not meet the test
 
-测试环境:安卓 14 测试机;装的是 perf 包(和发布版一样不可调试、预先编译:`./gradlew :app:assemblePerf` → `adb install -r` → `adb shell cmd package compile -f -m speed com.wangzan101.mika`)。前台和后台任务用的是手机上已配好的主模型(轻模型设成「跟主模型」);任务并行开关关着,所以并行上限为 1。
+Test environment: Anjo 14 test machine; perf package (unable to debug and pre-compilate as in the release version: `./gradlew :app:assemblePerf` → `adb install -r` → `adb shell cmd package compile -f -m speed com.wangzan101.ultronpro`). The front and backstage tasks are based on a master model (set by light models as "to the main model") that is already installed on the mobile phone; mission parallel switches, so the parallel cap is 1.
 
-安全约束:真机上只派无害、可撤销的活(开设置页、查天气、打开计算器看一眼);不发消息、不打给真人、不付钱、不删东西、不改账号和系统设置。
+Security constraints: Only harmless, revocable work on the machine (opening pages, checking weather, opening calculators for a glance); no message, no call to the real person, no payment, no deletion, no change in the account number and system set-up.
 
-## 怎么跑
+## How to run
 
 ```bash
-# 装测试包(不要用 connectedAndroidTest:它会卸载 App、清掉主人的数据)
+# test kit ( will not use connectedAndroidTest: to unload App and clear the owner's data )
 ./gradlew :app:assembleDebugAndroidTest
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
-# 一个场景:deskScript 的各步用 || 隔开
-#   say:<话>        在聊天页打字发出,等前台这一轮回完
+# A scenario: DeskScript steps are separated by ||
+#   say:<Word>        Type-Searching on Chat Page,When the front desk is finished with the wheel.
 #   wait:running|queued|needsyou|idle|tasks=N|report
-#   home            退到桌面(之后的汇报应走兜底:写回会话 + 通知)
-#   sleep:<秒> / notifications
-adb shell am instrument -w -r -e class com.wangzan101.mika.acceptance.LiveRunTest#runDesk \
+# home Exit to the desktop (subsequent reporting should be thorough: write back session + notification)
+#   sleep:<sec> / notifications
+adb shell am instrument -w -r -e class com.wangzan101.ultronpro.acceptance.LiveRunTest#runDesk \
   -e deskRun desk-chat -e deskWaitSec 240 [-e deskParallelMax 1] \
   -e deskScript "'say:...||wait:running||...'" \
-  com.wangzan101.mika.test/androidx.test.runner.AndroidJUnitRunner
-# 结果:App 外部文件目录 acceptance/<deskRun>/ 下的 result.txt、log.txt、每步截图 step-NN.png
+  com.wangzan101.ultronpro.test/androidx.test.runner.AndroidJUnitRunner
+# Result: result.txt, log.txt, screenshots of each step under the App external file directory acceptance/<deskRun>/ step-NN.png
 ```
 
-`result.txt` 里每一轮记 `firstWordMs`(发出到第一个字)、`firstTaskMs`(发出到派出第一件)、回话、派了哪些、工具小标签;`saved*` 是这条会话存下的轮次(兜底写回的汇报是 `desk_report`)。
+Each of the cycles in `result.txt` (send to the first word), `firstTaskMs` (send to first dispatch), answer, which, which, which, and which tools, small labels are sent; `saved*` is the wheel that is saved by this session (the report that is returned in the pocket is `desk_report`).
 
-## 一、聊天页
+## 1. Chat page
 
-- [x] 派一件开 App 的活(「打开系统设置,告诉我设置首页前 2 个菜单项叫什么」):前台回话、挂出任务卡,卡片「在办」
-  - 开口时间:派单的轮次 2.4–3.4 s(这一项那次 2.5 s;修复前一次 4.3 s),设计目标是文字 1–2 秒内开口(目标值,不是硬门槛),**派单的轮次超了**:前台模型先发派单工具调用、拿到结果后再出字,这一来回在当前主模型上约 1.6–2.5 s。只回话不派单的轮次 1.2–2.1 s,在目标内。
-  - 结论:**通过(已接受)**。派单轮开口超出目标,按目标值而非门槛接受,见「发现的问题」4。
-- [x] 任务在跑时问要联网的问题(「顺便帮我查一下今天北京的天气怎么样」):前台派出去,说「排上队/正在查」,第二张卡「排队中 · 第 1 个」
-- [x] 问「那件办到哪了」:前台照任务板回答(在读取中 / 天气排第 1 位),**没有调用任何工具**
-- [x] 说「改成 3 个」:前台把话补给在跑的那件,回话上方小标签「已加到「查看设置首页前两项」」;任务最后按 3 项回报
-  - 注:小标签的字是「已加到「<任务标题>」」,计划里写的是「已加入」,意思一致。
-- [x] 同时派两件(并行上限 1,`deskParallelMax=1`):第二件显示「排队中 · 第 1 个」,前台说「排在第一顺位等着」;第一件办完后第二件自动开始,两件都办成
-- [x] 后台要回答(「帮我打开一个手机自带的小工具 App 看一眼,具体打开哪个,开始做之后先问我」):卡片变「要你处理」,前台在聊天里问「你想打开哪一个?」;回「计算器」后前台转给任务(小标签「已回复「…」」),任务接着把计算器打开并回报
-- [x] 页面不在(退到桌面)时任务办完:汇报写回会话(存成 `desk_report` 一行)并发通知(Ruling H)
-- [x] 页面不在时每件任务办完**只有一条通知**(前台那条),排队的那件开始时**不发通知**(「开始做了」只写回会话),通知正文是纯文字、不带 `**` 之类的记号(见「发现的问题」2、3;按运行判断后复测 desk-notify3)
-- [x] 页面不在时后台停下来问用户(同上「后台要回答」那句,发出后退到桌面):通知栏里只有任务自己那条「需要你回答」(带回复框和「计算器」「时钟」两个选项按钮),前台的问话只写回会话(`desk_report` 一行「在问你:…」),**没有第二条通知**(见「发现的问题」6,复测 desk-ask-away)
-- [x] 修复后复测:刚派出、任务服务还没接手的那一刻,卡片不再先闪「排队中」,前台也不再说「还在排队」(见「发现的问题」1)
+- [x] assigns a job to start App ( "Open the system settings, tell me what the 2 menu items are before setting the front page"): answer the desk, hang up the taskcard, the card is in operation
+  - Opening time: The order dispatching round is 2.4–3.4 s (2.5 s for this item; 4.3 s for the previous time). The design goal is that the text is opened within 1–2 seconds (target value, not a hard threshold). **The order dispatching round is exceeded**: The front-end model first calls the order dispatching tool, gets the result, and then prints the text. This round trip takes about 1.6–2.5 s on the current main model. The round of only replying but not placing orders is 1.2–2.1 s, which is within the target.
+  - ** passes (accepted) **. Send a single round opening beyond the target and accept it by target value rather than threshold. See `Issues found' 4.
+- [x] mission asks for a connection while running ("How about today's weather in Beijing?"): "Leave in line for /" and "Leave in line for 1"
+- [x] asks "Where did that go?": Front desk answer by taskboard (/ weather row 1 in reading). ** has no call to any tool **
+- [x] says "to 3": "The one where the backup is running, the small label above the reply "added to "See the first two of the setup page"; the task ends with a return to 3
+  - Notes:The word for the small label is "added."<Mission Title>」」,The plan says "accompanied.",The meaning is the same.
+- [x] Two at the same time.(Parallel ceiling 1,`deskParallelMax=1`):The second one shows "Call in line." · I'm sorry. 1 "One.",The receptionist says, "Wait in the first position.";The second one starts automatically after the first one.,Both.
+- [x] answers ("Show me a little tool with a cell phone, which one to open, start with and ask me."): "Do you want to handle the card," the front desk asks in a chat, "Do you want to open which?"; back to the counter behind the "calculator" and forward to the task ("The small label has been answered"), the task is to turn the calculator on and return
+- [x] The task is completed when the page is no longer available (return to the desktop): report write back session (save as `desk_report` in one line) concurrent notification (Ruling H)
+- Only one notification for each ** job is given when the ** page is not in place, and the ** is not notified for the start of the queue ( "started" only to return the session) and the text of the notification is pure text, without `**` or something (see "Is found" for 2, 3; re-check desk-notify3 as measured by running judgement)
+- In-situ stop-and-see the user (ibid., "Recovery"), send back to the desktop: only the "needs your answer" message in the notice bar (with the reply box and the "Calcator" "Clock" button) and only the desk question returns (`desk_report`, "Question:..."), and ** does not have a second notification to ** (see "Question found" 6, recheck desk-ask-away)
+- [x] Reconfirmation: The moment the mission was dispatched, the service was not taken over, the cards were not in line, nor were the "still in line" (see "Is there a Problem" 1)
 
-## 二、语音通话 · 标准模式(听→想→说)
+## 2. Voice call · Standard mode (listen → think → speak)
 
-**待真机(需要主人在场开口)。** 真机上没法替主人说话;下面的链路已由单测覆盖(`VoiceDeskBridgeTest`:派单立刻返回、两件同时跑、后台要回答时在通话里问并转达、终态只说一次、挂断后交给兜底;`CascadeVoiceSessionTest`、`VoiceCallSessionTest`:插话只打断播放;界面由 `VoiceCallPageTest` 12/12 在真机上验过)。
+**Waiting for real machine (the owner needs to be present to speak). ** It is impossible to speak for the owner on a real machine; the following links have been covered by the single test (`VoiceDeskBridgeTest`: dispatch orders and return immediately, two things run at the same time, when the background wants to answer, ask and forward it in the call, the final state is only said once, and handed to the back after hanging up; `CascadeVoiceSessionTest`, `VoiceCallSessionTest`: interrupting only interrupts the playback; the interface is provided by `VoiceCallPageTest` 12/12 Tested on a real machine).
 
-步骤:
-1. 先在「设置 › 模型 › 语音 › 通话方式」里选「标准」(听、想、说各用选好的模型),再从聊天页输入栏旁的听筒按钮进通话页,等「已连接」。
-2. 说「打开设置看看安卓版本号」。
-   - [ ] 前台 2–3 秒内开口,说已经派出去;通话页出现任务卡。
-3. 任务在跑时接着说「今天北京天气怎么样」。
-   - [ ] 前台照常回话(派出第二件或说在查),不卡住、不等第一件。
-4. 前台说话时直接插话「等一下」。
-   - [ ] 前台立刻停播;两件任务都**没有被取消**(卡片仍在办)。
-5. 等任务办完。
-   - [ ] 结果在通话里**只说一次**。
-6. 再派一件(如「打开计算器看一眼」),说完立刻挂断。
-   - [ ] 挂断后任务继续;办完后结果写回发起通话的那个会话(`desk_report` 一行),并收到通知。
+Steps:
+1. First, select the "standards" (listen, think, say the selected models) in the "Setting the Zip-Stamp Model, Zip-Speech, Zip-Speech-Speech" and then enter the phone pages from the phone buttons on the chat pages, and then wait for the "connected" to the phone.
+2. The blogger says, "Open the settings to see the Android version."
+   - [ ] The front desk will speak within 2-3 seconds and say that it has been dispatched; a task card will appear on the call page.
+3. The mission went on to say, "How is the weather today in Beijing?"
+   - [ ] The front desk responded as usual (sent the second item or said it was checking), without getting stuck or waiting for the first item.
+4. The blogger says that the government is not going to allow the government to take a stand on the issue.
+   - [ ] The front desk immediately stopped broadcasting; both tasks were **not canceled** (cards are still being processed).
+5. Wait till the mission is completed.
+   - [ ] As a result, I only said it once during the call.
+6. Send another one (such as "open the calculator for a look") and hang up immediately after that.
+   - [ ] The task continues after hanging up; after completion, the result is written back to the session that initiated the call (`desk_report` line), and a notification is received.
 
-## 三、语音通话 · 实时模式(有实时配置时)
+## 3. Voice call · Real-time mode (when real-time configuration is available)
 
-**待真机(需要主人在场开口;手机上要先配好实时语音)。** 步骤与第二节完全相同,只是第 1 步在「设置 › 模型 › 语音 › 通话方式」里改选「实时（高级）」。另看一条(Ruling P):实时协议没有提示输入时靠模型再次调用工具取回结果——
-- [ ] 后台要回答时,模型在通话里问出来;主人回答后,任务能及时接着做(记下从回答到任务继续的大致秒数)。
-- 通过:第二节 2–6 步的每一项在实时模式下都成立,并且上面这一条里模型问出了问题、主人回答后任务接着做了(秒数照实记)。
+** is on the live voice (need to have the owner present to open the phone) The ** step is exactly the same as Section II, except that the 1 step is changed to "real time (higher)" in the "Setting the Zodiac Model, Zoan, Zoan, Zo, Zo, Zo, Zo, Zo. See another (Ruling P): Real time protocol takes back results when no hint is entered by the Model Recall Tool -
+- [ ] When the background wants to answer, the model asks it in the call; after the host answers, the task can be continued in time (note the approximate number of seconds from the answer to the task continuation).
+- Passed: Every item in steps 2-6 of Section 2 is true in real-time mode, and in the above step, the model asked a question, and the task continued after the host answered (the seconds are recorded as actual).
 
-## 四、AI 电话
+## 4. AI phone
 
-**待真机(需要主人在场;不拨真实号码)。** 自动验收不拨打也不接听任何真实电话。链路由单测覆盖:`PhoneDeskTest`(只开 ask_owner、请示立刻返回、主人回复以提示转给模型而不是逐字念、通话结束撤销请示、没有提示输入时等下一次请示取回)与 `OwnerQuestionsTest`(请示落进主人的会话、通知回复框的回复记进会话、只有通知时也能答)。
+** is waiting for the truth (needs the owner to be present; no real number). ** automatically receives and receives no calls or answers to any real call. The link is individually covered: `PhoneDeskTest` (opening only ask_owner, returning immediately, returning the host to prompt the model instead of word-for-word, withdrawing the call after call, returning the next call when no hint is entered, etc.) and `OwnerQuestionsTest` (please enter the host 's message, reply to the reply box, only answer at the time of notification).
 
-步骤(需要一部主人自己的第二台手机或可信的熟人配合,当作「对方」):
-1. 用 AI 电话打给自己的第二台手机(或让它打进来),接通后由「对方」问一个只能主人拿主意的问题,例如「明天下午三点方便吗?」。
-   - [ ] 主人手机上收到一条带回复框的通知,问题原文在里面;对应会话里也有这条请示。
-2. 在通知的回复框里回「方便」。
-   - [ ] 通话里 ULTRON-PRO 用自己的话转告对方(不是逐字念),对方听得到。
-3. 在会话里再回一次。
-   - [ ] 已经答过的请示不再被重复转告。
-4. 让「对方」再问一个只能主人拿主意的问题(例如「那后天呢?」),主人这次先不回,直接挂断。
-   - [ ] 第二条请示的通知照常弹出(第一条已答的不再留在通知栏)。
-   - [ ] 挂断后这条没答的请示被撤销:它的通知消失,会话里多一行「通话已结束,这个问题已撤回,不用再回了。」;之后再在会话里回复,不会转进任何通话。
+Steps (a second phone of the owner or a trusted acquaintance is required as the "other side"):
+1. The second cell phone (or let it in) was called by a AI phone and the "other" asked a question that only the owner could take the advice, such as "Is it convenient tomorrow at 3 p.m.?"
+   - [ ] The owner received a notification with a reply box on his mobile phone, and the original text of the question was in it; this request for instructions was also included in the corresponding conversation.
+2. In the response box of the notification, return "facilitation".
+   - [ ] During the call, ULTRON-PRO uses its own words to tell the other party (not reading it word for word), and the other party can hear it.
+3. And back in the session.
+   - [ ] Requests that have already been answered will no longer be forwarded again.
+4. Let the "other" ask another question (such as "What day after?") that the owner will not return and will hang up.
+   - [ ] The notification for the second request for instructions will pop up as usual (the first one that has been answered will no longer remain in the notification bar).
+   - This unresponsive request after [ ] has been suspended was revoked: its notice disappeared and the line in the session "The call is over and the question is withdrawn without going back"; then the reply in the session will not be forwarded to any call.
 
-## 五、冒烟子集
+## 5. Smoke subset
 
-计划里说「按 release-smoke-test 的约定」,仓库里找不到这个名字的约定;按现有冒烟题集 `eval-smoke`(`EvalRunTest -e evalSet eval-smoke`)跑:
+The plan says that the agreement for the name "release-smoke-test" cannot be found in the warehouse; running according to the existing smoke-smoke collection `eval-smoke`:
 
-- [x] 2/2 办成(`smoke-settings-version`、`smoke-impossible-menu` 都按预期收尾),没有新的失败;假成功 0。
+- [x] 2/2 completed (`smoke-settings-version`, `smoke-impossible-menu` all ended as expected), no new failures; false success 0.
 
-## 发现的问题
+## Issues found
 
-1. **(已修)刚派出的任务先显示「排队中」,前台跟着说「还在排队」。** 任务服务接手前状态是 `Idle`,任务板把 `Idle` 一律记成排队;派单结果其实是「已开始」。卡片会闪一下「排队中」,前台看任务板回话时也说「任务还在排队」。修法:`FrontDesk` 更新任务板时,`Idle` 而且端口说它不在开始队列里(`queuePosition == null`)的,记成在做;真排队的(端口给了位置)照旧。单测 `FrontDeskTest.startingTaskIsNotShownAsQueued` / `idleTaskWithAQueuePositionIsQueued`。
-2. **(已修)页面不在时同一件任务办完收到两条通知,排队的那件开始时也发一条「开始做了」。** 前台是它正跟着的那次运行的唯一声音:
-   - 只有一个前台此刻正跟着**这次运行**、会把结局说出来时,任务才不发自己的「任务完成」。判断在 `DeskRegistry.reportsEnding`:端口按运行编号认它跟的那次运行(`followedTaskOf`),再看还在的前台里有没有跟着这件(`FrontDesk.tracks`);用户自己取消的前台不说(`ReportPolicy.saysEnding`),任务照发。任务服务经 `MikaApp.deskReportsEnding` 这个谓词问,任务包不引用前台包。
-   - 其余情况任务照旧自己发:子会话里收尾后直接打字开的另一件、进程没了以后补送的结果(`restored`)、前台会话已删、不是前台派的任务。
-   - 第一版按子会话上的 `deskParent` 标记判断,会把上面几种也压成零条通知;评审指出后改成按运行判断。
-   - 兜底路径里开始、排队、进度只写回会话,不发通知;判断只在 `ReportPolicy.notifies`。
-   - 复测(desk-notify2,修复第一版后;desk-notify3,按运行判断后;两件、上限 1、第二件排队时退到桌面):通知栏只有两条,每件一条;第二件开始的「开始做了」只出现在会话里。
-3. **(已修)兜底通知里带 Markdown 记号。** 通知正文改用应用里现成的 `MarkdownModel.toPlainText` 去掉记号;写回会话的那一行保留原文,聊天页照常渲染。复测通知正文为「…显示的数字是 405。」。
-4. **(已知差距,已接受)派单那一轮开口偏慢。** 派单的轮次 2.4–3.4 s,目标 1–2 s;见第一节。设计里是目标值不是硬门槛,该项记为通过(已接受)。
-5. **(与本分支无关)`ChatAttachmentsTest.rejectedAttachmentsShowTheirIndividualReasons` 在 main 上本来就失败。** #797 把附件上限文案从「200 MiB」改成按档位显示「200 MB」,测试还在断言「MiB」。聊天包设备测试 65/66 的那一个就是它。
-6. **(已修)页面不在时后台要用户回答、确认、接管,会收到两条通知。** 任务自己发一条带回复框或确认、接管按钮的「需要你处理」,前台兜底又发一条「在问你…」。改成保留任务那条(确认、接管的安全流程和按钮都在那条上),前台的问话只写回会话。前置条件不满足时任务不另发提醒,仍由前台发这一条。判断在 `ReportPolicy.notifies`。复测 desk-ask-away:只有任务那条「需要你回答」。
+1. **(Fixed)The mission just started with a line.,The front desk said, "We're still waiting."** The status of mission service before taking over is `Idle`,The task panel. `Idle` You'll be in line.;The result of the billing is "starting." The card will flash "in line.",The front desk also said, "The mission is still in line," when it comes to the board.:`FrontDesk` Update taskboard,`Idle` And the port says it's not in the line of departure.(`queuePosition == null`)It's...,I'm doing it.;That's a long line.(Port is in position.)Same as usual. Single-scale measurements. `FrontDeskTest.startingTaskIsNotShownAsQueued` / `idleTaskWithAQueuePositionIsQueued`
+2. The ** page is not available and receives two notifications for the same job, and the line starts with a "started." The ** front desk is the only sound that it is running with:
+   - Only one desk is running the ** this time, and the mission will not be "work done" when `DeskRegistry.reportsEnding` is going to say the end. The task is not done by the name of `DeskRegistry.reportsEnding`: the port that identifies it by the number of the operation (`followedTaskOf`), and then the user cancels the front desk without saying (`ReportPolicy.saysEnding`), and the task is done. The task service is asked by the word `UltronProApp.deskReportsEnding`, and the task package does not refer to the front desk.
+   - In other cases, tasks are still sent by yourself: another task that is opened by typing directly after the end of the sub-session, the result of the supplement after the process is gone (`restored`), the foreground session has been deleted, and it is not a task sent by the front desk.
+   - The first version was judged by the `deskParent` mark on the sub-session, and the above ones were suppressed to zero notifications; after the reviewer pointed out, it was changed to judge by running.
+   - The start, queue, and progress in the bottom path are only written back to the session, and no notifications are sent; the judgment is only made in `ReportPolicy.notifies`.
+   - Retrometry (desk-notify2, fix first edition; desk-notify3, run judgement; two items, caps 1, second item queued back to the desktop): only two notice columns, one for each; the "start done" of the second item appears only in the session.
+3. ** (retched) background notification contains a Markdown mark. ** notification body is replaced by an off-the-shelf `MarkdownModel.toPlainText`; the line that returns the session is reserved in the original language and the chat page is always rendered. The main text of the circular is "...the number shown is 405."
+4. ** (known gaps, accepted) is slow in the opening round of the list. ** is a single wheel of 2.4-3.4 s, target 1-2K7KT; see section I. Design is that the target value is not a hard threshold and the item is recorded as adopted (acceptable).
+5. ** (not related to this branch) `ChatAttachmentsTest.rejectedAttachmentsShowTheirIndividualReasons` failed on main. ** #797 changed the attachment ceiling file from "200 MiB" to "200 MB" by slot, and the test still asserts "MiB". The one that tested 65/66 was the one that tested the chat kit device.
+6. The ** (retched) page is not available and users are asked to answer, confirm, take over, and two notifications are received. The ** task is "you need to handle" with a reply box or confirmation, take over button, and the front pocket is " ask you...". The change is to the one that keeps the task (the security process and button are all on it), and the questions are only written back. The task is not sent again when the condition is not met, but still the one in front. The test is in `ReportPolicy.notifies`. The retrospecting of desk-ask-away: is only the one that you need to answer.
 
-## 记录
+## Record
 
-| 项 | 机型 | 安卓版本 | 结果 | 备注 |
+| Item | Type | Andreau | Result | Remarks |
 |---|---|---|---|---|
-| 聊天页 10 项 | 安卓 14 测试机 | 14 | 通过 | 派单轮开口 2.4–3.4 s(目标 1–2 s,已接受),只回话轮 1.2–2.1 s |
-| 冒烟子集 | 安卓 14 测试机 | 14 | 通过 | eval-smoke 2/2 |
-| 语音通话 · 标准 | | | 待真机 | 需主人开口 |
-| 语音通话 · 实时 | | | 待真机 | 需主人开口和实时配置 |
-| AI 电话 | | | 待真机 | 需主人在场,不拨真实号码 |
+| Chat Page 10 Items | Andre 14 tester | 14 | Pass | Send single-wheel opening 2.4-3.4K2KT (Target 1-2K5KT, accepted) to return to 1.2-2.1KK8KT |
+| Smoke collection | Andre 14 tester | 14 | Pass | eval-smoke 2/2 |
+| Voice calls. Standard | | | - Wait for the real thing | We need to talk to the master |
+| Voice calls . Real time | | | - Wait for the real thing | It's a master's opening and real time configuration |
+| AI telephone | | | - Wait for the real thing | The owner's presence is required. No real number |

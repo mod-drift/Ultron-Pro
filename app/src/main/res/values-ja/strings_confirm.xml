@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">お金がかかる操作は、そのつど確認します。</string>
-    <string name="confirm_pay">支払う</string>
-    <string name="confirm_delete">削除</string>
-    <string name="confirm_clear_app_data">「%1$s」のすべてのデータを消去</string>
-    <string name="confirm_uninstall_app">「%1$s」をアンインストール</string>
-    <string name="confirm_order">注文する</string>
-    <string name="confirm_submit">送信</string>
-    <string name="confirm_other">その他の操作</string>
-    <string name="confirm_root">root コマンド</string>
-    <string name="confirm_root_where">スマホ全体(root)</string>
-    <string name="confirm_title">許可が必要: %1$s</string>
-    <string name="confirm_in_app">%1$s で</string>
-    <string name="confirm_target">宛先: %1$s</string>
-    <string name="confirm_content">内容: %1$s</string>
-    <string name="confirm_allow_task">このタスク中は許可</string>
+    <string name="confirm_note">You always have to agree to the money.</string>
+    <string name="confirm_pay">Payments</string>
+    <string name="confirm_delete">Delete</string>
+    <string name="confirm_clear_app_data">Clear All Data of %1$s</string>
+    <string name="confirm_uninstall_app">Unmount %1$s</string>
+    <string name="confirm_order">Order</string>
+    <string name="confirm_submit">Submit</string>
+    <string name="confirm_other">Other Operations</string>
+    <string name="confirm_root">root command</string>
+    <string name="confirm_root_where">The whole cell phone (root)</string>
+    <string name="confirm_title">You agree: %1$s</string>
+    <string name="confirm_in_app">On %1$s</string>
+    <string name="confirm_target">Object: %1$s</string>
+    <string name="confirm_content">Content: %1$s</string>
+    <string name="confirm_allow_task">It's all allowed in this mission</string>
 </resources>

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">花钱的操作每次都要你同意。</string>
-    <string name="confirm_pay">付款</string>
-    <string name="confirm_delete">删除</string>
-    <string name="confirm_clear_app_data">清除「%1$s」的全部数据</string>
-    <string name="confirm_uninstall_app">卸载「%1$s」</string>
-    <string name="confirm_order">下单</string>
-    <string name="confirm_submit">提交</string>
-    <string name="confirm_other">其他操作</string>
-    <string name="confirm_root">root 命令</string>
-    <string name="confirm_root_where">整部手机（root）</string>
-    <string name="confirm_title">要你同意：%1$s</string>
-    <string name="confirm_in_app">在 %1$s</string>
-    <string name="confirm_target">对象：%1$s</string>
-    <string name="confirm_content">内容：%1$s</string>
-    <string name="confirm_allow_task">本次任务内都允许</string>
+    <string name="confirm_note">You always have to agree to the money.</string>
+    <string name="confirm_pay">Payments</string>
+    <string name="confirm_delete">Delete</string>
+    <string name="confirm_clear_app_data">Clear All Data of %1$s</string>
+    <string name="confirm_uninstall_app">Unmount %1$s</string>
+    <string name="confirm_order">Order</string>
+    <string name="confirm_submit">Submit</string>
+    <string name="confirm_other">Other Operations</string>
+    <string name="confirm_root">root command</string>
+    <string name="confirm_root_where">The whole cell phone (root)</string>
+    <string name="confirm_title">You agree: %1$s</string>
+    <string name="confirm_in_app">On %1$s</string>
+    <string name="confirm_target">Object: %1$s</string>
+    <string name="confirm_content">Content: %1$s</string>
+    <string name="confirm_allow_task">It's all allowed in this mission</string>
 </resources>

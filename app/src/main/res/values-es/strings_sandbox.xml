@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="install_check">Comprobando el dispositivo</string>
-    <string name="install_extract">Descomprimiendo</string>
-    <string name="install_configure">Configurando</string>
-    <string name="install_skills">Sincronizando los scripts de habilidades</string>
-    <string name="install_interrupted">La configuración se interrumpió; puedes reintentarlo</string>
-    <string name="install_checksum">La suma de verificación del archivo no coincide</string>
-    <string name="install_unpack_failed">No se pudo descomprimir el entorno; reinstala ULTRON-PRO: %1$s</string>
-    <string name="install_unsupported">No es compatible con este dispositivo (requiere arm64)</string>
-    <string name="install_no_space">Espacio insuficiente: se necesitan %1$d MB (hay %2$d MB libres)</string>
-    <string name="install_cannot_start">El entorno no arranca: %1$s</string>
-    <string name="install_exit_code">código de salida %1$d</string>
-    <string name="install_no_client">Falta el comando mika (paquete incompleto)</string>
-    <string name="sandbox_resetting">Restableciendo</string>
-    <string name="sandbox_reset_failed">No se pudo restablecer: %1$s</string>
-    <string name="sandbox_incomplete">Los archivos del entorno están incompletos; puedes restablecerlo en Ajustes → Avanzado</string>
-    <string name="sandbox_not_finished">La configuración no terminó; puedes reintentarlo</string>
-    <string name="sandbox_network">Permitir que los scripts se conecten a internet</string>
-    <string name="sandbox_network_sub">Puede buscar información y también enviar archivos del chat</string>
-    <string name="sandbox_isolation_unavailable">Este dispositivo no puede mantener los scripts sin conexión: ULTRON-PRO solo puede trabajar con archivos y ejecutar scripts si “Permitir que los scripts se conecten a internet” está activado</string>
-    <string name="sandbox_reset_title">¿Restablecer el entorno?</string>
-    <string name="sandbox_reset_body">Elimina el entorno que ULTRON-PRO usa para archivos y scripts, además de los archivos creados en cada chat (incluidos los que adjuntaste), y lo vuelve a configurar automáticamente. Los chats y los ajustes no se ven afectados.</string>
-    <string name="sandbox_broken">La configuración no terminó: %1$s</string>
-    <string name="sandbox_reset_sub">Para cuando algo falla: lo elimina y lo vuelve a configurar</string>
-    <string name="sandbox_reset">Restablecer entorno</string>
-    <string name="reset">Restablecer</string>
+    <string name="install_check">Check the equipment</string>
+    <string name="install_extract">Unpack</string>
+    <string name="install_configure">Configure</string>
+    <string name="install_skills">Sync Skills Script</string>
+    <string name="install_interrupted">Installation interrupted, retryable</string>
+    <string name="install_checksum">Document verification does not match</string>
+    <string name="install_unpack_failed">Failed to run environment unpacking, re-install ULTRON-PRO:%1$s</string>
+    <string name="install_unsupported">This device is not supported (needs) arm64）</string>
+    <string name="install_no_space">Insufficient available space %1$d MB (%2$d MB)</string>
+    <string name="install_cannot_start">Operating environment cannot start: %1$s</string>
+    <string name="install_exit_code">Exit code %1$d</string>
+    <string name="install_no_client">Missing ultronpro command (installation package incomplete)</string>
+    <string name="sandbox_resetting">Reset</string>
+    <string name="sandbox_reset_failed">Reset failed: %1$s</string>
+    <string name="sandbox_incomplete">Run Environment file is incomplete and can be reset in settings advanced</string>
+    <string name="sandbox_not_finished">Installation not complete, retryable</string>
+    <string name="sandbox_network">Allow scripts to be connected</string>
+    <string name="sandbox_network_sub">We can check the files and send the files</string>
+    <string name="sandbox_isolation_unavailable">This device cannot limit the network of scripts: ULTRON-PRO can only process files and run scripts if "Enable to network" is opened</string>
+    <string name="sandbox_reset_title">Reshaping the operating environment?</string>
+    <string name="sandbox_reset_body">The ULTRON-PRO processing file, the operating environment for running scripts, and the documents generated in the dialogue (including the documents you attach to them) are removed and automatically reprepared. The dialogue records and settings are not affected.</string>
+    <string name="sandbox_broken">Preparation not completed: %1$s</string>
+    <string name="sandbox_reset_sub">Use when a problem arises: Autoreset after deletion</string>
+    <string name="sandbox_reset">Reset Operating Environment</string>
+    <string name="reset">Reset</string>
 </resources>

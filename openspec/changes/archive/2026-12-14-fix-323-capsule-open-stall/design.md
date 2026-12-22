@@ -1,59 +1,59 @@
 ## Context
 
-`OverlayMotion`（`CapsuleCardContent.kt:272-314`）是胶囊两个浮层窗口共用的出入场动效：只动 `graphicsLayer` 的缩放/透明度，不改布局、不逐帧改窗口。收起路径经三轮加固：`runOverlayClose` 用 `withTimeoutOrNull((CARD_OUT_MS * scale) + CLOSE_GRACE_MS)` 兜底帧停（MotionDurationScale 最多按 10 倍算），超时后 `snapTo(0f)` + `closed()`；外加看门狗（97053397）与关闭后把浮层根视图显式置不可见（ce037717）。展开路径（`open = true` 分支）没有任何超时：
+`OverlayMotion``CapsuleCardContent.kt:272-314`)is the effect of the two float windows of the capsule: motion alone `graphicsLayer` Zoom/The path to be closed is reinforced by three rounds:`runOverlayClose` Use `withTimeoutOrNull((CARD_OUT_MS * scale) + CLOSE_GRACE_MS)` Bottom frame stop (MotionDurationScale Press maximum 10 After timeout `snapTo(0f)` + `closed()`; plus door dog (97053397) and the obscurity of the underlying image of the float after closing (ce037717. Expand the path ()`open = true` ) There's no timeout:
 
 ```kotlin
-if (shown.value == 0f) repeat(SETTLE_FRAMES) { withFrameNanos { } }   // 帧停 → 永久挂起
+if (shown.value == 0f) repeat(SETTLE_FRAMES) { withFrameNanos { } }   // Frame Stop → Suspend permanently
 opened()                                                                // cardOut=true、syncWindowVisibility
-shown.animateTo(1f, tween(CARD_IN_MS, easing = MikaMotion.Decelerate)) // 帧停 → 卡在中间值
+shown.animateTo(1f, tween(CARD_IN_MS, easing = UltronProMotion.Decelerate)) // Frame Stop → Card in the middle value
 ```
 
-卡片窗口的 `onOpened` 回调把 `cardOut` 置 true（边窗 `CapsuleOverlay` 据此不再画那颗胶囊）并同步窗口可见性。帧停在 SETTLE 阶段 → `opened()` 不执行 → 边上的胶囊继续画（#323 里「藏在后面的悬浮球」）、窗口状态卡在 opening；帧停在 animateTo 阶段 → 卡片停在 0.6–1.0 之间的缩放、`transformOrigin` 指向停靠边（症状：画面不全、贴右缩小）。边窗自己（`CapsuleOverlay`，恒 `open = true`）的同一处 SETTLE 等待同理，帧停则胶囊永远不出现。
+The card window. `onOpened` Backtrack. `cardOut` Set true♪ Side window ♪ `CapsuleOverlay` So stop drawing that capsule and sync the window visibility. The frame stops in SETTLE Phase → `opened()` Not implemented → Keep painting the capsules on the side.#323 "Standing ball behind." Window status stuck. opening;frame stops animateTo Phase → The card is parked. 0.6–1.0 between the scaling,`transformOrigin` Point to the side of the stop (symptoms: incomplete picture, right-handed down).`CapsuleOverlay`- Yes, I am. `open = true`♪ The same place ♪ SETTLE Wait for the same reason, and the frame stop will never show up.
 
-报告机为荣耀 30 Pro+ / HarmonyOS 4.2；本地真机华为 Mate X2 / HarmonyOS 4.2 同 OS 族，可做行为取证（能否复现帧停不强求，状态机层面代码可证）。
+It's a good opportunity to report. 30 Pro+ / HarmonyOS 4.2;local real-time Mate X2 / HarmonyOS 4.2 Same OS Family, which can be taken as evidence of conduct (repeated frame not required, state level code is available).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 展开路径与收起路径同级防卡死：无论帧时钟是否停摆，`OverlayMotion` 的 open 分支在有限时间内到达终态（`shown = 1f`、`opened()` 已调用）。
-- 边窗恒开分支同样有守卫。
-- `OverlayMotionTest` 镜像四类场景（正常、关动画、缺帧超时、慢动作倍率）。
-- 真机取证收起残帧回归 + 展开态完整几何（全尺寸、居中、无裁切）。
+- Anti-stuck when the expanded path and collapsed path are at the same level: Regardless of whether the frame clock is stopped or not, the open branch of `OverlayMotion` reaches the final state within a limited time (`shown = 1f`, `opened()` has been called).
+- The branches with permanent openings to the side windows are also guarded.
+- `OverlayMotionTest` mirrors four types of scenes (normal, animation off, missing frame timeout, slow motion magnification).
+- Real machine forensics, folding the broken frames and returning + full geometry in the expanded state (full size, centered, no cropping).
 
 **Non-Goals:**
-- 不改停靠/居中几何算法（`CardDocking`、`CapsuleDocking`）。
-- 不改收起路径既有防护，不动窗口管理（`syncWindowVisibility` 的语义）。
-- 不处理「关闭动画期间用户再点胶囊」之类的交互竞态（现状行为保持）。
-- 不给 #323 报告人机型的其它症状（无线调试重连折腾）立案。
+- Docking/centering geometry algorithms (`CardDocking`, `CapsuleDocking`) are not changed.
+- The existing protection of the collapsed path is not changed, and the window management (the semantics of `syncWindowVisibility`) is not changed.
+- The government has not managed to deal with interactive competitions such as "user-point capsules during the closure of animation" (status quo behaviour remains).
+- Do not open a case for #323 reporting other symptoms of the model (wireless debugging and reconnection).
 
 ## Decisions
 
-1. **镜像 `runOverlayClose` 做 `runOverlayOpen`，而不是给整个 `LaunchedEffect` 套超时。**
-   收起侧的 `runOverlayClose(reduceMotion, animate)` 已有现成测试模式（`runTest` 直测挂起函数、`awaitCancellation` 模拟帧停），展开侧照抄这个形状：`runOverlayOpen(reduceMotion, animate)` 内部 `withTimeoutOrNull((CARD_IN_MS * scale) + OPEN_GRACE_MS)` 包住「SETTLE 等待 + `opened()` + `animateTo`」整段。超时时返回 false，由调用处 `snapTo(1f)` 兜底并确保 `opened()` 只补调一次。备选（整个 LaunchedEffect 套 withTimeoutOrNull）会把 reduceMotion 分支也卷进去，且超时粒度混在协程管理层，不如纯函数可测。
+1. ** mirror `runOverlayClose` for `runOverlayOpen`, instead of setting the entire `LaunchedEffect` timeout. **
+   Put the side. `runOverlayClose(reduceMotion, animate)` A ready test mode already exists (`runTest` A direct checkup function,`awaitCancellation` The frame stops) and expands the side-script of this shape:`runOverlayOpen(reduceMotion, animate)` Internal `withTimeoutOrNull((CARD_IN_MS * scale) + OPEN_GRACE_MS)` "Strap it in."SETTLE Wait + `opened()` + `animateTo`* The whole period. Timeout returns falseIt's a good use for a change. `snapTo(1f)` Go down and make sure. `opened()` Only once. Alternative (overall) LaunchedEffect Set withTimeoutOrNull♪ Will put ♪ reduceMotion The branch is also involved and the amount of time-out is mixed with the management of the co-ordinated process, which is less measurable than the function.
 
-2. **`opened()` 的调用时机保持「动画起步前」，超时兜底时改为「snap 之后补调」。**
-   正常路径顺序不变（SETTLE → `opened()` → animateTo）：`cardOut` 置位与窗口可见性同步发生在动画起步前，与现状一致。超时路径先 `snapTo(1f)` 再补调 `opened()`：帧停时本来就没有下一帧可画，顺序只影响状态——先把 `shown` 归位，再让状态机落位，恢复供帧后窗口直接是终态。用一个 `var openedCalled` 保证不重复调（`onOpened` 里的 `syncWindowVisibility` 非幂等开销也应只发生一次）。
+2. **`opened()` "Perigramming before starting, and then "overtimed"snap The blogger says that the government is not going to make a difference.**
+   The normal path order is the same (SETTLE → `opened()` → animateTo): `cardOut` position synchronizes with window visibility before the animation start, which is the same as the current situation. The timeout path starts with `snapTo(1f)` and then then supplements `opened()`: there is no next frame when the frame stops, the sequence affects the state - first, turn `shown` back to position, then the status machine is set and the back-up window is the direct end. Use a `var openedCalled` to ensure that no repetition (`syncWindowVisibility` non-sing from `onOpened` should occur only once).
 
-3. **超时时长 `CARD_IN_MS * scale + OPEN_GRACE_MS`，`OPEN_GRACE_MS` 沿用 500ms。**
-   展开动画 240ms，与收起 180ms 同量级；grace 同值，系统慢动作倍率同样 `coerceAtMost(10f)`。两条路径常数各自独立命名，不共用，避免以后单边调整牵连。
+3. ** timeout `CARD_IN_MS * scale + OPEN_GRACE_MS`, `OPEN_GRACE_MS` follows 500ms. **
+   Expands animated 240 ms, equal to the 180 ms; grace is the same as slow-action system, `coerceAtMost(10f)`. The two path constants are named independently, not shared, and avoid subsequent unilateral adjustments.
 
-4. **边窗分支复用同一个 `runOverlayOpen`。**
-   `CapsuleOverlay` 的 `OverlayMotion(open = true, …, onClosed = {})` 与卡片共用 composable，守卫放在 `OverlayMotion` 内部则两处自动同时受益，不需要在调用点分别改。超时兜底对该分支表现为：胶囊直接以全尺寸出现（snap 过的头），可接受——它本来就该一直显示。
+4. ** side window branch reuses the same `runOverlayOpen`. **
+   `CapsuleOverlay` It's... `OverlayMotion(open = true, …, onClosed = {})` Share with cards composableGuards are on the line. `OverlayMotion` The internal side benefits automatically and without changing the call point separately.snap Overhead) , acceptable — it should have been shown all the time.
 
-5. **真机取证用现有像素测试 + 新增几何断言，不新增依赖。**
-   `CapsuleWindowDeviceTest` 已有经 Mika 自身无障碍服务找浮层节点、`UiAutomation.takeScreenshot` 比像素的完整模式。展开态几何断言按同一模式：点开卡片后，从无障碍树取 `capsule-card` 节点 bounds，断言（a）节点在屏内、左右留边对称（水平居中，容差按 density 换算）；（b）可见高度达到该缩放档位的预期范围。这条断言防的是 #323 第 1 点一类的「半开/裁切」回归，不依赖复现帧停。
+5. ** real-time evidence is tested with existing pixels + Add geometrical assertion, without adding a new dependency. **
+   `CapsuleWindowDeviceTest` Has passed ULTRON-PRO Self-accessible services for float nodes,`UiAutomation.takeScreenshot` Full pattern of the pixels. Expand geometrical assertion in the same mode: click the card and extract it from an accessible tree. `capsule-card` Nodes bounds, the assertion .a) Node within screen, left and right side symmetry (horizontally, tolerance difference by density Conversions”;bThis is a statement that is not only a matter of the right level of protection. #323 I'm sorry. 1 - I'll have a half-opener./"The government is not going to be able to stop the process."
 
 ## Risks / Trade-offs
 
-- [真机上展开动画偶发超过 240ms+500ms（重负载）被误判超时] → 超时兜底只 `snapTo(1f)`，终态与动画自然结束完全一致，用户看到的差别只是动画跳变到全尺寸；状态机落位本就是目的。
-- [`opened()` 在超时路径晚于正常路径调用，边窗多画了一小会儿] → 与现状（永远不落位）相比严格更好；500ms 量级的胶囊多显示无功能影响。
-- [无法在本地复现报告机的帧停] → 守卫的价值由单测的 `awaitCancellation` 场景 + 状态机代码路径证明；真机取证覆盖「修复不破坏正常展开/收起」与「展开终态几何正确」。PR 里如实写明未能复现原始帧停。
-- [几何断言在不同缩放档位/分屏下脆弱] → 断言只取默认档位、竖屏主屏场景，与现有设备测试的环境约定一致（`GestureTapTestActivity` + `CapsuleMode.Always`）。
+- [On real devices, the expansion animation occasionally exceeds 240ms+500ms (heavy load) and is misjudged to time out] → The timeout is only `snapTo(1f)`. The final state is completely consistent with the natural end of the animation. The only difference that the user sees is that the animation jumps to full size; the state machine placement is the purpose.
+- [`opened()` is called later on the timeout path than the normal path, and the side window is drawn a little longer] → Strictly better than the status quo (never dropped); 500ms-magnitude capsules show no functional impact.
+- The value of the guards is supported by a single-measured `awaitCancellation` scene + status machine code path; the real-time evidence covers "recovering the normal roll-out of /" and "opening the final geometry correct" (the original frame is not recovered as it is actually stated in PR).
+- [The geometrical assertion is fragile under the different zoom slots of /] The assertion is that only the default slot, the vertical main screen scene, is agreed to in the environment as tested by the existing equipment (`GestureTapTestActivity` + `CapsuleMode.Always`).
 
 ## Migration Plan
 
-单 PR 合入 main，无数据迁移；回滚 = revert 单提交。
+Single PR integration to main, no data migration; rollback = revert single submission.
 
 ## Open Questions
 
-（无——守卫参数、调用点、测试形状都已对照收起侧确定。）
+(N-Attendance parameters, call points, test shapes have been determined against the side of the collection

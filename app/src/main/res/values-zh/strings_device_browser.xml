@@ -1,19 +1,19 @@
 <resources>
-    <string name="device_browser_title">手机文件</string>
-    <string name="device_browser_roots">已授权的文件夹</string>
-    <string name="device_browser_retry">无法读取文件</string>
-    <string name="device_browser_empty">这个文件夹是空的</string>
-    <string name="device_browser_more">加载更多</string>
-    <string name="device_browser_add">添加已选文件（%1$d）</string>
-    <string name="device_browser_cancel">取消</string>
-    <string name="device_browser_history">本对话的导入记录</string>
-    <string name="device_browser_show_files">浏览文件</string>
-    <string name="device_browser_history_hint">在文件库中查看导入的文件。删除文件后，记录仍会保留。</string>
-    <string name="device_browser_search">搜索文件</string>
-    <string name="device_browser_truncated">结果可能不完整。查找网盘文件时，请进入对应文件夹搜索。</string>
-    <string name="device_browser_manage">管理文件夹</string>
-    <string name="device_browser_no_folders">添加文件夹后，就能在这里挑选手机里的文件。</string>
-    <string name="device_browser_no_history">这个对话还没导入过文件</string>
-    <string name="device_browser_partial">部分文件可能没有列出。</string>
-    <string name="device_browser_download">只显示直接存放在这里的文件</string>
+    <string name="device_browser_title">Cellular file</string>
+    <string name="device_browser_roots">Authorized Folders</string>
+    <string name="device_browser_retry">Could not read file</string>
+    <string name="device_browser_empty">This folder is empty</string>
+    <string name="device_browser_more">Load More</string>
+    <string name="device_browser_add">Add Selected File (%1$d)</string>
+    <string name="device_browser_cancel">Cancel</string>
+    <string name="device_browser_history">Import records for this dialogue</string>
+    <string name="device_browser_show_files">Browse files</string>
+    <string name="device_browser_history_hint">View the imported file in the file library. After deleting the file, the record will be kept.</string>
+    <string name="device_browser_search">Search for Files</string>
+    <string name="device_browser_truncated">The result may not be complete. When searching for a web file, go to the corresponding folder.</string>
+    <string name="device_browser_manage">Manage Folders</string>
+    <string name="device_browser_no_folders">Add a folder to the list of files on your mobile phone.</string>
+    <string name="device_browser_no_history">This conversation hasn't been imported yet</string>
+    <string name="device_browser_partial">Some documents may not be listed.</string>
+    <string name="device_browser_download">Show only files stored directly here</string>
 </resources>

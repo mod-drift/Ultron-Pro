@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="dev_deep_links">بارىدىغان بەتنى بىۋاسىتە ئېچىش</string>
-    <string name="dev_deep_links_sub">ئۇلانما ئارقىلىق بىۋاسىتە بارىدۇ، قەۋەتمۇ قەۋەت چېكىش كېرەك ئەمەس</string>
-    <string name="dev_grounding">رەسىمگە قاراپ ئورۇن بەلگىلەش دەلىللەندى</string>
-    <string name="dev_grounding_sub">رەسىم كۆرۈش مودېلى %1$s نىڭ توغرا رامكىلايدىغانلىقى ئەمەلىي سىنالغاندىن كېيىن ئېچىڭ؛ تاقاق بولغاندا، ئۇ رامكىلىغان ئورۇن باشقا ئىسپات بولغاندىلا ئاندىن چېكىلىدۇ.</string>
-    <string name="dev_experiments">تەجرىبە</string>
-    <string name="dev_run_log">ئىجرا خاتىرىسى</string>
-    <string name="dev_tools">قوراللار</string>
-    <string name="dev_device_files">تېلېفون ھۆججەتلىرىنى ئەكىرىش</string>
-    <string name="dev_autonomy">ئۆزلۈكىدىن ئىشلەش ھالىتى</string>
-    <string name="dev_autonomy_sub">ئوچۇق بولسا، ULTRON-PRO پۇل تۆلەش، تېلېفون قىلىش، ئەپنى ئۆچۈرۈش ياكى ئەسلىگە قايتۇرۇشتىن بۇرۇنمۇ سورىمايدۇ</string>
+    <string name="dev_deep_links">Open the page to go directly</string>
+    <string name="dev_deep_links_sub">It's a direct link, no layer</string>
+    <string name="dev_grounding">The viewing position is verified</string>
+    <string name="dev_grounding_sub">The image model %1$s is clearly re-opened; when it is closed, the frame will be shown in a location that is supported by other evidence.</string>
+    <string name="dev_experiments">Experiment</string>
+    <string name="dev_run_log">Run Records</string>
+    <string name="dev_tools">Tools</string>
+    <string name="dev_device_files">Import mobile phone file</string>
+    <string name="dev_autonomy">Auto mode</string>
+    <string name="dev_autonomy_sub">Paying, calling, unloading or clearing a App while it's on</string>
 </resources>

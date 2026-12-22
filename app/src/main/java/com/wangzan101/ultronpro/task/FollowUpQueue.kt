@@ -1,0 +1,234 @@
+package com.wangzan101.ultronpro.task
+
+import com.wangzan101.ultronpro.core.run.Attendance
+import com.wangzan101.ultronpro.core.run.ChannelPeer
+import com.wangzan101.ultronpro.core.run.RunOrigin
+import com.wangzan101.ultronpro.core.run.RunProvenance
+import com.wangzan101.ultronpro.core.workspace.AtomicFiles
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import java.io.File
+
+/** The Queue Line: Users clearly choose "Queue" or lead to the end of the current task, but only to the next. */
+enum class QueuedSource { Explicit, Fallback }
+
+/**
+ * If you are waiting for the next thing to start in this dialogue: the user selected the queue, or did not have time to hand over the guidance of the current task.
+ * [claimed] Only in memory: the service has been taken away and is being registered to run; the process is killed at this time, and it is still pending after restarting (it would rather be re-run than lost).
+ */
+data class QueuedFollowUp(
+    val id: String,
+    val conversationId: String,
+    val text: String,
+    val createdAt: Long = 0L,
+    val source: QueuedSource = QueuedSource.Explicit,
+    val claimed: Boolean = false,
+    /** Queuing cannot change the task identity; after recovery, it will still be executed, restored and applied according to the original channel, and the corresponding unlocking policy will be applied. */
+    val provenance: RunProvenance = RunProvenance(),
+    val channelPeer: ChannelPeer? = null,
+    val channelMessageId: String? = null,
+)
+
+/** The way in which queued items are placed on the disk is replaced by memory implementation in the test. */
+interface FollowUpQueueStore {
+    fun load(): List<QueuedFollowUp>
+    fun save(items: List<QueuedFollowUp>)
+}
+
+/** Only in-memory queue, used for testing and the default dependency of `FollowUpQueue`. */
+class MemoryFollowUpQueueStore(initial: List<QueuedFollowUp> = emptyList()) : FollowUpQueueStore {
+    private var items = initial.toList()
+    @Synchronized override fun load(): List<QueuedFollowUp> = items
+    @Synchronized override fun save(items: List<QueuedFollowUp>) { this.items = items.toList() }
+}
+
+/**
+ * Queue ledger in the App private directory: for each addition or deletion, a temporary file is first written, placed on the disk, and then replaced atomically.
+ * Move the original file to the original file when it's not readable. `.corrupt-Timetamp` Keep it.,As an empty queue,Do not cover documents that the user may wish to see.
+ * `claimed` is not dropped: the process is killed after being taken away but before running and registering. This item is still pending after restarting.
+ */
+class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
+    @Synchronized override fun load(): List<QueuedFollowUp> {
+        if (!file.isFile) return emptyList()
+        return runCatching {
+            Json.parseToJsonElement(file.readText()).jsonArray.mapNotNull { element ->
+                val o = element as? JsonObject ?: return@mapNotNull null
+                val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val conversationId = o["conversationId"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val text = o["text"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                QueuedFollowUp(
+                    id = id,
+                    conversationId = conversationId,
+                    text = text,
+                    createdAt = o["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    source = QueuedSource.entries.firstOrNull { it.name == o["source"]?.jsonPrimitive?.contentOrNull }
+                        ?: QueuedSource.Explicit,
+                    provenance = provenance(o),
+                    channelPeer = channelPeer(o),
+                    channelMessageId = o["channelMessageId"]?.jsonPrimitive?.contentOrNull,
+                )
+            }.distinctBy { it.id }
+        }.getOrElse {
+            // Keep the bad file, don't let the next writing cover it; add a serial number to the same millisecond
+            runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameCorrupt) }
+            emptyList()
+        }
+    }
+
+    @Synchronized override fun save(items: List<QueuedFollowUp>) {
+        file.parentFile?.mkdirs()
+        val json = JsonArray(items.map { q ->
+            buildJsonObject {
+                put("id", q.id)
+                put("conversationId", q.conversationId)
+                put("text", q.text)
+                put("createdAt", q.createdAt)
+                put("source", q.source.name)
+                put("provenance", buildJsonObject {
+                    put("origin", q.provenance.origin.name)
+                    put("attendance", q.provenance.attendance.name)
+                })
+                q.channelPeer?.let { peer -> put("channelPeer", buildJsonObject {
+                    put("channelId", peer.channelId)
+                    put("peerId", peer.peerId)
+                    put("threadId", peer.threadId)
+                    peer.group?.let { put("group", it) }
+                    peer.replyReference?.let { put("replyReference", it) }
+                }) }
+                put("channelMessageId", q.channelMessageId)
+            }
+        }).toString()
+        if (!AtomicFiles.write(file, json, durable = true, move = AtomicFiles.Move.Rename)) {
+            AtomicFiles.tempFor(file).delete()
+            error("follow-up queue rename failed")
+        }
+    }
+
+    private fun provenance(o: JsonObject): RunProvenance {
+        val value = o["provenance"] as? JsonObject ?: return RunProvenance()
+        return RunProvenance(
+            origin = RunOrigin.entries.firstOrNull { it.name == value["origin"]?.jsonPrimitive?.contentOrNull }
+                ?: RunOrigin.Ui,
+            attendance = Attendance.entries.firstOrNull { it.name == value["attendance"]?.jsonPrimitive?.contentOrNull }
+                ?: Attendance.Present,
+        )
+    }
+
+    private fun channelPeer(o: JsonObject): ChannelPeer? {
+        val peer = o["channelPeer"] as? JsonObject ?: return null
+        return runCatching {
+            ChannelPeer(
+                peer.getValue("channelId").jsonPrimitive.content,
+                peer.getValue("peerId").jsonPrimitive.content,
+                peer.getValue("threadId").jsonPrimitive.content,
+                peer["group"]?.jsonPrimitive?.contentOrNull,
+                peer["replyReference"]?.jsonPrimitive?.contentOrNull,
+            )
+        }.getOrNull()
+    }
+}
+
+/**
+ * Persistent FIFO for the next task in the same session: user-explicitly queued and guided fallbacks are here.
+ * The service only takes one item at a time ([claimNext]) according to the conversation; register and run after taking it, and then [remove] when the execution actually starts.
+ * `changes` is the only source seen by the interface (including items that have been claimed and not yet removed, the interface is hidden by `claimed`).
+ */
+class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueStore()) {
+    private val _changes = MutableStateFlow(store.load())
+    val changes: StateFlow<List<QueuedFollowUp>> = _changes.asStateFlow()
+
+    /** Idempotent by id: When the same sentence is added to the queue again, it is replaced with a new version without claim (used for sending and closing races). */
+    @Synchronized
+    fun add(item: QueuedFollowUp): Boolean {
+        val current = _changes.value
+        val next = if (current.any { it.id == item.id }) {
+            current.map { if (it.id == item.id) item.copy(claimed = false) else it }
+        } else current + item.copy(claimed = false)
+        return publish(next)
+    }
+
+    /** User cancellation: Already claimed (starting) cannot be canceled. */
+    @Synchronized
+    fun cancel(id: String): QueuedFollowUp? {
+        val item = _changes.value.firstOrNull { it.id == id && !it.claimed } ?: return null
+        return if (publish(_changes.value.filterNot { it.id == id })) item else null
+    }
+
+    /**
+     * Remove one item: Only the items that are free in the current conversation and have not been claimed; when [onlyConversation] is given, only look at that conversation.
+     * When there is no dialogue, you can take at most one item from each dialogue (in order of queue). The claim will not be dropped: If it dies before registration, it will be retried. After registration, the followUpId in the running record will be used to remove duplicates.
+     */
+    @Synchronized
+    fun claimNext(isFree: (String) -> Boolean, onlyConversation: String? = null,
+        alreadyStarted: (QueuedFollowUp) -> Boolean = { false }): List<QueuedFollowUp> {
+        val picked = mutableListOf<QueuedFollowUp>()
+        val conversations = mutableSetOf<String>()
+        for (item in _changes.value) {
+            if (item.claimed || alreadyStarted(item)) continue
+            if (onlyConversation != null && item.conversationId != onlyConversation) continue
+            if (!conversations.add(item.conversationId)) continue
+            if (!isFree(item.conversationId)) { conversations.remove(item.conversationId); continue }
+            picked += item
+            if (onlyConversation != null) break
+        }
+        if (picked.isEmpty()) return emptyList()
+        val ids = picked.map { it.id }.toSet()
+        _changes.value = _changes.value.map { if (it.id in ids) it.copy(claimed = true) else it }
+        return picked
+    }
+
+    /** When the run is started, the registered run needs to be restored to deduplication, or the capacity queue is cancelled: remove this item from the ledger and place it on the disk. */
+    @Synchronized
+    fun remove(id: String): Boolean {
+        val current = _changes.value
+        if (current.none { it.id == id }) return false
+        return publish(current.filterNot { it.id == id })
+    }
+
+    /** The user paused ULTRON-PRO: the entire queue was cleared and dropped to disk, and it will not start running on its own after recovery. Return the removed item. */
+    @Synchronized
+    fun clear(): List<QueuedFollowUp> {
+        val current = _changes.value
+        if (current.isEmpty() || !publish(emptyList())) return emptyList()
+        return current
+    }
+
+    @Synchronized
+    fun dropConversation(conversationId: String) {
+        val current = _changes.value
+        if (current.none { it.conversationId == conversationId }) return
+        publish(current.filterNot { it.conversationId == conversationId })
+    }
+
+    /** The queue items of this conversation that have not been taken away, in order. */
+    @Synchronized
+    fun pendingFor(conversationId: String): List<QueuedFollowUp> =
+        _changes.value.filter { it.conversationId == conversationId && !it.claimed }
+
+    @Synchronized
+    fun containsId(id: String): Boolean = _changes.value.any { it.id == id }
+
+    @Synchronized
+    fun contains(conversationId: String): Boolean =
+        _changes.value.any { it.conversationId == conversationId && !it.claimed }
+
+    /** Write to the disk first and then release the memory status; when the disk writing fails, the caller must not report this item as permanently queued. */
+    private fun publish(items: List<QueuedFollowUp>): Boolean {
+        val next = items.toList()
+        return runCatching {
+            store.save(next)
+            _changes.value = next
+        }.isSuccess
+    }
+}

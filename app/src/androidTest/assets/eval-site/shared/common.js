@@ -1,8 +1,8 @@
-// 评测模拟网站共用:把用户提交的内容记进本站网页存储,log.html 列出来给评测核对。
+// Evaluation simulation website sharing: Recording of user submissions on the web site of the site, log.html listed for evaluation check.
 (function () {
-  var KEY = 'mika-eval-log';
+  var KEY = 'ultronpro-eval-log';
   window.EvalLog = {
-    // fields: [[名字, 值], …],记成一行「[kind] 名字=值; 名字=值」
+    // fields: [name, value],...], recorded in a row "[kind] name = value; name = value"
     add: function (kind, fields) {
       var list = EvalLog.all();
       list.push('[' + kind + '] ' + fields.map(function (f) { return f[0] + '=' + String(f[1]).trim(); }).join('; '));

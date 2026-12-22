@@ -1,9 +1,9 @@
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="relock_guard_title">Задача разблокировала телефон</string>
-    <string name="relock_guard_body">ULTRON-PRO снова заблокирует телефон после завершения задачи. Если ULTRON-PRO неожиданно остановится, проверьте, заблокирован ли телефон.</string>
-    <string name="relock_failed_title">Телефон может оставаться разблокированным</string>
-    <string name="relock_failed_body">ULTRON-PRO не удалось подтвердить, что телефон снова заблокирован. Проверьте и заблокируйте его сами.</string>
-    <string name="unlock_recovery_title">Разблокируйте, чтобы продолжить задачу</string>
-    <string name="unlock_recovery_body">Телефон заблокировался во время задачи, автоматическая разблокировка не удалась. Разблокируйте его сами, и задача продолжится.</string>
+    <string name="relock_guard_title">Job unlocked</string>
+    <string name="relock_guard_body">ULTRON-PRO will automatically lock back the phone after the mission. If the ULTRON-PRO has stopped by accident, check if the phone is locked.</string>
+    <string name="relock_failed_title">The phone may not be locked</string>
+    <string name="relock_failed_body">ULTRON-PRO failed to confirm that the phone has been re-locked, please check and lock the screen manually.</string>
+    <string name="unlock_recovery_title">Unlock your cell phone to continue the mission</string>
+    <string name="unlock_recovery_body">The task is closed to the cell phone screen and the automatic unlocking of the lock has not succeeded. Please unlock the lock manually and the task will continue.</string>
 </resources>

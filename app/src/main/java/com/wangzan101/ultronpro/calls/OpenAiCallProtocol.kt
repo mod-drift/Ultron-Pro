@@ -1,0 +1,160 @@
+package com.wangzan101.ultronpro.calls
+
+import com.wangzan101.ultronpro.calls.VolcRealtimeProtocol.string
+import com.wangzan101.ultronpro.core.assembly.DeskToolIndex
+import com.wangzan101.ultronpro.core.frontdesk.DeskPrompt
+import com.wangzan101.ultronpro.core.frontdesk.DeskToolSet
+import com.wangzan101.ultronpro.core.frontdesk.DeskTools
+import com.wangzan101.ultronpro.voice.model.RetiredVoiceModels
+import com.wangzan101.ultronpro.voice.model.VoiceCapability
+import kotlinx.serialization.json.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+/** OpenAI GA Realtime WebSocket messages. The phone audio bridge supplies 16 kHz PCM. */
+internal object OpenAiCallProtocol {
+    const val ENDPOINT = "wss://api.openai.com/v1/realtime"
+    const val MODEL = "gpt-realtime-2.1"
+    /** A model used to convert what the other party said into text (input transliteration in conversation). */
+    const val TRANSCRIBE_MODEL = "gpt-transcribe"
+    const val VOICE = "marin"
+
+    /**
+     * The model used to read (text in, voice out). The OpenAI model for `/v1/audio/speech` (gpt-4o-mini-tts, tts-1 I) is offline for 2027-01-06
+     *Official replacement for gpt-realtime-2.1-mini only uses Realtime: https://developers.openai.com/api/docs/guides/text-to-speech
+     */
+    const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
+    const val SPEECH_RATE = 24000
+
+    /** The voice of the Realtime is built in; the only thing that `/audio/speech` has is fable, nova, onyx is not in it. */
+    val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
+
+    /** `/audio/speech` has a voice, Realtime does not have a voice, but it's a default voice; it's something else. */
+    fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
+
+    private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
+
+    private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
+        "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
+
+    /** Read conversation: only sound, 24 kHz PCM; speaking speed can only be set on the conversation (0.25–1.5). */
+    fun speechSession(voice: String, speed: Float) = buildJsonObject {
+        put("type", "session.update")
+        putJsonObject("session") {
+            put("type", "realtime")
+            put("instructions", READ_ALOUD)
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            putJsonObject("audio") {
+                putJsonObject("output") {
+                    putJsonObject("format") { put("type", "audio/pcm"); put("rate", SPEECH_RATE) }
+                    put("voice", voice)
+                    put("speed", speed.coerceIn(0.25f, 1.5f))
+                }
+            }
+        }
+    }.toString()
+
+    /** A reply to read [text]; without entering the conversation (`conversation: none`), reading the next paragraph in the same conversation will not be affected by the previous paragraph. */
+    fun readAloud(text: String) = buildJsonObject {
+        put("type", "response.create")
+        putJsonObject("response") {
+            put("conversation", "none")
+            put("input", JsonArray(emptyList()))
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            put("instructions", "$READ_ALOUD\n\nSay exactly the following text:\n\n$text")
+        }
+    }.toString()
+
+    /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
+    fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
+
+    /**
+     * Connection address: Use the wss address filled in the configuration (services compatible with the OpenAI Realtime event protocol can also be connected, such as Alibaba Cloud Bailian),
+     * If the `model` parameter is not included in the address, the configured model will be added; models that have been offline by the service provider will be replaced (see [RetiredVoiceModels]).
+     */
+    fun url(endpoint: String, model: String): okhttp3.HttpUrl {
+        val base = endpoint.trim().ifEmpty { ENDPOINT }
+        requireCall(base.startsWith("wss://")) { CallMsg.ENDPOINT_INVALID() }
+        val parsed = (("https://" + base.removePrefix("wss://")).toHttpUrlOrNull() ?: throw CallInvalid(CallMsg.ENDPOINT_INVALID()))
+        return if (parsed.queryParameter("model") != null) parsed
+        else parsed.newBuilder()
+            .addQueryParameter("model", RetiredVoiceModels.current(parsed.host, VoiceCapability.REALTIME, model)).build()
+    }
+
+    fun configure(config: VolcRealtimeConfig, transcriptionModel: String? = TRANSCRIBE_MODEL) = buildJsonObject {
+        put("type", "session.update")
+        putJsonObject("session") {
+            put("type", "realtime")
+            put("instructions", instructions(config))
+            val format = buildJsonObject { put("type", "audio/pcm"); put("rate", 24000) }
+            putJsonObject("audio") {
+                putJsonObject("input") {
+                    put("format", format)
+                    putJsonObject("transcription") { transcriptionModel?.let { put("model", it) } }
+                    putJsonObject("turn_detection") { put("type", "server_vad") }
+                }
+                putJsonObject("output") { put("format", format); put("voice", config.speaker) }
+            }
+            val tools = buildList<JsonElement> {
+                if (config.enablePhoneDtmf) addAll(VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+                if (config.agentTools) addAll(DeskTools.specs(DeskToolSet.User))
+            }
+            if (tools.isNotEmpty()) put("tools", JsonArray(tools))
+        }
+    }.toString()
+
+    /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
+    private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
+        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text), config.systemPrompt)
+            .filter { it.isNotBlank() }.joinToString("\n\n")
+    } else config.systemPrompt
+
+    fun errorKind(error: JsonObject?): VolcRealtimeException.Kind = when (error?.string("code")) {
+        "invalid_api_key", "insufficient_permissions" -> VolcRealtimeException.Kind.AUTH
+        "rate_limit_exceeded", "insufficient_quota" -> VolcRealtimeException.Kind.RATE_LIMITED
+        else -> VolcRealtimeException.Kind.PROVIDER
+    }
+
+    fun truncate(itemId: String, index: Int, playedMs: Int) = buildJsonObject {
+        put("type", "conversation.item.truncate")
+        put("item_id", itemId)
+        put("content_index", index)
+        put("audio_end_ms", playedMs)
+    }.toString()
+
+    fun greeting(text: String, noticeId: String? = null) = buildJsonObject {
+        put("type", "response.create")
+        putJsonObject("response") {
+            put("instructions", "Speak this greeting verbatim: " + text)
+            put("tool_choice", "none")
+            noticeId?.let { putJsonObject("metadata") { put("ultronpro_notice_id", it) } }
+        }
+    }.toString()
+
+    /** A tip for the model: Enter the dialogue as a system text item (not what the other party said); if you want the model to continue speaking, send [respond]. */
+    fun systemNote(text: String) = buildJsonObject {
+        put("type", "conversation.item.create")
+        putJsonObject("item") {
+            put("type", "message")
+            put("role", "system")
+            put("content", JsonArray(listOf(buildJsonObject {
+                put("type", "input_text")
+                put("text", text)
+            })))
+        }
+    }.toString()
+
+    /** Ask the model to reply with a sentence based on the existing context (without instructions, not instructions). */
+    fun respond(noticeId: String? = null) = buildJsonObject {
+        put("type", "response.create")
+        noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("ultronpro_notice_id", id) } } }
+    }.toString()
+
+    fun toolResult(id: String, result: JsonObject) = buildJsonObject {
+        put("type", "conversation.item.create")
+        putJsonObject("item") {
+            put("type", "function_call_output")
+            put("call_id", id)
+            put("output", result.toString())
+        }
+    }.toString()
+}

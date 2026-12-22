@@ -1,248 +1,47 @@
-<!-- translated-from: README.md @ c7bebb2b0160 -->
-<div align="center">
-
-<img src="../media/logo.png" alt="ULTRON-PRO" width="88" />
+<!-- translated-from: README.md @ 28c16505dc93 -->
 
 # ULTRON-PRO
 
-**ИИ-помощник, который живёт в вашем телефоне: скажите одну фразу — и он сделает дело в фоне.**
+ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
 
-Он работает с приложениями, ищет в интернете, запускает код, создаёт картинки и видео, принимает и совершает звонки, читает и записывает данные телефона. Всё это происходит на скрытом фоновом экране, так что вы продолжаете пользоваться телефоном как обычно.
+The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ru.dark.svg" /><img src="../media/readme/download.ru.light.svg" height="102" alt="Скачать APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ru.dark.svg" /><img src="../media/readme/star.ru.light.svg" height="102" alt="Star" /></picture></a>
+## Architecture and capabilities
 
-<sub>Android 10+ · Открытый исходный код и бесплатно · Без сервера · Без root</sub><br/>
-<sub><a href="#начните-в-три-шага">Начать ↓</a> · <a href="../README.en.md">Документация</a></sub>
+- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
+- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
+- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
+- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
 
-<a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="загрузки" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="версия" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: №1 среди Kotlin-репозиториев за день и за неделю" /></a>
+The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
 
-<img src="../media/readme/hero.webp" width="100%" alt="Вступительная анимация ULTRON-PRO: в начале логотип ULTRON-PRO и фраза &quot;ИИ-помощник, который живёт в вашем телефоне&quot;; затем вы говорите &quot;сравни три чайных с молочным чаем поблизости и сделай таблицу&quot; и продолжаете листать телефон, пока ULTRON-PRO на фоновом экране открывает приложение доставки, сравнивает заведения одно за другим и возвращает таблицу; потом три настоящие записи экрана: сравнение двух телефонов в интернете в виде таблицы, сохранение в Dianping трёх кафе, найденных в Xiaohongshu, и диаграмма по счёту; в конце восемь видов того, что он умеет" />
+## Build and test
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · Русский · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
+Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
 
-<sub>Эта версия переведена с английского README. Если что-то звучит странно или расходится с оригиналом, будем рады вашему PR.</sub>
-
-</div>
-
-<table>
-<tr>
-<td align="center" width="20%" valign="top">📱<br/><b>Не занимает ваш экран</b><br/><sub>Работает на отдельном фоновом экране, пока вы пользуетесь телефоном</sub></td>
-<td align="center" width="20%" valign="top">🧩<br/><b>Работает с любым приложением</b><br/><sub>Читает экран и находит кнопки, как человек, без отдельной интеграции для каждого приложения</sub></td>
-<td align="center" width="20%" valign="top">📲<br/><b>Установил и пользуйся</b><br/><sub>Один APK: без root и без постоянно подключённого компьютера</sub></td>
-<td align="center" width="20%" valign="top">🔒<br/><b>Данные остаются на телефоне</b><br/><sub>У ULTRON-PRO нет сервера; он общается только с выбранной вами моделью</sub></td>
-<td align="center" width="20%" valign="top">🧠<br/><b>Становится лучше со временем</b><br/><sub>Запоминает ваши предпочтения и превращает выполненные задачи в навыки</sub></td>
-</tr>
-</table>
-
-## Что он умеет
-
-Просто скажите. Всё, что ниже, — настоящие записи и снимки экрана с тестового телефона.
-
-<sub>В нескольких демо используются популярные в Китае приложения: WeChat — главный мессенджер там, Meituan — доставка еды, а Xiaohongshu (RED) и Dianping — для поиска мест, куда сходить. ULTRON-PRO к ним не привязан: он работает с любым приложением или сайтом на вашем телефоне.</sub>
-
-<table>
-<tr>
-<th colspan="2" align="center">📱 Работа с любыми приложениями</th>
-<th align="center">🌐 Поиск в интернете</th>
-</tr>
-<tr>
-<td align="center" valign="top" width="33%"><img src="../media/readme/app-capsule-order.webp" width="220" alt="Во время просмотра видео нажмите на капсулу и скажите &quot;закажи в Meituan то же, что и в прошлый раз&quot;; ULTRON-PRO открывает Meituan в маленьком живом окне капсулы, находит тот ресторан и останавливается перед оплатой, чтобы дождаться вас; видео ни разу не ставится на паузу" /><br/><b>«Закажи в Meituan то же, что и в прошлый раз»</b><br/><sub>Сказано через капсулу, пока идёт видео; перед оплатой ждёт вашего подтверждения</sub></td>
-<td align="center" valign="top" width="33%"><img src="../media/readme/app-ask-screen-save.webp" width="220" alt="Глядя на список кафе в Xiaohongshu, нажмите на капсулу, спросите об этом экране и скажите &quot;сохрани первые три в Dianping&quot;; ULTRON-PRO открывает Dianping в фоне и сохраняет их по одному" /><br/><b>«Сохрани первые три в Dianping»</b><br/><sub>«Спросить об этом экране» на списке в Xiaohongshu; находит и сохраняет каждое место</sub></td>
-<td align="center" valign="top" width="33%"><img src="../media/readme/web-compare-phones.webp" width="220" alt="Фоновый браузер просматривает веб-страницы, и в чате появляется таблица сравнения двух телефонов" /><br/><b>«Сравни iPhone 17 Pro и Xiaomi 17 Pro в таблице»</b><br/><sub>Читает официальные сайты и обзоры в фоновом браузере; с источниками</sub></td>
-</tr>
-<tr>
-<th colspan="2" align="center">🧮 Файлы и вычисления</th>
-<th align="center">🎨 Картинки и видео</th>
-</tr>
-<tr>
-<td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Отправьте счёт, и ULTRON-PRO запускает Python, чтобы построить диаграмму расходов" /><br/><b>«Куда ушли мои деньги в прошлом месяце? Нарисуй диаграмму»</b><br/><sub>Запускает Python на телефоне и отвечает диаграммой и выводами</sub></td>
-<td align="center" valign="top"><img src="../media/readme/files-receipts-pdf.webp" width="220" alt="Выбирает в галерее фото чеков за этот месяц и собирает их в один PDF в чате" /><br/><b>«Собери фото чеков за этот месяц в один PDF»</b><br/><sub>Выбирает чеки в галерее и присылает PDF в чат</sub></td>
-<td align="center" valign="top"><img src="../media/readme/gen-poster.webp" width="220" alt="В чате появляется бежевый постер в стиле приглашения для книжного клуба, с PNG для телефона и PDF формата A4 для печати" /><br/><b>«Сделай постер для книжного клуба в эти выходные»</b><br/><sub>Плюс PDF формата A4, готовый к печати</sub></td>
-</tr>
-<tr>
-<th align="center">📞 Звонки: принимает и совершает</th>
-<th align="center">🗂️ Данные телефона</th>
-<th align="center">⏰ Автоматизация</th>
-</tr>
-<tr>
-<td align="center" valign="top"><img src="../media/readme/phone-auto-answer.webp" width="220" alt="Вкладка ответа на ИИ-звонки: автоответ в режиме ожидания, с настройками, кому отвечать, сколько ждать, на чьи звонки вы всегда отвечаете сами, приветствия и инструкций для ИИ" /><br/><b>Отвечает на звонки за вас и звонит, чтобы решить вопрос</b><br/><sub>После разговора — краткое содержание и список дел</sub></td>
-<td align="center" valign="top"><img src="../media/readme/data-app-usage.webp" width="220" alt="На вопрос, какими приложениями пользовались больше всего за последние 7 дней, ULTRON-PRO напрямую читает статистику использования телефона и за секунды выстраивает рейтинг" /><br/><b>«Какими приложениями я пользовался больше всего за последние 7 дней?»</b><br/><sub>Без открытия приложений, рейтинг за секунды</sub></td>
-<td align="center" valign="top"><img src="../media/readme/auto-daily-issues.webp" width="220" alt="Скажите &quot;каждое утро в 8 проверяй новые issues в wangzan101/Mika на GitHub, выбирай баги и расставляй по приоритету&quot;; ULTRON-PRO согласует правила сортировки и подтверждает задачу по расписанию, которая запускается каждый день в 08:00" /><br/><b>«Каждый день в 8 проверяй новые issues и сортируй баги»</b><br/><sub>Создаёт задачу по расписанию, которая запускается вовремя</sub></td>
-</tr>
-</table>
-
-Ещё можно сказать:
-
-- **Приложения**: «Перескажи, о чём сегодня говорили в группе»; сделайте ULTRON-PRO цифровым помощником по умолчанию и удерживайте кнопку питания, чтобы вызвать его вместе с текущим экраном <sub>(работает с любым приложением, без root и без отдельной интеграции; входы в аккаунты, коды подтверждения и оплату он передаёт вам)</sub>
-- **Интернет**: «Посмотри, что пишут об этих наушниках, и подведи итог: плюсы и минусы», «Скачай PDF этой статьи и переведи на русский» <sub>(встроенный браузер уровня десктопа: остаётся авторизованным, скачивает и загружает файлы)</sub>
-- **Файлы**: «Расшифруй эту запись и оформи протокол встречи», «Объедини таблицы с этих скриншотов в одну таблицу Excel» <sub>(у каждого разговора есть песочница Linux, в которой работают Python, Node и shell)</sub>
-- **Творчество**: отправьте фото — «поменяй фон на пляж»; «сделай 5-секундное видео из этого фото» <sub>(картинки через OpenAI или Gemini, видео через Volcengine Ark Seedance или OpenAI, всё на вашем собственном ключе)</sub>
-- **Звонки**: «Позвони мастеру и спроси, во сколько он сможет завтра прийти починить кондиционер»; после звонка — черновик сообщения с итогами <sub>(стандартный режим: распознавание речи → ваша чат-модель → синтез речи, подойдут любые модели; или режим реального времени через OpenAI Realtime или Volcengine Ark Doubao)</sub>
-- **Данные телефона**: «Перенеси завтрашнюю встречу на 4 и напиши SMS всем приглашённым», «Какой был код подтверждения только что?», «Включи „Не беспокоить“ и выключи завтра в 7»
-- **Автоматизация**: «Отмечайся каждый день в этих приложениях для покупок, и дальше делай это каждый день в 8», «Скажи, когда это подешевеет больше чем на 5000 ₽»
-- **Мини-приложения**: «Сделай мне трекер выпитой воды», «Сколько воды я выпил за эту неделю?» <sub>(небольшие инструменты, которые ULTRON-PRO собирает прямо в чате, у каждого свои данные и экран; запланированные задачи и напоминания тоже могут в них записывать)</sub>
-
-## Вызывайте откуда угодно
-
-<table>
-<tr>
-<td align="center" width="26%"><img src="../media/readme/remote-wechat.webp" width="180" alt="В WeChat отправьте ULTRON-PRO &quot;посмотри, сколько звёзд у wangzan101/Mika на GitHub, и пришли скриншот&quot;; ULTRON-PRO проверяет в фоне и присылает текст и скриншот обратно в WeChat" /><br/><b>Не дома? Отправьте одну фразу в WeChat</b><br/><sub>Результат придёт в WeChat; Feishu тоже подходит</sub></td>
-<td align="center" width="74%"><img src="../media/readme/remote-computer.webp" width="700" alt="Слева Claude на компьютере одной фразой передаёт задачу; справа ULTRON-PRO на телефоне открывает на фоновом экране график продаж внедорожников, и результат возвращается на компьютер" /><br/><b>ИИ-агенты на компьютере могут поручать ему задачи</b><br/><sub>Одна фраза в Claude Code или Codex — и дело сделано на телефоне (<a href="../computer.en.md">как управлять ULTRON-PRO с компьютера</a>)</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<th colspan="2" align="center">🤖 Any AI product can call ULTRON-PRO</th>
-</tr>
-<tr>
-<td align="center" valign="top" width="50%"><img src="../media/readme/remote-doubao.webp" width="360" alt="In Doubao, say &quot;use ULTRON-PRO MCP, open Settings and look up this phone's model&quot;; ULTRON-PRO opens Settings in the background and replies with the model, system, chip, memory and storage" /><br/><b>Doubao</b><br/><sub>"Open Settings and tell me this phone's model"</sub></td>
-<td align="center" valign="top" width="50%"><img src="../media/readme/remote-workbuddy.webp" width="360" alt="In WorkBuddy, say &quot;use ULTRON-PRO MCP to open Xiaohongshu and see what's there&quot;; ULTRON-PRO opens the app and lists the posts on the feed" /><br/><b>WorkBuddy</b><br/><sub>"Open Xiaohongshu and see what's there"</sub></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="50%"><img src="../media/readme/remote-today.webp" width="180" alt="In Today, say &quot;open the first three jobs and just say hi&quot;; ULTRON-PRO opens each job on the app, greets the recruiter and moves on, then reports all three as delivered" /><br/><b>Today</b><br/><sub>"Open the first three jobs and say hi"</sub></td>
-<td align="center" valign="top" width="50%"><img src="../media/readme/remote-manus.webp" width="180" alt="In Manus, ask to send a message to a test group; ULTRON-PRO opens WeChat, finds the group, sends the message and confirms it appeared" /><br/><b>Manus</b><br/><sub>"Send a message to the test group on WeChat"</sub></td>
-</tr>
-</table>
-
-| Откуда | Как |
-|---|---|
-| **Плавающая капсула** | В любом приложении нажмите на капсулу и выберите **Спросить об этом экране**, чтобы отправить то, что вы видите: «как ответить?», «сохрани эти места»; можно также напечатать или сказать голосом |
-| **Удержание кнопки питания** | Когда ULTRON-PRO — цифровой помощник по умолчанию, удерживайте кнопку, чтобы вызвать его с прикреплённым текущим экраном |
-| **Телефонные звонки** | Принимает и совершает звонки за вас, затем пишет краткое содержание и сообщения с итогами |
-
-## Начните в три шага
-
-1. **Установите**: скачайте APK из [Releases](https://github.com/wangzan101/Mika/releases/latest).
-2. **Подключите модель**: в разделе Настройки › Модель введите API-ключ или просто войдите через аккаунт ChatGPT, xAI или OpenRouter ([модели и вход](../models.en.md)). Модели оплачиваются по ценам провайдера; сам ULTRON-PRO бесплатный.
-3. **Чтобы работать с приложениями на телефоне**: пройдите мастер «Настройка управления телефоном» в Настройках и один раз выполните сопряжение отладки по Wi-Fi на телефоне ([руководство по настройке](../setup-guide.en.md)). Пропустите этот шаг, если вам нужны только чат, интернет и файлы.
-
-Потом попробуйте сказать: «Поставь будильники на 9:40 и 10:00 завтра утром».
-
-> 💡 Есть под рукой компьютер? Отправьте это ИИ-агенту на нём, и он всё настроит за вас:<br/>
-> `Следуя https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.en.md, установи Mika на Android-телефон, подключённый по USB.`
-
-## И это ещё не всё
-
-<table>
-<tr>
-<td align="center" width="25%"><img src="../media/readme/skip-splash-ad.webp" width="150" alt="Заставочная реклама пропускается автоматически" /><br/><sub>Реклама на заставке пропускается мгновенно</sub></td>
-<td align="center" width="25%"><img src="../media/readme/ask-screen-reply.webp" width="150" alt="Приходит SMS; нажмите на капсулу, спросите об этом экране &quot;как ответить?&quot;, и ULTRON-PRO предложит ответы для нескольких вариантов" /><br/><sub>Спросить об этом экране: «как ответить?»</sub></td>
-<td align="center" width="25%"><img src="../media/readme/teach-skill.webp" width="150" alt="ULTRON-PRO учат смотреть рейтинг продаж внедорожников в автомобильном приложении; после одного показа он превращает шаги в навык" /><br/><sub>Покажите один раз — и он научится</sub></td>
-<td align="center" width="25%"><img src="../media/readme/memory-preference.webp" width="150" alt="Скажите &quot;отныне в моём кофе всегда поменьше льда&quot;, и на странице памяти появится новое предпочтение" /><br/><sub>Сказали один раз — запомнил навсегда</sub></td>
-</tr>
-</table>
-
-- **Говорите, пока он работает**: дополняйте, поправляйте или останавливайте задачу в любой момент; после остановки скажите «продолжай», и он продолжит с того же места.
-- **Сохранённые и многошаговые задачи**: сохраняйте часто повторяемые фразы как шаблоны с пропусками; свяжите несколько шагов, и он выполнит их по порядку.
-- **Удерживайте, чтобы говорить**: встроенное распознавание речи телефона, больше десятка провайдеров речи или офлайн-голосовой пакет.
-- **Расширения**: MCP-серверы (Notion, GitHub и другие, с пошаговой настройкой) и плагины; бот Feishu ([Feishu](../feishu.en.md)).
-- **Видно каждый шаг**: пересмотрите, что он нажимал и вводил на каждом шаге; расход токенов по дням и по провайдерам.
-
-По умолчанию ULTRON-PRO работает в **автономном режиме** и всё делает сам; если выключить его в Настройки › Управление телефоном, ULTRON-PRO спросит перед оплатой, звонком, удалением или сбросом приложений ([о чём ULTRON-PRO спрашивает заранее](../modes.en.md)). Подробности о каждой функции — в разделе [функции подробно](../features.en.md).
-
-<details>
-<summary>Приложения и сайты со встроенными знаниями об использовании (то, чего нет в списке, тоже работает)</summary>
-
-Полный список находится в разделе [And more](../../README.md#and-more) английского README и обновляется автоматически при каждом изменении встроенных знаний.
-
-</details>
-
-<details>
-<summary>Поддерживаемые провайдеры моделей</summary>
-
-Полный список готовых провайдеров и типов API, к которым подключается вариант «Свой», находится в разделе [And more](../../README.md#and-more) английского README и обновляется автоматически из исходного кода.
-
-Можно обойтись и без ключа — войти через аккаунт ChatGPT (Plus / Pro), xAI / Grok или OpenRouter. Как добавить модель и что нужно знать о каждом способе входа, описано в разделе [модели и вход](../models.en.md).
-
-</details>
-
-## Какие телефоны подходят
-
-Чат, интернет и файлы работают начиная с Android 10; для работы с приложениями нужен Android 12, а **рекомендуется Android 14+**. Не уверены, потянет ли ваш телефон? Запустите Настройки › Управление телефоном › **Проверка совместимости**: это займёт около минуты, а [отправить нам результаты](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) можно одним нажатием.
-
-<details>
-<summary>Подробные требования</summary>
-
-| | Требование |
-|---|---|
-| Чат, интернет, файлы | Android 10 или новее |
-| Работа с приложениями телефона | Android 12 или новее; **рекомендуется Android 14+** (у фонового экрана свой фокус ввода, поэтому он не мешает вам печатать на основном экране, а задачи из разных разговоров могут выполняться одновременно) |
-| Песочница Linux | Устройства arm64 |
-| ИИ-звонки | Зависит от звука вызовов на телефоне; на некоторых моделях собеседник не слышит ИИ |
-
-</details>
-
-## Конфиденциальность и безопасность
-
-- **У ULTRON-PRO нет сервера**: то, что вы говорите, и то, что у вас на экране, отправляется только настроенному вами провайдеру модели; API-ключи хранятся на телефоне в зашифрованном виде; память, разговоры и журналы выполнения остаются на устройстве (резервная копия и перенос Android переносят их на новый телефон, без ключей), а проверка обновлений обращается только к GitHub (и к зеркалам обновлений из раздела «О приложении»; они включены по умолчанию, их можно изменить или отключить).
-- Память хранит только те предпочтения и способы действий, о которых вы ясно сказали, и вы можете их просматривать, изменять и удалять; пароли, коды и номера карт сохраняются, только если вы попросите их запомнить.
-- Автоматическая работа со сторонними приложениями и сайтами может нарушать их условия использования, так что решайте сами. Для всего важного проверяйте результат ([отказ от ответственности](../disclaimer.en.md)). У приложений вроде WeChat есть собственный контроль рисков: при автоматической работе они могут показать предупреждение о безопасности или ограничить вход. Не торопитесь и будьте осторожны с важными аккаунтами.
-
-<details>
-<summary><b>Частые вопросы</b></summary>
-
-**Отладка по Wi-Fi выключилась сама?** Android выключает её при смене сети Wi-Fi или перезагрузке. С вашего разрешения ULTRON-PRO сам включает её снова; если подключиться всё равно не удаётся, вернитесь в «Настройка управления телефоном» и выполните сопряжение заново.
-
-**Не можете найти отладку по Wi-Fi на телефоне?** В некоторых прошивках её нет. Вместо этого помощника телефона можно запустить с компьютера по USB; см. [руководство по настройке](../setup-guide.en.md).
-
-**Некоторые экраны не читаются или не снимаются?** Страницы оплаты и ввода пароля блокируют скриншоты, поэтому там ULTRON-PRO просит вас взять управление на себя.
-
-**Можно ли использовать модель, запущенную на моём компьютере?** Да: выберите провайдера «Свой» и укажите его адрес в локальной сети.
-
-**Есть ли приложение на русском?** Да. Интерфейс приложения доступен на русском, английском, арабском, персидском, упрощённом китайском, традиционном китайском, японском, корейском, испанском, португальском, индонезийском, турецком и вьетнамском, следует языку системы и переключается в разделе Настройки › Язык и оформление. Встроенные знания о приложениях и сайтах написаны на китайском, но это вас не ограничивает: модель прекрасно их понимает, а общаться с ULTRON-PRO можно по-русски.
-
-**Откуда приходят обновления?** Только из [Releases](https://github.com/wangzan101/Mika/releases) этого репозитория; обновиться можно и в приложении: О ULTRON-PRO › Проверить обновления.
-
-Больше ответов — в [FAQ](../faq.en.md).
-
-</details>
-
-## Как это работает
-
-Помощник телефона запускается через отладку по Wi-Fi (сопряжение нужно один раз) и открывает приложения на отдельном виртуальном экране; ULTRON-PRO читает структуру интерфейса, смотрит на скриншот, когда этого недостаточно, и решает, куда нажать дальше. Полное устройство описано в [заметках об архитектуре](../dev/architecture.md).
-
-<details>
-<summary>Схема</summary>
-
-```mermaid
-flowchart LR
-    you["Что вы говорите"] --> mika["ULTRON-PRO<br/>(на вашем телефоне)"]
-    mika <--> model["Выбранный вами провайдер модели"]
-    mika --> screen["Фоновый экран<br/>помощник телефона + спец. возможности"] --> apps["Приложения на телефоне"]
-    mika --> web["Встроенный браузер"] --> sites["Сайты"]
-    mika --> data["Данные телефона<br/>SMS, календарь, контакты…"]
-    mika --> box["Песочница Linux"]
-    mika --> call["Звонки<br/>голос в реальном времени"]
+```bash
+./gradlew :core:test
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+tools/check.sh
 ```
-</details>
 
-## Сообщество и участие
+For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
 
-- **Документация**: все документы и рекомендуемый порядок чтения — в [оглавлении документации](../README.en.md)
-- **Сообщество**: присоединяйтесь к [групповому чату в X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); чтобы связаться с автором в WeChat, отсканируйте QR-код в приложении: О ULTRON-PRO › Связаться с автором (упомяните ULTRON-PRO в запросе)
-- **Следите за автором**: X [@wangzan101](https://x.com/wangzan101)
-- **Сообщить о проблеме**: [создайте issue](https://github.com/wangzan101/Mika/issues/new/choose); в приложении через О ULTRON-PRO › Отправить отзыв можно приложить диагностику
+## Design and identity
 
-<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ru.dark.svg" /><img src="../media/readme/star-card.ru.light.svg" width="640" alt="Если ULTRON-PRO экономит вам время, поставьте звезду — так его найдёт больше людей." /></picture></a></p>
+The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
 
-## Star History
+Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
 
-<a href="https://star-history.com/#wangzan101/Mika&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=wangzan101/Mika&type=Date&theme=dark&v=20261125-2135" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=wangzan101/Mika&type=Date&v=20261125-2135" width="600" />
-  </picture>
-</a>
+## License and attribution
 
-## Участники
+The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
 
-Спасибо всем, кто помогает создавать ULTRON-PRO:
+## Built-in knowledge
 
-<a href="https://github.com/wangzan101/Mika/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=wangzan101/Mika&max=100&columns=12" alt="Участники" />
-</a>
+See README.md for the generated list.
 
-## Лицензия
+## Supported model providers
 
-[Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [Сторонние компоненты](../../licenses/THIRD_PARTY_NOTICES.md)
+See README.md for the generated list.

@@ -1,0 +1,118 @@
+package com.wangzan101.ultronpro.voicecall
+
+import com.wangzan101.ultronpro.core.frontdesk.DeskTaskPhase
+import com.wangzan101.ultronpro.core.frontdesk.DeskTaskView
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * An item in the conversation flow on the call page: a sentence (you/ULTRON-PRO, the half-sentence is partial), or a service step card.
+ * The page is only in this channel; the entire conversation is on the chat page, and the previous calls are in the "call logs".
+ */
+sealed interface VoiceCallFeedItem {
+    val id: Long
+
+    data class Said(
+        override val id: Long,
+        val speaker: Speaker,
+        val text: String,
+        val partial: Boolean,
+    ) : VoiceCallFeedItem
+
+    /** A task sent by the front desk: the steps are arranged in the order of appearance, the last one is the current step; [phase] is the stage of the task at the moment. */
+    data class Task(
+        override val id: Long,
+        val taskId: String,
+        val title: String,
+        val steps: List<String>,
+        val phase: DeskTaskPhase,
+    ) : VoiceCallFeedItem {
+        /** Not finished yet (in progress, queued, waiting for you to process). */
+        val running: Boolean get() = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.Queued || phase == DeskTaskPhase.NeedsYou
+    }
+
+    enum class Speaker { User, UltronPro }
+}
+
+/**
+ * Conversation flow on the call page: line up the transcription of the conversation (including the half-sentence) with the tasks assigned by the front desk, and draw bubbles directly on the page.
+ * Show, do not write, store (writing back and chat is about [VoiceCallTranscript]). The callbacks may come from different threads, locking in.
+ *
+ * - What you said: replace the partial paragraph with the same one, and final is settled.
+ * - ULTRON-PRO says: The draft replaces the same one paragraph by paragraph, and the final (or non-final when interrupted) is settled.
+ * - Service: One card for each task sent by the front desk, see [onTasks].
+ */
+class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
+    private val _items = MutableStateFlow<List<VoiceCallFeedItem>>(emptyList())
+    val items: StateFlow<List<VoiceCallFeedItem>> = _items
+
+    private val lock = Any()
+    private var nextId = 0L
+    /** The task number that has been completed when the task board is received for the first time (sent before, not on the card); it is null if it has not been received yet. */
+    private var ignored: Set<String>? = null
+    // There are only 3 recent records. When the collector merges and loses intermediate snapshots, the intermediate steps will be rolled over; the full steps that come with the snapshot are the complete accounts.
+    private fun steps(view: DeskTaskView) =
+        (view.steps.map { it.text } + listOfNotNull(view.line)).distinct()
+
+    fun onUser(text: String, isFinal: Boolean) = said(VoiceCallFeedItem.Speaker.User, text, partial = !isFinal)
+
+    fun onAssistantDraft(text: String) = said(VoiceCallFeedItem.Speaker.UltronPro, text, partial = true)
+
+    /** The assistant’s words are settled; what was interrupted is also settled, and whatever is said is settled. */
+    fun onAssistant(text: String) = said(VoiceCallFeedItem.Speaker.UltronPro, text, partial = false)
+
+    /**
+     * The task board for this dialogue at the front desk: one card for each task (according to task number), which will be queued to the end of the dialogue flow when it appears for the first time.
+     * After that, every time a new sentence appears, add one step and the stage will change accordingly. When I first received it, it was an old task that had been completed and was not on the card.
+     */
+    fun onTasks(views: List<DeskTaskView>) {
+        synchronized(lock) {
+            val baseline = ignored ?: views.filter { it.state in ENDED }.map { it.taskId }.toSet().also { ignored = it }
+            var current = _items.value
+            // The card is the same as the card; the one that has been closed is earlier, not more
+            for (view in views.filter { it.taskId !in baseline || hasCard(current, it.taskId) }) current = withTask(current, view)
+            if (current !== _items.value) publish(current)
+        }
+    }
+
+    private fun hasCard(current: List<VoiceCallFeedItem>, taskId: String) =
+        current.any { it is VoiceCallFeedItem.Task && it.taskId == taskId }
+
+    private fun withTask(current: List<VoiceCallFeedItem>, view: DeskTaskView): List<VoiceCallFeedItem> {
+        val seen = steps(view)
+        val index = current.indexOfFirst { it is VoiceCallFeedItem.Task && it.taskId == view.taskId }
+        if (index < 0) return current + VoiceCallFeedItem.Task(nextId++, view.taskId, view.title, seen, view.state)
+        val card = current[index] as VoiceCallFeedItem.Task
+        val steps = card.steps + seen.filter { it !in card.steps }
+        if (steps == card.steps && view.state == card.phase) return current
+        return current.toMutableList().also { it[index] = card.copy(steps = steps, phase = view.state) }
+    }
+
+    private fun said(speaker: VoiceCallFeedItem.Speaker, text: String, partial: Boolean) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        synchronized(lock) {
+            val current = _items.value
+            val index = current.indexOfLast { it is VoiceCallFeedItem.Said && it.speaker == speaker && it.partial }
+            publish(
+                if (index >= 0) {
+                    val item = current[index] as VoiceCallFeedItem.Said
+                    current.toMutableList().also { it[index] = item.copy(text = clean, partial = partial) }
+                } else {
+                    current + VoiceCallFeedItem.Said(nextId++, speaker, clean, partial)
+                },
+            )
+        }
+    }
+
+    /** When there are more than [maxItems] items, only the latest ones will be kept (the entire paragraph is in the chat page). */
+    private fun publish(items: List<VoiceCallFeedItem>) {
+        _items.value = if (items.size > maxItems) items.takeLast(maxItems) else items
+    }
+
+    companion object {
+        const val MAX_ITEMS = 80
+
+        private val ENDED = setOf(DeskTaskPhase.Done, DeskTaskPhase.Failed, DeskTaskPhase.Cancelled)
+    }
+}

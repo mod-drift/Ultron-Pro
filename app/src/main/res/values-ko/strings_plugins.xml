@@ -1,51 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="plugins_title">플러그인</string>
-    <string name="plugins_trust">신뢰할 수 있는 플러그인만 설치하세요.</string>
-    <string name="plugins_install_sub">플러그인 zip 선택</string>
-    <string name="plugins_installed">설치됨</string>
-    <string name="plugins_install">플러그인 설치</string>
-    <string name="plugins_installing">설치 중…</string>
-    <string name="plugins_enabled">사용 중</string>
-    <string name="plugins_skills">스킬</string>
-    <string name="plugins_no_skills">스킬 없음</string>
-    <string name="plugins_permissions">권한</string>
-    <string name="plugins_none">없음</string>
-    <string name="plugins_version">버전 %1$s</string>
-    <string name="plugins_uninstall">제거</string>
-    <string name="plugins_uninstall_body">이 플러그인과 스킬을 제거할까요? 대화와 기억은 영향을 받지 않습니다.</string>
-    <string name="plugins_install_failed">설치 실패: %1$s</string>
-    <string name="plugins_unsupported_in_version">이 버전은 스킬만 있는 플러그인을 지원합니다.</string>
-    <string name="plugins_error_too_new">이 플러그인에는 더 새로운 버전의 ULTRON-PRO가 필요합니다.</string>
-    <string name="plugins_error_unsafe">패키지에 안전하지 않은 경로가 있어 거부했습니다.</string>
-    <string name="plugins_error_too_large">패키지가 너무 큽니다.</string>
-    <string name="plugins_error_missing_manifest">패키지 루트에 manifest.json이 없습니다.</string>
-    <string name="plugins_error_invalid">이 패키지는 올바른 플러그인이 아닙니다.</string>
+    <string name="plugins_title">Plugin</string>
+    <string name="plugins_trust">Just a plug you can trust.</string>
+    <string name="plugins_install_sub">Select a plugin zip</string>
+    <string name="plugins_installed">Installed</string>
+    <string name="plugins_install">Install Plugins</string>
+    <string name="plugins_installing">Installing..</string>
+    <string name="plugins_enabled">Enabled</string>
+    <string name="plugins_skills">Skills</string>
+    <string name="plugins_no_skills">No skills</string>
+    <string name="plugins_permissions">Permissions</string>
+    <string name="plugins_none">None</string>
+    <string name="plugins_version">Version %1$s</string>
+    <string name="plugins_uninstall">Unmount</string>
+    <string name="plugins_uninstall_body">Unload this plugin and its skills? Dialogue and memory are not affected.</string>
+    <string name="plugins_install_failed">Installation failed: %1$s</string>
+    <string name="plugins_unsupported_in_version">This version supports only skill plugins.</string>
+    <string name="plugins_error_too_new">This plugin needs an updated version of ULTRON-PRO.</string>
+    <string name="plugins_error_unsafe">The installation package contains unsafe paths and has been refused.</string>
+    <string name="plugins_error_too_large">The package is too big.</string>
+    <string name="plugins_error_missing_manifest">The install root directory does not have manifest.json.</string>
+    <string name="plugins_error_invalid">This installation package is not a valid plugin.</string>
     <plurals name="plugins_skill_count">
-        <item quantity="other">스킬 %1$d개</item>
+        <item quantity="other">%1$d skills</item>
     </plurals>
     <plurals name="plugins_count">
-        <item quantity="other">플러그인 %1$d개</item>
+        <item quantity="other">%1$d</item>
     </plurals>
-    <string name="env_vars_title">환경 변수</string>
-    <string name="env_vars_sub">플러그인 스크립트용</string>
-    <string name="env_vars_add">변수 추가</string>
-    <string name="env_vars_name">이름</string>
-    <string name="env_vars_value">값</string>
-    <string name="env_vars_empty">아직 환경 변수가 없습니다</string>
-    <string name="env_vars_empty_sub">여기에 추가한 변수는 플러그인 스크립트와 프롬프트 훅이 실행될 때 전달됩니다.</string>
-    <string name="env_vars_edit">변수 편집</string>
-    <string name="env_vars_delete_title">변수를 삭제할까요?</string>
-    <string name="env_vars_delete_body">“%1$s” 변수를 삭제할까요? 플러그인 스크립트와 프롬프트 훅에서 더 이상 이 변수를 받지 못합니다.</string>
-    <string name="env_vars_value_hidden">숨겨진 값</string>
-    <string name="env_vars_name_placeholder">예: MIKA_TRANSLATE_KEY</string>
-    <string name="env_vars_name_invalid">이름에는 “=” 또는 줄바꿈을 포함할 수 없습니다.</string>
-    <string name="env_vars_overwrite_hint">같은 이름의 변수가 이미 있어 저장하면 값이 대체됩니다.</string>
-    <string name="plugins_disclosure_title">이 플러그인이 할 수 있는 일</string>
-    <string name="plugins_disclosure_prompt">시스템 프롬프트를 다시 씀</string>
-    <string name="plugins_disclosure_reads">스크립트가 ULTRON-PRO로 실행됩니다. 대화, 메모리, 모델 키를 읽고 ULTRON-PRO의 데이터와 설정을 바꿀 수 있습니다. 신뢰할 때만 유지하세요.</string>
-    <string name="plugins_rules">프롬프트 규칙</string>
-    <string name="plugins_rules_view">보기</string>
-    <string name="plugins_rules_restore">기본값 복원</string>
+    <string name="env_vars_title">Environmental variables</string>
+    <string name="env_vars_sub">For Plugin Script</string>
+    <string name="env_vars_add">Add Variable</string>
+    <string name="env_vars_name">Name</string>
+    <string name="env_vars_value">Value</string>
+    <string name="env_vars_empty">No environment variable yet</string>
+    <string name="env_vars_empty_sub">The variable added here is introduced when the plugin script and the hint hook run.</string>
+    <string name="env_vars_edit">Edit Variables</string>
+    <string name="env_vars_delete_title">Delete this variable?</string>
+    <string name="env_vars_delete_body">Delete "%1$s"? The plugin script and the hint hook will not be received when running.</string>
+    <string name="env_vars_value_hidden">Hidden Values</string>
+    <string name="env_vars_name_placeholder">Like ULTRONPRO_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">The name cannot contain a "=" or a line break.</string>
+    <string name="env_vars_overwrite_hint">There is a variable of the same name that will replace it when saved.</string>
+    <string name="plugins_disclosure_title">What can this plugin do?</string>
+    <string name="plugins_disclosure_prompt">Rewrite System Intent</string>
+    <string name="plugins_disclosure_reads">Its script is run as ULTRON-PRO: it can read conversations, memories and model keys, and can change the ULTRON-PRO data and settings. The letter can be saved again.</string>
+    <string name="plugins_rules">Rule for hints</string>
+    <string name="plugins_rules_view">View</string>
+    <string name="plugins_rules_restore">Revert Default</string>
 </resources>

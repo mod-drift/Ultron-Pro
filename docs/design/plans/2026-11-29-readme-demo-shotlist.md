@@ -1,132 +1,132 @@
-# README 与宣发素材拍摄清单
+#README and promotional material shooting list
 
-日期：2026-11-29 · 对应草稿：`docs/design/prototypes/readme-draft/README.zh-CN.md`（预览页里的灰色虚线框，编号和本文一致；草稿每类放一个主案例，备选案例写成「也可以说」）
+Date: 2026-11-29 . Counter-draft: `docs/design/prototypes/readme-draft/README.zh-CN.md` (grey dotted box in preview page, numbering consistent with this text; drafts with one main case per class, alternative case written as " also " )
 
-## 挑案例的标准
+## Criteria for selecting cases
 
-每个案例至少占三条：**独有**（别的手机 Agent 做不到或做不好）、**一眼懂**（3 秒内看懂在干什么）、**有生活感**（普通人每周都会遇到）、**好看**（有对比、有动感，结尾有清楚的结果）。硬条件：**能稳定复现**，拍十次成十次的才上。
+Each case is composed of at least three: ** (other mobile phone Agent cannot or can't do well), ** understands ** (3 in seconds), ** has a life feeling ** (a week for ordinary people), ** looks good (comparable, moving, and ending with clear results). Hard condition: ** can stabilize **, 10 times more than ten times.
 
-不拍的：加购物车、查航班、读新闻榜这类各家都在演的；看广告领会员、批量打招呼这类容易被说成薅羊毛或违规的。
+Not: all the houses are playing with shopping cars, flight checks, reading news lists, and watching ads, greeting them in bulk, are easy to describe as wool or illegal.
 
-## 统一规范（所有素材都照这个来）
+## Uniform specification (all materials should follow this)
 
-| 项 | 要求 |
+| Item | Request |
 |---|---|
-| 设备 | 同一台安卓 14+ 手机（S4 需要），新界面、浅色模式 |
-| 画面 | 同一张干净的浅色壁纸；状态栏时间、电量固定，信号满格，通知清空；系统语言与 README 语言一致 |
-| 账号 | 专门的演示账号：聊天记录、订单、联系人都是干净的演示内容，拍出来不需要打码 |
-| 叙事 | 开头一行字幕写用户原话 → 过程（可加速）→ 结果定格约 1 秒 |
-| 诚实 | 加速处标「2×」「4×」；剪掉等待处在角落标「已剪辑等待」；不拍摆拍、不合成假结果 |
-| README 用 | 动图（GIF 或动态 WebP，先试 WebP，清楚得多）；首屏宽 640、≤3 MB；六格 9:16、宽 360、每段 ≤12 秒、≤2 MB；小动图 1:1、2–3 秒循环、≤800 KB |
-| 社交平台用 | 同一份素材另导 MP4（1080×1920 竖屏 / 1920×1080 横屏），带字幕 |
-| 两套语言 | 中文版用国内 App，英文版用海外 App，和 App 内案例库（`app/src/main/assets/chat/empty_ideas.json`）的分法一致 |
-| 文件 | 成片放 `docs/media/`，命名 `readme-<编号>-<语言>.<后缀>`，如 `readme-s1-zh.webp` |
+| Equipment | Same Anjo. 14+ Cellular (Phone)S4 New interface, light mode |
+| Image | The same clean light wallpaper; status bar time, power fixed, signal full, notification empty; system language corresponds to README |
+| Account | Special presentation: chat records, orders, contacts are clean, no numbering is required |
+| Narrative | Initial line of subtitles for user scripts → Processes (accelerable) |
+| Honesty | Accelerating the label "2X" "4X"; cutting off the waiting sign "Cliped" in the corner; not stylishing, not synthesizing the results |
+| README | Antogram (GIF or Dynamic WebP, first try WebP, much clearer); First Screen Width 640, ZKK4KT MB; Six-Geet 9:16, ZK7KT, ZKK8KT, ZK9KTTT10KT; Small Action Chart 1:1, 2–3, ZKK14KT KB |
+| Social platform | Same material for the MP4 alternative, subtitled |
+| Two sets of languages | Chinese version is domestic App, English version is overseas App, consistent with the division of the App case bank (`app/src/main/assets/chat/empty_ideas.json`) |
+| Documentation | Put it in a film. `docs/media/`, Named `readme-<Numbering>-<Languages>.<Postfix>`, e.g. `readme-s1-zh.webp` |
 
-## 一、首屏主演示
+## 1. First screen main demonstration
 
-### 首屏介绍片（2026-11-30 定，已放进草稿）
+### First screen introduction video (Defined on 2026-11-30, has been put into draft)
 
-- **为什么换**：H 原样录屏放首屏显得粗糙，只讲了一件事。首屏改成自己做的动态设计片，H 挪到「操作任何 App」里当例子。
-- **做法**：`docs/design/prototypes/readme-draft/hero/hero.html` 是网页动画，`render(t)` 按时间画每一帧；用无头 Chrome 逐帧截图（脚本在会话草稿区，CDP 调 `render` 再截屏），ffmpeg 合成 mp4，img2webp 压成动图。真机片段从原始录屏重剪、不带倍速角标，拆成逐帧 jpg 放在 `hero/real/`（无头 Chrome 里的 video 截不到新画面）。
-- **成片**：横屏 1280×720，26 秒循环；README 首屏放带片头的完整版（`docs/media/readme/hero.webp`，26 秒、960 宽、15 fps、1.7 MB；去片头的版本 `?nointro=1` 开头太突兀，已弃用；逐帧截图时网址要带 `?capture=1`，不然页面自动播放会盖掉画面）；`hero/hero.mp4` 是带片头的完整版（26 秒、2.3 MB），留给 B 站、X。
-- **分镜**：星云开场「住在你手机里的 AI 助手」→ 画出来的讲解（01 说一句「比比附近三家奶茶，做成表格」→ 02 你照常刷手机，绿框后台屏里搜店、逐家框选 → 03 结果表格回到对话，问要不要下单）→ 真机录屏「上网、操作 App、算账画图，都是一句话的事」（W1、A1、F1 三台并排）→ 能力环「一句话，交给 ULTRON-PRO」八项 → 结尾标语和标签。
-- **约束**：画面里不出现第三方品牌（外卖 App、店名、价格都是虚构的通用样子）；只画它真能做的事。
+- **: The original ** screen appears rough, but only one thing. The first screen is a dynamic design film that you make, and H moves to "operate any App" as an example.
+- **How ​​to do**: `docs/design/prototypes/readme-draft/hero/hero.html` is a web animation, `render(t)` draws each frame according to time; use headless Chrome to take screenshots frame by frame (the script is in the session draft area, CDP adjusts `render` and then takes a screenshot), ffmpeg synthesizes mp4, and img2webp compresses it into an animation. The real machine footage is re-edited from the original screen recording, without double-speed markers, and split into frame-by-frame jpg files and placed in `hero/real/` (video in headless Chrome cannot capture new images).
+- **Finished film**: Horizontal screen 1280×720, 26 seconds loop; the full version with the title is displayed on the first screen of the README (`docs/media/readme/hero.webp`, 26 seconds, 960 width, 15 fps, 1.7 MB; the version without the title `?nointro=1` starts too abruptly and has been abandoned; the URL must be included when taking frame-by-frame screenshots `?capture=1`, otherwise the automatic playback of the page will cover the screen); `hero/hero.mp4` is the full version with the title (26 seconds, 2.3 MB), which is reserved for Station B and X.
+- **Mirror**: "In your phone, the nebula begins." AI "Associate."→ The drawings are written in the English version.01 Say, "Three milk teas near Bibi, make a table."→ 02 You're always on your cell phone, searching the shop, checking the house on the back of the green box. → 03 The result forms are back to conversation and ask if they should be placed.→ Real-time video "Wearing, Operation" App"and the chart of the accounts, it's all a matter of words."W1A1F1 3 parallel sets)→ "As for the power ring," I'll give it to you. ULTRON-PRO"Eightth → The end sign and label.
+- **Constraints**: No third-party brands appear in the picture (takeaway apps, store names, and prices are all fictitious and generic); only draw what it can really do.
 
-### H · 一边刷剧，一边让它办事（改作「操作任何 App」的例子）
+### H while painting and doing it
 
-- **讲什么**：「不占你的屏幕」。这是 ULTRON-PRO 独有、别人拍不出来的画面。
-- **画面**：主屏全屏放视频（或刷小红书），人一直在看；对着 ULTRON-PRO 胶囊说「点一份上次那家的外卖」；角落出现 ULTRON-PRO 的实时小画面，在后台打开外卖 App、选好、停在付款前；视频全程没停；最后弹出「办好了，等你确认付款」。
-- **准备**：美团外卖已登录，有一单历史订单和收货地址；询问模式（付款前会停）。
-- **规格**：横屏 16:9 合成（手机居中，两侧留白放字幕），或竖屏原画；12–15 秒，过程 4×。
-- **英文版**：Uber Eats 重点上次那单。
-- **已拍并放进草稿**（takes/h，31.1 秒，干活那段 16×；动图宽 360、2.6 MB，MP4 宽 540）：B 站竖屏视频全屏播放，点胶囊「打字」→ 新对话 →「美团上点一份上次那家的外卖」，约 2.5 分钟后停在「要你同意：下单」（¥30.9），之后点了不同意。门店分店名已打码；剪掉了发送前人在空等的 20 秒。实时小画面在胶囊面板里（屏幕中间），不在角落。前台是 B 站「中国国家地理」的视频和弹幕，有版权顾虑，落地前再定
+- ** says, "No more screens." This is a unique image of ULTRON-PRO that no one else can take.
+- ** image **: The main screen is full of videos (or red books) and people are watching; "Play a single takeout from the last house" to the ULTRON-PRO capsule; a small live image of ULTRON-PRO appears in the corner, opening the takeout from App, choosing it, stopping it before the payment; the video is not stopped; and finally pops up "Do it, as you confirm the payment".
+- **Preparation**: Meituan Waimai has been logged in and has a historical order and delivery address; inquiry mode (will stop before payment).
+- **Specifications**: Horizontal screen 16:9 synthesis (the phone is centered and both sides are left blank for subtitles), or vertical screen original painting; 12–15 seconds, process 4×.
+- **English version**: Uber Eats focuses on the last order.
+- **Drafts taken and put in**takes/h31.1 Seconds, the work. 16×;violation 3602.6 MBMP4 Kwang 540B Station-screen video is full screen, and a little capsule "typist" is on the screen.→ New Dialogue →"The American group ordered a copy of the last takeout from the house." 2.5 "Again: Next order."¥30.9The store has been coded; the person who was before the delivery was cut off. 20 Seconds. Real time small images in the capsule panel, not in the corner. Front desk is. B We're gonna have to go to the Chinese National Geographic video and the screen
 
-## 二、八类能力，每类一个主案例
+## Two and eight categories of capabilities, one main case for each category
 
-README 不只讲「操作 App」。按能力分八类，每类一个主案例做动图，另有备选。动图多了页面会重，每段控制在 1.5 MB 以内。
+README does not just say "operate App". The action is divided into eight categories, each of which is a single case, with an animation and an alternative. The motion picture is heavy, and each section is contained within the 1.5 MB.
 
-| 类 | 编号 | 主案例（用户原话） | 画面重点 | 要登录 / 要准备 |
+| Category | Numbering | Main case (User original) | Focus of the video | To log in, /, prepare |
 |---|---|---|---|---|
-| 操作 App | A1 | ~~「点杯奶茶、放首歌、查下快递」三件事同时办~~ | 不拍了（2026-11-30 定），草稿这一格改用 A2 | — |
-| | A2 | 看小红书的咖啡店名单，点胶囊「问这一屏」：「把前三家都在大众点评收藏」 | 带着当前这一屏唤起，后台跨 App 办 | 大众点评已登录。已拍并放进草稿「操作任何 App」（takes/a1，34.4 秒，干活那段 20×）：小红书搜「深圳咖啡探店」顶上的热门咖啡店名单，约 2 分 50 秒三家收藏完，结尾翻到它说明分店和同名店怎么选。改用胶囊，不用设默认数字助理；剪掉了两段人在空等的时间 |
-| | A3 | 「总结一下群里今天聊了啥」 | 后台翻完聊天记录再总结 | 微信（已有旧素材，可沿用或重拍） |
-| 上网 | W1 | 「上网对比一下 iPhone 17 Pro 和小米 17 Pro 的售价、电池和屏幕，做成表格发我」 | 后台浏览器翻网页 → 对话里出表格 | 网页不用登录。已拍（takes/w1，22.7 秒，约 3 分 40 秒办完，等待处 12–40×），待确认。拍法：展开任务卡片、点小画面放大看网页，结尾横滑表格露出第二列。原「三款扫地机器人比价和差评」8 分钟只完成 2/5，弃用 |
-| | W2 | 「看看我 GitHub 仓库这周新开的 issue，挑出 bug 排个序」 | 用你登录过的网站办事 | 在 ULTRON-PRO「浏览器」里登录 GitHub（备选 B 站「稍后再看」） |
-| 文件与计算 | F1 | 发一份账单：「看看上个月钱都花哪了，画个图」 | 沙箱跑 Python → 回一张图和结论 | 演示账单 CSV（演示数据，画面注明）。已拍（takes/f1，17 秒，等待处 30×），待确认。前台回复不显示图的问题已修（DeskExchange 补画 /workspace 引用，按汇报来源的子任务工作区读） |
-| | F2 | 「把相册里这个月的票据照片找出来，合成一个 PDF 发我」 | 读相册 → 沙箱合成 → 文件卡片 | 相册 Pictures/MikaDemo 已放 4 张演示票据（印「演示数据 · 非真实票据」）。已拍（takes/f2，17.7 秒，约 70 秒办完，等待处 16×），已确认，草稿里和 F1 同列「文件与计算」：#971 加了 copy_media_to_workspace 后不再开图库；结尾点文件卡片翻完 4 页 PDF。之前两次试拍（缺导入工具，在图库里乱点 6 分钟）弃用 |
-| 生成 | G1 | 发一张照片：「背景换成海边」 | 原图 → 新图 | 图片模型（OpenAI 或 Gemini） |
-| | G2 | 「用这张照片做一段 5 秒的视频」 | 图片动起来 | 视频模型（火山方舟 Seedance） |
-| 电话与语音 | V1 | 快递员来电，ULTRON-PRO 替你接 → 摘要 + 微信跟进草稿 | 实时字幕一来一回 | 实时语音服务（OpenAI Realtime 或豆包）；朋友用另一台手机拨打；先验证 #870 |
-| | V2 | 「打给王师傅，问明天几点能来修空调」 | ULTRON-PRO 拨出、对话、挂断、回报 | 同上；号码用朋友的 |
-| | V3 | 边走边和 ULTRON-PRO 语音通话派活 | 宣传片用，README 可不放 | 同上 |
-| 手机数据 | D1 | 「明天下午的会改到 4 点，短信告诉参会的人」 | 不开 App，几秒办完；发短信前问你 | 一键全部授权；演示会议和联系人，号码用自己另一张卡或朋友的 |
-| | D2 | 「这周我哪个 App 用得最多？」 | 读使用时长，秒出排行 | 一键全部授权 |
-| 自动化 | T1 | 「把淘宝、京东、支付宝的签到都做了，以后每天 8 点自动做」 | 逐项打勾 → 出现一条定时任务 | 淘宝（已登录）、京东、支付宝；只拍签到不拍看广告 |
-| | T2 | 「这件降价超过 50 块告诉我」 | 条件任务卡片 + 预览下次执行 | 淘宝 |
-| 随时随地叫它 | R1 | 人在外面，在微信里发「看看 GitHub 上 ULTRON-PRO 现在多少 star，截图发我」 | 微信这一侧收到文字和截图 | 设置 › 微信 扫码绑定；避开往微信里打字（#749）。已拍并放进草稿（takes/r1，27.5 秒，等待处 36×/22×）：改成不用登录的「看看 GitHub 上 wangzan101/Mika 这个仓库现在多少 star，截图发我」（京东订单要打码收件信息），微信装在测试机上，约 2 分钟回文字和截图，结尾点开截图。瑕疵：「后台网页运行中」胶囊挡住半行回复和放大截图右侧；截图是桌面版网页、文件列表还在加载 |
-| | R2 | 电脑上的 AI 助手（Claude Code / Codex）一句话让手机办事 | 左边终端、右边手机画面 | 电脑装好 ULTRON-PRO 的 Skill 或 CLI，手机 USB 连着。已拍并放进草稿（takes/r2，33 秒，横屏 1080p，等待处 3–4×）：Claude 桌面版里说「让手机上的 ULTRON-PRO 去汽车之家查这个月 SUV 销量前三」，经 companions/mika 的 CLI 派活；手机打开侧栏「后台屏 › 看画面」放大，左右按录屏开始时间对齐。只录手机主屏会是一张静止的首页（任务在后台屏上跑），第一次因此重拍 |
+| Operation App | A1 | ~~, "Call some tea, play a song, check the delivery" and do ~~ at the same time | No more. The draft is changed to A2 | — |
+| | A2 | The list of coffee shops reading the book, the capsules "Query this screen" "to evaluate the collections of the first three houses in the public domain." | Bring up the current screen and cross the App | The popular comment is already in the log. The draft "Operations any App" (takes/a1, 34.4 second, work on the 20x): Little Red Book Searches the list of hot coffee shops on the top of the Shenzhen Coffee Explorer, about 2 minutes, 50 seconds, three collections completed, and the end of the article shows how the branch and the same name store are chosen. Change the capsule without default digital assistants; cut off two sets of people's time in the open |
+| | A3 | "Put together what the group talked about today." | We'll take it from the chat room | Weclid (old material available, available for replication or re-shoot) |
+| Internet access | W1 | "Online compares the sale price of iPhone 17 Pro with the sale price of 17 Pro with the screen, and send me a table." | Backstage browser to page, poach, tab in the dialogue | Web page is not posted. The video is taken (takes/w1, 22.7 seconds, approximately 3 minutes, 40 seconds completed, waiting for 12-40x) and is confirmed. The camera is: roll-out of the task card, small image zooms of the web page, and a slide table is shown in the second column. The original "three sweeps robots over price and margin" 8 is only completed with 2/5 and discarded with 2/5 |
+| | W2 | "Look at me, the new issue this week, pick out the bug sequence." | Use your website | Login in to ULTRON-PRO 'browser' (optional B station "see later") |
+| File and calculation | F1 | "Look where the money went last month. Draw a picture." | Sandbox run, Python, back to the drawings and conclusions | Presentation bill CSV (demonstration data, image indicated). taken (takes/f1, 17 seconds, waiting area 30x), pending confirmation. Front desk reply not to display chart questions fixed (DeskExchange supplementation /workspace Quoted, read by subtask area of reporting source) |
+| | F2 | "Find out the photo of the bill from the photo album this month and synthesize it with a PDF to send me." | Read albums, sandbox synthesis, file cards | Album Pictures/UltronProDemo has been placed with a 4 presentation box (printing "Demonstration data" non-realware". Filmed (takes/f2, 17.7 seconds, approximately 70 seconds completed, waiting area 16x), confirmed that the draft and F1 column "Documents and calculations" were added to #971 and no more to the chart; end-point card is turned over 4 page PDF. Two previous attempts (unable import tool, no point in the chart 6 minutes) were abandoned |
+| Generate | G1 | Send a picture of the "background to the sea." | Original graphs → new graphs | Picture model (OpenAI or Gemini) |
+| | G2 | "and this photo is a video of the 5 seconds." | Move the picture | Video model (volcanic ark Seedance) |
+| Telephone and voice | V1 | The courier called, ULTRON-PRO to get you a summary + micro-mail follow-up draft | ♪ Live subtitles once and for all ♪ | Real-time voice service (OpenAI Realtime or soybag); friends dialing with another cell phone; verify #870 |
+| | V2 | Call Master Wang and ask him what time we can fix the air conditioner tomorrow | ULTRON-PRO Allocation, Dialogue, Hang-up, Reward | Idem; number with friend |
+| | V3 | Walking and ULTRON-PRO voice caller | For the promotional, README | Ibid |
+| Cellular Data | D1 | "Tomorrow afternoon, we'll change to 4, text the participants." | No, App, done in a few seconds; I'll ask you before texting | All authorized by one key; demonstration meeting and contact number with another card or friend |
+| | D2 | "What kind of App I'm using most this week?" | Read time, row in seconds | All authorized by one key |
+| Automation | T1 | "Search, Kyouta, pay money, sign it all, and then every day, 8 point will do it." | Check each item, poach, a timed assignment | - Scavengers (logged in), Kyoto, paid for; only sign up for ads and no ads |
+| | T2 | "This drop is above the 50 block." | Conditional task card + Preview next time | - The treasure hunt |
+| Call it anytime | R1 | People are outside, sending "Look at GitHub, ULTRON-PRO, what's star, cut me off." | We've got text and intercepts on the side of Wei-shin | Settings › Wessy. Scanning bound; avoiding typing in micro-mails (#749. The draft has been taken and put in.takes/r127.5 sec, waiting place 36×/22×"and then replace it with a non-logged-in " GitHub Go, go, go! wangzan101/ULTRON-PRO How much is this warehouse now? star"I'm on the screen." 2 Minute back text and screenshot, end of the screenshot. Bug: "Rear-based web pages are running" capsules blocking the right side of the line for response and magnifying the screenshot; screenshot is desktop page, file list is still loaded |
+| | R2 | The phone is the only one that's on the computer | Left terminal, right cell phone | Get the computer installed. ULTRON-PRO It's... Skill or CLICell phone. USB Connected. taken and put in draft.takes/r233 sec, screen 1080pWaiting for the place 3–4×Claude The desktop says, "Let's put it on the phone." ULTRON-PRO Check the car house for the month. SUV "The top three sales, companions/ultronpro It's... CLI Peddle; cell phone opens the sidebar "backscreen" › See the image, zoom in, and then click the right and left screens. The main screen only is a static front page, so it's taken a re-show for the first time |
 
-不需要登录、随时能拍的：W1、F1、F2、D2、L1、L2、R2。
+The following are some of the most important examples of the video footage of the event: W1, F1, F2, D2, L1, L2, R2.
 
-## 三、小动图
+## 3. Small animated pictures
 
-| 编号 | 画面 | 准备 | 状态 |
+| Numbering | Image | Ready | Status |
 |---|---|---|---|
-| L1 | 点开一个有开屏广告的 App，广告一闪就被跳过 | 设置里开启「自动跳过开屏广告」 | 已拍汽车之家：广告出现约 0.4 秒就被跳过（日志确认是 ULTRON-PRO 跳的），待确认。百度弃用：信息流缩略图不宜展示，且开屏广告不稳定 |
-| L2 | 收到一条难回的消息 → 点胶囊「问这一屏」→ 「这个怎么回」→ 两三条回复建议 | 悬浮胶囊开着；能看图的模型 | 已拍并放进草稿（takes/l2，22 秒，等待处 12×）：另一台手机发真短信「周日聚会你来吗？要不要我顺路接你」，号码三处打码。前两次 ULTRON-PRO 把灰着的发送按钮（名字是「无法发送」）当成手机发不出短信，已修（user_screen.detail 提示词：控件名只是标签） |
-| L3 | 「教 ULTRON-PRO」→ 演示一遍 → 生成一张技能卡片 | 选一个三四步的简单流程 | 已拍并放进草稿（takes/l3，21.8 秒）：教「在汽车之家看这个月的 SUV 销量排行」，三步（打开、销量排行、SUV）。开始示范会回到桌面，桌面天气组件露出所在区，已剪掉。整理出的技能误写「示范里先多次滚动」，实际没滚 |
-| L4 | 「以后点咖啡都少冰」→ 记忆页多出一条 | 无 | 已拍并放进草稿（takes/l4，16.7 秒）。第一次前台直接回「记下了」却没存，已修（前台提示词：记住类请求必须派任务） |
+| L1 | Light a guy with a screen opening. AppThe ad was jumped. | Setup to open the "Auto Skip Open Advertisement" | Bus house: ads are on the way. 0.4 The second was jumped. ULTRON-PRO Jump, to be confirmed. Disappears: information flow thumbnails are not suitable and open advertising is unstable |
+| L2 | I got a hard message, a little capsule, "Question this screen," "How does this come back," and two or three suggestions for a response | Suspended capsules; model with visuals | The last two times, ULTRON-PRO used the grey sending button (named "unable") as a cell phone, and it was not texted and fixed |
+| L3 | ULTRON-PRO, show me | Choose a simple three- or four-step process | The first demonstration is going back to the desktop, the desktop weather component is out of the area and has been cut. The skills are wrongly written "Scroll multiple times in the demonstration" and are not rolled |
+| L4 | "I'll have less ice for coffee." One more memory page | None | The draft has been filmed and put in (takes/l4, 16.7 seconds). The first receptionist returned "Recorded" but did not exist and was repaired (Preamble: Remember that class requests must be sent on a mission) |
 
-规格：1:1 或竖屏，2–3 秒循环，原速或 2×。
+Specification: 1:1 or vertical screen, 2-3 streen, original speed or 2x.
 
-## 四、其他素材
+## 4. Other materials
 
-| 素材 | 用在哪 | 说明 |
+| Materials | Where do you use it? | Annotations |
 |---|---|---|
-| **仓库分享卡片**（Social preview） | 链接贴到 X、微信、群里时显示的那张图 | 1280×640。仓库**现在没设**，用的是 GitHub 自动生成的图。用星云画面加标语「住在你手机里的 AI 助手」。成本最低、曝光最大，最先做。已做好：`readme-draft/social-card.png`（源文件 social-card.html，无头 Chrome 按 1280×640 导出）。星云按 App 首页的样子重画，用八类能力的通用图标，不放别家 App 图标；待到仓库 Settings › Social preview 上传 |
-| E · 「在哪都能叫它」示意图 | 宣传片、小红书图文（README 这一节改用 R1、R2 两段录屏） | 手机居中，对话页、胶囊、电源键、微信飞书、电话、电脑六个入口围成一圈，沿用星云的画风；做成 SVG，深浅色各一版 |
-| 30–60 秒宣传片 | X、B 站、视频号 | 可在首屏介绍片（hero.html）上加长。原计划：星云开场 → H 刷剧办事 → V1 接电话 → W1 网页出表 → G1 改图 → R1 微信派活 → 结尾标语和下载地址 |
-| 9 张图的图文 | 小红书 | 封面一张（星云 + 标语），其余每张一个场景：大字标题 + 手机截图 |
+| ** repository sharing card ** (Social preview) | The image that was displayed when the link was posted to X, Twitter, the group | 1280×640The warehouse.**It's not set yet.**It's on the... GitHub Automatically generated. Use the nebula image to add the slogan "In your phone." AI "Associate." The lowest cost, the most exposed, the first.`readme-draft/social-card.png`(Source file) social-card.htmlNo head. Chrome Press 1280×640 Export. The nebula press App Redraw the first page, using a generic icon with eight types of capabilities, without leaving any other home App icons;to repository Settings › Social preview Upload |
+| E "Call it anywhere" diagram | A poster, a little red book | Cell phones are in the middle, talking pages, capsules, power keys, micro-intelligence books, telephones, computers, six portals, using the nebula style; and in SVG, one version in the dark and one in the light |
+| 30-60 Second promotional film | X, B station, video number | You can add a long screen to the Introduction to the hero.html. Original plan: nebula opening → H brushing → V1 answer → W1 page tab → G1 repainting → R1 micro-credential → end sign and download address |
+| Graphics for 9 diagrams | Little Red Book | One cover (Groons + slogans), each other: large title + cell phone screenshot |
 
-## 五、顺序
+## 5. Sequence
 
-1. 分享卡片和示意图：不用拍，先做。
-2. 不用登录的先拍：W1、F1、F2、D2、L1、L2、R2。
-3. 登录好 App 和网站后拍：H、A1、A2、T1、T2、W2、R1。
-4. 要朋友配合或配模型的：V1、V2、D1、G1、G2。
-5. 中文版全部完成，再拍英文版。
-6. 素材到齐后替换草稿里的占位，再落地 README。
+1. Share cards and diagrams: no, do first.
+2. The first without log-in is W1, F1, F2, D2, L1, L2, R2.
+3. App and website backshows: H, A1, A2, T1, T2, W2, R1.
+4. Friends to work with or with models: V1, V2, D1, G1, G2.
+5. All Chinese versions are completed and reproduced in English.
+6. Replace the place in the draft with the material and land README.
 
-### 截图代替录屏（2026-11-30 定，已放进草稿）
+### Screenshots instead of screen recordings (Defined on 2026-11-30, already put into draft)
 
-生成图片、接打电话、自动化三格不再录视频，改用真机截图（全屏、无框，和其他格的录屏同样尺寸比例，540 宽 webp，在 `takes/`）：
+Generate pictures, take calls, automate three cells without recording videos, and use a real machine screen (full screen, frameless, equal size to other cells, 540 width webp, in `takes/`):
 
-- **G1 生成图片**：`g1a`（说「给周末的读书会做一张海报…」，它边做边问地点）+ `g1b`（出海报、附 PNG 和 A4 PDF）。测试机没配画图模型，所以拿海报当例子；「背景换成海边」挪进「也可以说」。
-- **V1 接打电话**：`v1a`（接听页：自动接听待命、规则、开场白）+ `v1b`（拨打页：填号码和要办的事）。记录页有真实号码，没用；展开通话记录没截。
-- **T1 自动化**：`t1`（「每天早上 8 点看看 GitHub 上 ULTRON-PRO 新开的 issue…」→ 定时任务每天 08:00 运行）。签到那句挪进「也可以说」；「上网」格里重复的 issue 例子换成搜耳机评价。
+- **G1 Generate Pictures**：`g1a`Say, "For the weekend book club..." and it's a question-and-answer place.+ `g1b`(posters, attachments) PNG and A4 PDFThe test machine does not have a drawing model, so use the poster as an example; "Background to Seaside" is moved to "Could say."
+- **V1 making and receiving calls**: `v1a` (receiving page: automatic answering standby, rules, opening remarks) + `v1b` (dial page: filling in the number and things to be done). The record page has a real number, but it is useless; the call record is not intercepted when expanded.
+- **T1 Automation**：`t1`"Every morning 8 I'll take a look. GitHub Go, go, go! ULTRON-PRO New. issue…」→ Timed Tasks per Day 08:00 Run. Sign to the sentence and insert "and can say"; "Online" by Gerry. issue The example is replaced by an evaluation of the headphones.
 
-### 排版调整（2026-11-30）
+### Typesetting adjustment (2026-11-30)
 
-- 能力区分两档：操作 App、上网、文件与计算保留大行（图统一 150 宽，双图并排）；生成、接打电话、手机数据、自动化改成一行四张小卡片（各一张图，180 宽），它们的「也可以说」合成一份列表。
-- `w1` `f1` `f2` `d2` 四张动图剪掉开头的空首页，从消息气泡出现那一帧开始（分别从 2.0 / 6.0 / 2.5 / 3.5 秒起，10 fps 重压）。
-- 「为什么是 ULTRON-PRO」挪到首屏视频下面，改成一行五格。
-- 「在哪都能叫它」两个演示按高度配宽（竖屏 180、横屏 700），下面的表只留演示里没有的：悬浮胶囊、长按电源键、电话。
-- 后半段：手机要求留一句，详表折叠；结构图折叠。整页从约 9100 像素高降到约 7000。
+- Capacity is divided into two classes: operation App, access to the Internet, file and calculation of retention lines (conformity of the figure) 150 The video is a two-graph line; it is a four-card line that is created, connected to telephone calls, cell phone data, automated, and then a four-card card (one map each).180 And they're "also" synthesized into a list.
+- `w1` `f1` `f2` `d2` The four animations cut off the empty home page at the beginning, starting from the frame when the message bubble appears (from 2.0 / 6.0 / 2.5 / 3.5 seconds respectively, 10 fps heavy pressing).
+- "Why is ULTRON-PRO" moved to the front screen video and changed to a row of five.
+- Two demonstrations, "Call it anywhere" by height width (deepscreen 180, screen 700), leave only those that are not present in the following table: suspension capsules, long power keys, telephones.
+- The second half: If the mobile phone requires you to leave a sentence, the detailed table will be folded; the structural diagram will be folded. The full page dropped from about 9100 pixels to about 7000.
 
-### 进仓库的范围（2026-11-30）
+### Scope of entering the warehouse (2026-11-30)
 
-- 草稿和 README 实际用到的素材进 main：`README.zh-CN.md`、`takes/` 里用到的 webp、`hero/hero.webp`、`hero/hero.mp4`、`hero/hero.html`、分享卡片。草稿里的图片和链接改成按草稿所在目录写，GitHub 上直接打开草稿就能看效果。
-- 没进仓库：`hero/real/`（真机片段和逐帧 jpg，60 多 MB）、原始录屏、旧占位 svg、本地预览页。要重渲首屏片，先按上面的剪辑参数从原始录屏重新导出 `hero/real/`。
-- 正式替换中文 README 要和英文 `README.md` 及各语言译文一起改：`ReadmeTranslationsTest` 要求译文的 `##` 小节数和本地图片跟英文版一致。
+- The materials actually used in the draft and README are included in main: `README.zh-CN.md`, webp, `hero/hero.webp`, `hero/hero.mp4`, `hero/hero.html`, and sharing cards used in `takes/`. The pictures and links in the draft are changed to the directory where the draft is located. You can directly open the draft on GitHub to see the effect.
+- Not in the warehouse: `hero/real/` (real machine footage and frame-by-frame jpg, more than 60 MB), original screen recording, old placeholder svg, local preview page. To re-render the first screen clip, first re-export `hero/real/` from the original screen recording according to the editing parameters above.
+- The official replacement of the Chinese README should be changed together with the English `README.md` and the translations in each language: `ReadmeTranslationsTest` requires that the number of `##` sections and local images in the translation be consistent with the English version.
 
-### 正式替换（2026-11-30）
+### Official replacement (2026-11-30)
 
-- 草稿已落地：`docs/readme/README.zh-CN.md` 换成新版，英文 `README.md` 按同样的结构和图片重写，繁中、日、韩、西、土、越六种译文跟着重写。草稿 `README.zh-CN.md` 删掉。
-- README 用到的素材从草稿目录挪到 `docs/media/readme/`，按内容重新命名（如 `app-capsule-order.webp`、`files-bill-chart.webp`），`takes/` 和 `hero/hero.webp` 不再留在草稿里。
-- 首屏换回带片头的完整版（2026-11-30）。英文版首屏仍是中文界面的片子；以后有英文首屏片再替换 `hero.webp`。`docs/media/` 里旧的 gif 新 README 已不再引用。
+- The draft has been implemented: `docs/readme/README.zh-CN.md` has been replaced with a new version, the English `README.md` has been rewritten according to the same structure and pictures, and the six translations of Traditional Chinese, Japanese, Korean, Spanish, Turkish and Vietnamese have been rewritten accordingly. Draft `README.zh-CN.md` deleted.
+- The materials used in README are moved from the draft directory to `docs/media/readme/` and renamed according to content (such as `app-capsule-order.webp`, `files-bill-chart.webp`). `takes/` and `hero/hero.webp` are no longer left in the draft.
+- The first screen is changed back to the full version with the title (2026-11-30). The first screen of the English version is still a movie with a Chinese interface; in the future, the English first screen movie will replace `hero.webp`. The old gif and new README in `docs/media/` are no longer referenced.
 
-### 能力区改成 3×3 图格（2026-11-30）
+### The ability area is changed to 3×3 grid (2026-11-30)
 
-- 原来的左图右文大行：GitHub 桌面版正文宽 838 像素，38% 的左栏只有约 318，两张 150 宽的图放不下，竖着叠成长条，三行就有约 2000 像素高，右栏又是一堵文字墙。
-- 改成一张 3×3 图格：9 张图都 220 宽；分类标题用跨列表头（操作 App、文件与计算各占两格）；每格只放图、一句话、一行说明。原来各行的「也可以说」和小字说明合成图格下面一份按类分组的列表。整节从约 2700 降到约 2350 像素。
-- 以后改这一节先按 838 像素宽渲染核对（`gh api markdown` 渲染后套 github-markdown-css，正文宽设 838）。
+- The original left picture and right text line: The main text of the GitHub desktop version is 838 pixels wide, and the 38% left column is only about 318. Two 150-wide pictures cannot fit. They are stacked vertically into a long strip. Three lines are about 2000 pixels high, and the right column is another wall of text.
+- Change to a 3x3 Tug: 9 image is all 220 width; class headings are shown in cross-list headers (operating App, file and calculation in two rows); each cell is shown only a chart, a sentence, a line description. The original rows of the "speakable" and subwords describe a list of groups below the composite chart. The entire section is down from about 2700 to about 2350 pixels.
+- In the future, when changing this section, first render and check according to the width of 838 pixels (`gh api markdown` is rendered with github-markdown-css, and the text width is set to 838).

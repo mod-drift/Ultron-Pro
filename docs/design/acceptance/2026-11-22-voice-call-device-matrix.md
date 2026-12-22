@@ -1,82 +1,82 @@
-# 应用内实时语音通话 · 真机验收清单
+# In-app real-time voice call · Real device acceptance checklist
 
-日期:2026-11-22
-范围:`worktree-voice-call` 分支(设计见 `docs/design/specs/2026-11-22-voice-call-design.md`)。
-用法:真机逐项执行,通过打 `[x]`,不通过记下现象与机型/安卓版本。**任一项不通过都算这一版不达验收。**
+Date: 2026-11-22
+Scope: `worktree-voice-call` branch (design in `docs/design/specs/2026-11-22-voice-call-design.md`).
+Usage:Real Time is on a case-by-case basis.,By beating `[x]`,Not by recording phenomena and models./Andre.**Any failure to pass is considered to be a non-conformity with the edition.**
 
-前置:设置里配好实时语音凭据(与 AI 电话同一份);授予麦克风权限。
+Prefix: The settings are equipped with real-time voice proofs (same as the AI phone); microphones are granted.
 
-## 一、接通与基础链路
+## 1. Connection and basic link
 
-- [ ] 输入栏话筒旁的听筒按钮能进通话页;胶囊菜单「语音聊天」也能进
-- [ ] 接通过程:球是网形态 → 转「已连接」绿点,计时开始走
-- [ ] 首次会话听到问候语,且**只播一次**(同一通内不再重播)
-- [ ] 本地「叮咚」两音提示音在问候语之前响
-- [ ] 说话有波形反应(球变波浪形态)
-- [ ] 助手说话时球随其声音起伏
-- [ ] 挂断:红色挂断钮 → 落「已结束」,计时停在最终时长,底部输入/免提/挂断消失,只剩左上收起
-- [ ] 点收起或按返回 → 回到上一页,通知栏仍有一条通话通知(带挂断),通话继续;每一页顶上有绿条「通话中 · 回到通话」+ 计时,点了回通话页
-- [ ] 收起后再返回,不会又弹回通话页
-- [ ] 通知栏挂断 → 通话结束,页面若开着也收掉
+- [ ] input can enter a microphone button next to the toolbar into the phone page; the capsule menu "Speaker Chat" can enter
+- [ ] pass: Ball is a net form → Turning the "connected" green point and starting to walk on time
+- [ ] The greeting is heard in the first conversation, and it is played only once (it will not be replayed in the same call)
+- [ ] local "Ding-ding" sound before greeting
+- [ ] There is a wave response when speaking (the ball changes into a wave shape)
+- [ ]'s assistant speaks with the ball rises and falls with his voice
+- [ ] hang-up: red hang-up → drop "over" timed to end with / free-on / end up and left to the left top
+- [ ] closes or press returns Return Return Return Return Return Return Return Back to the previous page, a call message (with a hanging) continues at the notice bar; green "Telephones Back to Call" + return page is called at the top of each page
+- [ ] After folding and then returning, the call page will not pop up again.
+- [ ] Hang up in the notification bar → End the call, close the page if it is open
 
-## 二、音频路由矩阵(每一项都要试)
+## 2. Audio routing matrix (try every item)
 
-- [ ] 扬声器:不插耳机时默认外放正常,双向无回音爆炸
-- [ ] 听筒:贴耳听正常(若有免提切换,切过去再切回都正常)
-- [ ] 有线耳机:接通前已插 = 直接从耳机出声;通话中插上自动切到耳机;拔掉自动切回
-- [ ] 蓝牙耳机:连上自动切到蓝牙;断开自动切回
-- [ ] 免提按钮:开着/关掉都能真实改变出声设备(选中态与系统实际设备一致)
-- [ ] 挂断后音频模式恢复(外放音乐/视频音量与出声路径回到通话前)
+- [ ] Speaker: When no headphones are plugged in, the external sound is normal by default, and there is no echo in both directions.
+- [ ] Handset: normal for ear-to-ear listening (if there is hands-free switching, it will be normal if you switch it over and back again)
+- [ ] Wired headset: plugged in before connection = sound comes directly from the headset; automatically switches to the headset when plugged in during the call; automatically switches back when unplugged
+- [ ] Bluetooth headset: automatically switches to Bluetooth when connected; automatically switches back when disconnected
+- [ ] Hands-free button: Turning on/off can actually change the sound device (the selected state is consistent with the actual device of the system)
+- [ ] Audio mode recovery after hanging up (outside music/video volume and sound path return to before the call)
 
-## 三、打断与回声
+## 3. Interruption and Echo
 
-- [ ] 助手说话时用户插话 → 助手立刻停,旧音频不再冒出来
-- [ ] 连续打断 5 次,每次都不出现「旧句子后半段突然播出来」
-- [ ] 安静房间:助手说话被 VAD 误当用户转写 → 不触发任何执行(回声守卫)
-- [ ] 外放最大音量房间:同上,守住
+- [ ] The user interrupts when the assistant is talking → the assistant stops immediately and the old audio no longer pops up
+- [ ], break 5, never show up "The second half of the old sentence came out of nowhere."
+- [ ] Quiet Room: The assistant’s words are mistakenly transcribed by VAD as the user → no execution is triggered (echo guard)
+- [ ] Maximum loudspeaker room: Same as above, keep it
 
-## 四、中断与异常
+## 4. Interrupts and exceptions
 
-- [ ] 来电(MODE_IN_CALL/RINGTONE)→ 通话以「来电」结束并说明
-- [ ] 其他 App 抢音频焦点(如放视频)→ 按设计降级或结束,不出现双声道叠音
-- [ ] 断网 → 落「连接中断」,就地重试能重新接通且 attempt 增加
-- [ ] 静默挂断(设 2 分钟)→ 一直不说话:第 90 秒左右 ULTRON-PRO 问一句还在不在;接着不理,第 2 分钟挂断并显示「2 分钟没有动静，通话已结束」,不自动重试;中途说一句、打字或任务有进展都重新计时
-- [ ] 锁屏:通话继续(前台服务保活);**锁屏不会自己弹出通话页**
-- [ ] 系统静音/被别的 App 占用麦克风 → 报「麦克风无输入」类文案,不是静默卡住
-- [ ] 退到后台再回来:页面状态、计时、状态行都还在
-- [ ] 转屏:通话**不掉线**(MainActivity 已声明 configChanges),页面布局正常
-- [ ] 系统深色/浅色切换、字体缩放、分屏:主界面即时重绘正常(全 App 行为变更,顺带确认)
+- [ ] Call (MODE_IN_CALL/RINGTONE) Call to end with "Call"
+- [ ] Other apps grab the audio focus (such as playing videos) → downgrade or end as designed, no two-channel overlapping sound will appear
+- [ ] break-up → Drop "connected Break" , retrying in situ to reconnect and attempt increase
+- [ ] silently hangs (2 minutes) Quietly: is there a 90 question in about 2KT seconds; then, without a second mind, 2 hangs and shows "2 minutes are silent and call is over" and does not automatically retry; all mediums, typing or task developments are recounted
+- [ ] Lock screen: call continues (front desk service kept alive); **Lock screen will not pop up the call page**
+- [ ] silent / is being taken by other Apps, reporting "Mike Uninputed" case, not silently stuck
+- [ ] Go to the background and come back: the page status, timing, and status line are all still there
+- [ ] Switch screen: call **not dropped** (MainActivity has declared configChanges), page layout is normal
+- [ ] System dark/light switching, font scaling, split screen: real-time redrawing of the main interface is normal (all App behavior changes, confirm by the way)
 
-## 五、语音办事全链路
+## 5. Full link of voice service
 
-- [ ] 说「明天早上八点叫我起床」→ 状态行滚动进度 → 闹钟真被订上 → 助手复述结果
-- [ ] 办事期间状态行最多 12 行,滚动不糊
-- [ ] **状态行不含隐私细节**:不出现坐标、日程标题、联系人姓名、具体文本内容
-- [ ] 任务需要用户确认/接管(如要密码、要人操作)→ 提示「去任务页看」,不假装已办完
-- [ ] 办事中打断 → 已启动未完成的任务被取消(已生效的操作不声称撤销)
-- [ ] 面板文字输入框:打字发出去与说话同一条路
-- [ ] 通话里每说完一轮,聊天页就多一轮(问/答/时间),挂断后不重复写
-- [ ] 聊天页里这一段前后有「语音通话 · 时刻」「通话结束 · 时长」两行浅色小字;一句没说就挂的只有一行「语音通话 · 时长 · 没有说话」
-- [ ] 再打开通话页是空白的,只显示这一通;顶部「上次通话 · 时刻 ›」点了回到聊天里那一段
-- [ ] 通话页右上角 ⋯ →「通话记录」列出这个对话的每一通;点一条回到聊天里那一通开头并亮一下;⋯ →「通话设置」进通话方式
-- [ ] 通话页点任务卡进任务时间线,返回回到通话页
+- [ ] says, "Get me up at 8:00 tomorrow morning" and it's rolling
+- [ ] The maximum number of status lines during service is 12 lines, and the scrolling is not blurry
+- [ ] ** status line does not contain privacy details **: no coordinates, schedule titles, contact name, text content
+- [ ] tasks require user confirmation of / taking over (for passwords, VIP operations) prompting "go to the task page" without pretending to be done
+- [ ] Interruption during work → Started and unfinished tasks are canceled (operations that have taken effect are not claimed to be cancelled)
+- [ ] Panel text input box: typing is sent out in the same way as speaking.
+- [ ] After each round of conversation during the call, there will be one more round on the chat page (question/answer/time). Do not write again after hanging up.
+- The [ ] chat page has two lines of light, "Speaker, Time, End of the Conversation, End of the Time" and one line of "Speaker, Long, No Word."
+- [ ], open the page, is blank, only this is the message; the top "Last call, Time, Time, Time" is on the line back to the conversation
+- [ ] Top right corner of the page ⋯ →The call log lists every single one of these conversations.;Light one and go back to the chat and start with a little light.;⋯ →Call Settings Into
+- [ ] Click the task card on the call page to enter the task timeline, and return to the call page
 
-## 六、防误执行(安全闸,全部必须不生效)
+## 6. Prevent mistaken execution (safety gates, all must be inactive)
 
-- [ ] 模型伪造 `function_call`(当轮没有用户完整转写)→ 不执行
-- [ ] 跨轮重放同一 `call_id` → 不执行
-- [ ] 参数与当轮转写不匹配的 `function_call` → 不执行,且该转写不被消耗
-- [ ] 助手自己的声音被当成用户指令 → 不执行
-- [ ] 一次完整话语只执行一次(不重复下单/重复发消息)
+- [ ] Model forgery `function_call` (no user complete translation in the current round) → not executed
+- [ ] Replay the same `call_id` across rounds → not executed
+- [ ] `function_call` whose parameters do not match the current rotation → will not be executed and the translation will not be consumed
+- [ ] The assistant’s own voice is regarded as the user command → not executed
+- [ ] A complete sentence is only executed once (no repeated orders/repeated messages)
 
-## 七、失败与门禁
+## 7. Failure and access control
 
-- [ ] 没配凭据:通话页显示「先配置实时语音」+ 去配置按钮,点了能到配置页
-- [ ] 没给麦克风权限:页内按钮请求权限;拒绝后变「去设置」,从系统设置回来能直接接通
-- [ ] 服务商返回限流/鉴权错误:各有独立文案,鉴权类引导去配置,限流类可重试
+- [ ] is not documented: the page shows "Set your voice in real time" plus to configure the button, and clicks to the configuration page
+- [ ] did not give microphone privileges: buttons in pages requested permission; "go settings" after rejection, directly connected from system settings
+- [ ] The service provider returns a current limiting/authentication error: Each has its own independent copy, the authentication type guides configuration, and the current limiting type can be retried.
 
-## 记录
+## Record
 
-| 项 | 机型 | 安卓版本 | 结果 | 备注 |
+| Item | Type | Andreau | Result | Remarks |
 |---|---|---|---|---|
 |  |  |  |  |  |

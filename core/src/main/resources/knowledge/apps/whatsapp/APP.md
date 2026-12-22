@@ -2,21 +2,21 @@
 name: whatsapp
 display: WhatsApp
 packages: ["com.whatsapp"]
-aliases: ["WhatsApp", "Whats App", "whatsapp", "WA"]
+aliases: ["whatsapp", "WhatsApp"]
 sites: ["whatsapp.com"]
 open: WhatsApp
-description: 聊天与群
+description: Chat and Group
 ---
-## 是什么
-WhatsApp 是即时通讯 App,包名 `com.whatsapp`。网站知识见 `whatsapp.com`。
+## What is it?
+WhatsApp It's an instant communication. App,Package Name `com.whatsapp` `whatsapp.com`
 
-## 界面
-有 Chats、Contacts、搜索和新聊天入口。搜索结果分 Chats、Contacts、Messages;联系人资料可按分类进入,也可从 New Chat 的联系人列表里找。
+## Interface
+Yes. ChatsContacts ChatsContactsMessages;Contact information is accessible by category,Or from New Chat
 
-## 功能
-- **读消息**:进入会话读取内容和时间;群里不确定的成员就是不知道。
-- **发消息**:选好联系人后输入正文,发出后看会话里的发送状态。
+## Functions
+- **Read Message**:Enter session to read content and time;
+- **Send Message**:Enter the body after selecting the contact,
 
-## 已知现象
-- 手机号验证和浏览器扫码关联是两件事。
-- 界面语言随系统,不一定是英文。
+## Known phenomena
+-
+- Interface Language Follower System,

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>回复间距对比 demo</title>
+<title>Response distance contrast demo</title>
 <!--
-  Mika 连着说两次话时的间距(2026-12-11)。三台手机并排:现在(连发 3dp + 收小圆角)、恢复正常(8dp)、
-  不同两轮拉开(12dp,同一轮里几块仍是 8dp)。颜色、圆角取自 app/ui/theme(Colors.kt / Tokens.kt)。
+  ULTRON-PRO is the distance between two times. Three cell phones are in rows: now (repeated 3dp+ small round corners), back to normal (8dp),
+  The two rounds are split (12 dp, and the same round contains several blocks that remain 8 dp). Colour, round angles are taken from app/ui/theme (Colors.kt 4KT Tokens.kt).
 -->
 <style>
 :root{
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lab{text-align:center}
 .lab b{display:block;font-size:14.5px}
 .lab span{font-size:12px;color:var(--pageInk2)}
-.lab.pick b::after{content:" · 推荐";color:#1F9D55}
+.lab.pick b::after{content:" · Recommended";color:#1F9D55}
 .phone{width:360px;height:740px;border-radius:44px;padding:9px;background:var(--bezel);box-shadow:0 24px 60px rgba(0,0,0,.2)}
 .scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);font-size:15px;line-height:22px}
 .feed{position:absolute;inset:0;overflow-y:auto;padding:86px 14px 110px;scrollbar-width:none}
@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .card .t s{width:8px;height:8px;border-radius:50%;background:var(--accent);text-decoration:none}
 .card .t em{font-style:normal;font-size:11px;font-weight:500;color:var(--accent);background:var(--accentSoft);padding:0 7px;border-radius:6px}
 .card .l{color:var(--ink2);margin:2px 0 0 16px}
-/* 量尺:标出间距 */
+/*Measurement ruler: mark the distance */
 .gap{position:relative}
 .gap::after{content:attr(data-g);position:absolute;right:-2px;top:50%;transform:translateY(-50%);font-size:10px;line-height:12px;font-weight:700;color:#fff;background:#FF9F0A;border-radius:5px;padding:0 4px;display:var(--rulers,block)}
 :root.norule{--rulers:none}
@@ -75,51 +75,51 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <body>
 <div class="head">
   <div>
-    <h1>Mika 连着说两次话时的间距</h1>
-    <p>同一段对话画三遍,只有回复之间的距离和圆角不同。橙色小标是那一处的间距,可以关掉看干净的样子;三台手机能各自上下滚。</p>
+    <h1>ULTRON-PRO, the distance between two words</h1>
+    <p>The same conversation is done three times, with only a different distance between the responses and the round angle. The orange flag is the space of the area, so you can turn off the clean look; the three phones can roll up and down.</p>
   </div>
   <div class="ctl">
-    <div class="seg" id="rule"><button class="on" data-r="on">显示间距</button><button data-r="off">隐藏</button></div>
-    <div class="seg" id="theme"><button class="on" data-t="light">浅色</button><button data-t="dark">深色</button></div>
+    <div class="seg" id="rule"><button class="on" data-r="on">Show spacing</button><button data-r="off">Hide</button></div>
+    <div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div>
   </div>
 </div>
 <div class="row" id="row"></div>
 <div class="notes">
-  <div><h3>A · 现在</h3><ul><li>没有你的话隔开时算「连发」:间距 3dp,下面那条左上角收小</li><li>灰块铺满时 3dp 几乎看不见,两条读成一条</li><li>任务汇报接在不相干的回复下面也被并成一组</li><li>中间夹着任务卡时也按 3dp 算,卡片贴着回复</li></ul></div>
-  <div><h3>B · 恢复正常</h3><ul><li>去掉连发规则:每条回复都是正常圆角,下面 8dp</li><li>能分出是两条,但和同一轮里图片、卡片之间的距离一样</li></ul></div>
-  <div><h3>C · 不同两轮拉开</h3><ul><li>也去掉连发规则;Mika 两次说话(不同两轮)之间 12dp</li><li>同一轮里的几块(回复、任务卡、文件)之间仍是 8dp</li><li>一眼看出是两次说话,又不至于散</li></ul></div>
+  <div><h3>A now</h3><ul><li>"Renewed" when you're not separated: 3 dp, lower left corner</li><li>When the gray piece is covered, 3dp is almost invisible, two read in one</li><li>Mission reports are also added to the unrelated responses and are grouped together</li><li>When you're in the middle of a mission card, you're gonna have to count 3dp, and the card's on the back</li></ul></div>
+  <div><h3>B... Get back to normal</h3><ul><li>Remove the serial rule: every response is a normal round, down 8dp</li><li>It's two, but it's the same distance between the same picture and the card</li></ul></div>
+  <div><h3>C... two rounds apart</h3><ul><li>And remove the serial rule; ULTRON-PRO between two speaking times (both rounds) 12dp</li><li>And between the pieces in the same round, the 8dp</li><li>I can see it's two times. I can't tell</li></ul></div>
 </div>
 <script>
 const V = {
-  A:{name:'A · 现在',sub:'连发 3dp · 收小圆角',between:3,inner:3,joined:true},
-  B:{name:'B · 恢复正常',sub:'都是 8dp · 正常圆角',between:8,inner:8,joined:false},
-  C:{name:'C · 不同两轮拉开',sub:'两轮之间 12dp · 同一轮里 8dp',between:12,inner:8,joined:false,pick:true},
+  A:{name:'A now',sub:'Re-launch 3dp ',between:3,inner:3,joined:true},
+  B:{name:'B... Get back to normal',sub:'All 8dp. Normal angles',between:8,inner:8,joined:false},
+  C:{name:'C... two rounds apart',sub:'Between two rounds, 12 dp in the same round, 8 dp',between:12,inner:8,joined:false,pick:true},
 };
 function feed(v){
   const g=(px,label)=>`<div class="gap" style="height:${px}px" data-g="${label||px}"></div>`;
   const cls=j=>'r full'+(v.joined&&j?' joined':'');
   return `
-  <div class="tm">今天 23:02</div>
-  <div class="urow"><div class="ub">打开设置,依次看看存储空间、WLAN、蓝牙、电池分别是什么状态</div></div>
-  <div class="r">好的,我这就打开设置,按顺序查看,看完一起告诉你。</div>
+  <div class="tm"> today
+  <div class="urow"><div class="ub">Open Settings,Look at the storage space in turn.WLANWhat's the status of the bluetooth and the battery?</div></div>
+  Okay, I'll open the settings, look in order, and let you know after
   ${g(v.inner)}
-  <div class="done"><i>✓</i>查看设置各项状态 · 办好了 · 1:12<a>查看过程 ›</a></div>
-  <div class="urow"><div class="ub">趁它在办,写一段杭州介绍给我</div></div>
-  <div class="r full"><p>杭州,浙江省会,坐落在钱塘江下游、京杭大运河南端,素有「人间天堂」的美誉。</p><p>西湖是杭州的灵魂,三面环山、一面临城,苏堤春晓、断桥残雪,四季各有风情。</p><p>今天的杭州早已不只是诗画中的古城,也是数字经济的重镇。</p></div>
+  <div class="done"><i>✓</i>View Settings Status · It's done. · 1:12<a>View Process ›</a></div>
+  <div class="urow"><div class="ub">While it's at it.,Write me a piece of the Hangzhou introduction.</div></div>
+  <div class="r full"><p>Hangzhou,Zhejiang Province, capital,Down the river, south of the Great Canal.,The world is a place where people can be seen as the best of the world.</p><p>West Lake is the soul of Hangzhou.,Three-faced mountains, one facing the city.,Suty Chun-hyun, the snow is broken,The seasons are all over the place.</p><p>Today's Hangzhou is not just the ancient city of poetry.,The digital economy is also a major town.</p></div>
   ${g(v.between)}
-  <div class="${cls(true)}"><p>设置那边看完了,四项状态如下:</p><ul><li><b>存储空间</b>:总 454GB,可用约 354GB</li><li><b>WLAN</b>:已连接 ChinaNet-5G,信号强</li><li><b>蓝牙</b>:已开启</li><li><b>电池</b>:100%,正在充电</li></ul></div>
+  <div class="${cls(true)}"><p>The setup's over there.,Four states are as follows::</p><ul><li><b>Storage space</b>:Total 454GB,Available 354GB</li><li><b>WLAN</b>:Connected ChinaNet-5G,The signal's strong.</li><li><b>Bluetooth.</b>:Open</li><li><b>Battery</b>:100%,Charging</li></ul></div>
   ${g(v.between)}
-  <div class="${cls(true)}">另外,你明早 9 点的「季度复盘」会议提醒已经设好了。</div>
-  <div class="urow"><div class="ub">再帮我查下周五去长沙的高铁</div></div>
-  <div class="r">好,我去 12306 查。</div>
+  <div class="${cls(true)}">, in addition, has a "quarterly flash" reminder set up for your 9 point in the morning
+  <div class="urow"><div class="ub">And check the high iron for next Friday to Changsha.</div></div>
+  - Okay, <div class="r">. I'll check with 12306. </div>
   ${g(v.inner)}
-  <div class="card"><div class="t"><s></s>12306 · 查车票 <em>在办</em></div><div class="l">选好出发和到达,正在查周五的车次</div></div>
+  <div class="card"><div class="t"><s></s>12306 · Tickets. <em>- Yes, sir.</em></div><div class="l">Choose to leave and arrive.,I'm checking Friday's car.</div></div>
   `;
 }
 function render(){
   document.getElementById('row').innerHTML = Object.values(V).map(v=>`
     <div class="col"><div class="lab ${v.pick?'pick':''}"><b>${v.name}</b><span>${v.sub}</span></div>
-    <div class="phone"><div class="scr"><div class="top"><div>Mika</div></div><div class="feed">${feed(v)}</div><div class="bot"><div>打字,或按住说话</div></div></div></div></div>`).join('');
+    <div class="phone"><div class="scr"><div class="top"><div>ULTRON-PRO</div></div><div class="feed">${feed(v)}</div><div class="bot"><div>Typing,Or hold on to your words.</div></div></div></div></div>`).join('');
   document.querySelectorAll('.feed').forEach(f=>f.scrollTop=f.scrollHeight);
 }
 document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('#theme button').forEach(x=>x.classList.toggle('on',x===b));});

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>防御性设计第一批：设置页怎么改</title>
+<title>First set of defensive designs: how to change the setup page</title>
 <style>
 :root{--bg:#F2F2F6;--card:#fff;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--fill:rgba(0,0,0,.045);
   --ok:#1F9D55;--warn:#B8740A;--bad:#D93A3A;--link:#0A7CFF;--page:#E4E4E9;--bezel:#111;--mark:#0A7CFF}
@@ -77,67 +77,67 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .gone b{color:var(--ink);font-size:13px}
 .gone s{color:var(--bad)}
 </style></head><body><div class="wrap">
-<h1>防御性设计第一批：四个设置页怎么改</h1>
-<p class="lead">不动界面的部分已经改好、在努比亚上验过（Mika 操作自己、改设置、存相册、通话总结、设备文件默认开；打开网页不再每次问；「发到我微信」绑了就能用；应用访问读不出来不再全停；记得住前面说过的话；主动能力换模型不暂停、任务读通知不看档位）。下面四页是要动界面的，红色删除线是去掉的东西，点头后再写代码。</p>
-<div class="row"><div class="col"><div class="cap">主动能力 · <em>改后</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>主动能力</div><div class="body">
-<div class="card" style="margin-top:6px"><div class="r"><div class="t"><b>开启</b></div><div class="sw on"></div></div></div>
-<div class="hero"><div class="h"><div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>正在工作</b><i>今天收到 46 条通知</i></div></div></div>
-<div class="gl">读取这些 App</div>
+<h1>First set of defensive designs: how to change the four settings</h1>
+<p class="lead">The unmoved interface has been modified and tested in Nubian (ULTRON-PRO handles itself, changes, albums, telephone summaries, device files by default; no more questions are asked on the web page; "Web Letters" is tied up; application access is not stopped; remember what was said earlier; active ability change models are not suspended, job read notifications are not slotted). The next four pages are to move the interface, red strikeout lines are removed, and then code is written.</p>
+<div class="row"><div class="col"><div class="cap">Active capacity  <em>Changed</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Active capacity</div><div class="body">
+<div class="card" style="margin-top:6px"><div class="r"><div class="t"><b>Open</b></div><div class="sw on"></div></div></div>
+<div class="hero"><div class="h"><div class="dot"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>Working</b><i>Today, a 46 notification was received</i></div></div></div>
+<div class="gl">Read these Apps</div>
 <div class="card">
-<div class="r"><div class="ava" style="background:#1AAD19">微</div><div class="t"><b>微信</b></div><div class="chk ">✓</div></div>
-<div class="r"><div class="ava" style="background:#2F7BF6">信</div><div class="t"><b>短信</b></div><div class="chk ">✓</div></div>
-<div class="r"><div class="ava" style="background:#3296FA">钉</div><div class="t"><b>钉钉</b></div><div class="chk ">✓</div></div>
-<div class="r"><div class="ava" style="background:#FF5000">淘</div><div class="t"><b>淘宝</b></div><div class="chk no"></div></div>
-<div class="r"><div class="t"><b>选择更多 App</b></div><span class="chev">›</span></div>
+<div class="r"><div class="ava" style="background:#1AAD19">Micro</div><div class="t"><b>Wessy</b></div><div class="chk ">✓</div></div>
+<div class="r"><div class="ava" style="background:#2F7BF6">Letter</div><div class="t"><b>Text message</b></div><div class="chk ">✓</div></div>
+<div class="r"><div class="ava" style="background:#3296FA">Nail</div><div class="t"><b>Nail</b></div><div class="chk ">✓</div></div>
+<div class="r"><div class="ava" style="background:#FF5000">- Yes</div><div class="t"><b>- The treasure hunt</b></div><div class="chk no"></div></div>
+<div class="r"><div class="t"><b>Select More App</b></div><span class="chev">›</span></div>
 </div>
-<div class="outnote">打开时先选好了常发消息的 App，可以改。</div>
-<div class="gl">用法</div>
+<div class="outnote">When you open it, you pick the regular text-messaging App, you can change it.</div>
+<div class="gl">Usage</div>
 <div class="card">
-<div class="r"><div class="t"><b>任务里可以问通知</b><i>比如「今天微信谁找过我」</i></div><div class="sw on"></div></div>
-<div class="r"><div class="t"><b>自动把今天的消息带进任务</b></div><div class="sw "></div></div>
-<div class="r"><div class="t"><b>值得提醒时提醒我</b></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>You can ask for notice on mission</b><i>Like, "Who's been there today?"</i></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>Bringing today's news into the mission automatically</b></div><div class="sw "></div></div>
+<div class="r"><div class="t"><b>Remind me when it's worth reminding</b></div><div class="sw on"></div></div>
 </div>
-<div class="gl">更多</div>
+<div class="gl">More</div>
 <div class="card">
-<div class="r"><div class="t"><b>Mika 知道了什么</b><i>话题 12 · 联系人 5</i></div><span class="chev">›</span></div>
-<div class="r"><div class="t"><b>每日 Token 上限</b></div><span class="v ">20 万</span></div>
-<div class="r"><div class="t"><b>诊断</b></div><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>ULTRON-PRO, what do you know?</b><i>Topic 12 Contact 5</i></div><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>Daily Token cap</b></div><span class="v ">20 10,000</span></div>
+<div class="r"><div class="t"><b>Diagnosis</b></div><span class="chev">›</span></div>
 </div>
-<div class="outnote">通知文字会发给你确认过的模型；原文加密存在手机上，最多 2 天。<a>详细说明</a></div>
-</div><div class="navh"></div></div></div><div class="gone"><b>去掉 / 合并的</b><br><s>每个 App 四档（不读 / 低 / 中 / 高）</s> → 一个勾：读或不读<br><s>激进程度（保守 / 平衡 / 激进）</s>、<s>来源档位「高」</s> → 一个开关「自动把今天的消息带进任务」<br><s>当日消息归纳</s> 开关：默认开，归到「任务里可以问通知」<br><s>四段 300–500 字的脚注</s> → 一行 +「详细说明」<br><s>换模型就暂停、重新确认</s>（这次已改好）<br>新：打开时先勾上最近发过消息类通知的 App（按安卓的通知类别认，不写死品牌）</div></div><div class="col"><div class="cap">来电自动接听 · <em>改后</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>来电</div><div class="body">
+<div class="outnote">The text of the notification is sent to the model you confirmed; the original text is encrypted on the cell phone, up to 2 days.<a>Detailed description</a></div>
+</div><div class="navh"></div></div></div><div class="gone"><b>Get rid of it. / Consolidated</b><br><s>Every one. App Fourth tranche (no reading) / Low / Medium / High)</s> → One tick: read or not.<br><s>Radicality (conservative) / Balance / (Direct)</s>、<s>Source slot "high"</s> → A switch "Automately bring today's news into the mission."<br><s>The information is summarized.</s> Switch: Defaultly open, returned to "Ask for Notification in Tasks"<br><s>Four paragraphs. 300–500 Footnotes to the word</s> → One line. +"Detail."<br><s>We'll stop and re-establish the model.</s>This time, it's fixed.<br>New: Start with the latest message type notification App(As per Andre's notice category, not a dead brand)</div></div><div class="col"><div class="cap">Call me. · <em>Changed</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Call.</div><div class="body">
 <div class="card" style="margin-top:6px">
-<div class="r"><div class="t"><b>自动接听来电</b></div><div class="sw on"></div></div>
-<div class="r"><div class="t"><b>接哪些来电</b></div><span class="v ">陌生号码</span><span class="chev">›</span></div>
-<div class="r"><div class="t"><b>接听前倒数</b></div><span class="v ">3 秒</span></div>
+<div class="r"><div class="t"><b>- I'm gonna take this</b></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>What call?</b></div><span class="v ">Strange number</span><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>Countdown before answer</b></div><span class="v ">3 sec</span></div>
 </div>
-<div class="outnote">第一次 AI 接完电话，会问你一句双方声音是否正常；不正常就自动关掉。</div>
-<div class="gl">通话后</div>
+<div class="outnote">The first time you get a call from AI, you'll ask if the two voices are normal; the abnormality automatically turns off.</div>
+<div class="gl">After the call</div>
 <div class="card">
-<div class="r"><div class="t"><b>通话总结和待办</b></div><div class="sw on"></div></div>
-<div class="r"><div class="t"><b>录音</b></div><div class="sw "></div></div>
+<div class="r"><div class="t"><b>Summary of calls and to-dos</b></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>Sound recordings</b></div><div class="sw "></div></div>
 </div>
-</div><div class="navh"></div></div></div><div class="gone"><b>去掉 / 合并的</b><br><s>「已实测本机通话双方均能听到声音」勾选框</s>和它上面那句要求先手动测试的说明<br><s>默认「只接名单里的号码」+ 空名单</s> → 默认「陌生号码」；名单还在「接哪些来电」里<br><s>系统一更新就要重新验证声音</s><br>通话总结默认开（这次已改好）</div></div><div class="col"><div class="cap">任务运行 · <em>改后</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>任务运行</div><div class="body">
-<div class="gl">操作时</div>
+</div><div class="navh"></div></div></div><div class="gone"><b>Remove the / merged</b><br><s>Check box for "The sound is heard by both parties"</s>And the instructions on it that require manual testing first<br><s>Default "Render only the number on the list"+ empty list</s> • Default "unknown number"; the list is still in "what caller?"<br><s>The system is updated to re-validate the sound</s><br>Call summary is defaulted</div></div><div class="col"><div class="cap">Task Run.. <em>Changed</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Task Run</div><div class="body">
+<div class="gl">On Operations</div>
 <div class="card">
-<div class="r"><div class="t"><b>操作节奏</b></div><span class="v ">快速</span><span class="chev">›</span></div>
-<div class="r"><div class="t"><b>直接操作小画面</b></div><div class="sw on"></div></div>
-<div class="r"><div class="t"><b>保持亮屏</b></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>Operation rhythm</b></div><span class="v ">Quick</span><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>Directly handle small images</b></div><div class="sw on"></div></div>
+<div class="r"><div class="t"><b>Keep the screen bright</b></div><div class="sw on"></div></div>
 </div>
-<div class="gl">锁屏时</div>
+<div class="gl">When lock screen</div>
 <div class="card">
-<div class="r"><div class="t"><b>锁屏时自动解锁</b></div><span class="v ">未设置</span><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>Unlock automatically when locking</b></div><span class="v ">Not set</span><span class="chev">›</span></div>
 </div>
-<div class="gl">更多</div>
+<div class="gl">More</div>
 <div class="card">
-<div class="r"><div class="t"><b>用量和上限</b><i>步数、时长、Token、文件大小</i></div><span class="chev">›</span></div>
+<div class="r"><div class="t"><b>Usage and ceiling</b><i>Step, length, Token, file size</i></div><span class="chev">›</span></div>
 </div>
-</div><div class="navh"></div></div></div><div class="gone"><b>去掉 / 合并的</b><br><s>允许 Mika 操作自己的界面</s>、<s>允许 Mika 改自己的设置</s> 两个开关：一直允许（能改的本来就只有外观、节奏这类）<br>直接操作小画面：留着开关，默认开<br><s>七个上限（步数、定时时长、脚本时间、附件、工作区、Token、显示费用）</s>摆在主页 → 收进「用量和上限」子页</div></div><div class="col"><div class="cap">手机目录 · <em>改后</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>手机目录</div><div class="body">
+</div><div class="navh"></div></div></div><div class="gone"><b>Remove the / merged</b><br><s>Allow ULTRON-PRO to operate its own interface</s>、<s>Allow ULTRON-PRO to change its settings</s> Two switches: always allowed<br>Directly handle small images: keep the switch, default on<br><s>Seven caps (steps, time length, script time, attachment, work area, Token, display cost)</s>Put it on the home page. →. Add the "Use and Maximum" subpage</div></div><div class="col"><div class="cap">The phone directory <em>Changed</em></div><div class="phone"><div class="scr"><div class="sb"><span>02:10</span><span>100</span></div><div class="top"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Directory of mobile phones</div><div class="body">
 <div class="card" style="margin-top:6px">
-<div class="r"><div class="t"><b>Download</b><i>包含子目录</i></div><span class="v ok">可读取</span></div>
-<div class="r"><div class="t"><b>DCIM</b><i>包含子目录</i></div><span class="v ok">可读取</span></div>
-<div class="r"><div class="t"><b>Documents</b></div><span class="v ok">可读取</span></div>
+<div class="r"><div class="t"><b>Download</b><i>Include subdirectories</i></div><span class="v ok">Readable</span></div>
+<div class="r"><div class="t"><b>DCIM</b><i>Include subdirectories</i></div><span class="v ok">Readable</span></div>
+<div class="r"><div class="t"><b>Documents</b></div><span class="v ok">Readable</span></div>
 </div>
-<div class="card" style="margin-top:14px"><div class="r"><div class="t"><b>添加目录</b></div><span class="chev">›</span></div></div>
-<div class="outnote">点「添加目录」直接打开系统的选择器，选好就能读。Mika 只读取、导入，不改你的文件。</div>
-</div><div class="navh"></div></div></div><div class="gone"><b>去掉 / 合并的</b><br><s>先加「目录线索」（名称、路径、简介）、再单独「允许读取此目录」、再「同步授权」</s> → 一步「添加目录」，选好就能读<br><s>「添加线索不会授予访问权限……」</s>说明<br>设备文件导入：正式版默认开（这次已改好），不用去开发者选项</div></div></div>
+<div class="card" style="margin-top:14px"><div class="r"><div class="t"><b>Add directory</b></div><span class="chev">›</span></div></div>
+<div class="outnote">Click the Add Directory to open the system selection, and you can read it. ULTRON-PRO reads, imports, and does not change your file.</div>
+</div><div class="navh"></div></div></div><div class="gone"><b>Remove the / merged</b><br><s>Add "catalogue trail" (name, path, profile), then "advisable to read" and "sync"</s> ~ One step to add a directory, so that you can read it. ~<br><s>"Adding a thread will not grant access... "</s>Annotations<br>Device file import: official version default open (this time has been modified) without developer options</div></div></div>
 </div></body></html>

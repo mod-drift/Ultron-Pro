@@ -1,6 +1,6 @@
 {
   "id": "web-weather-beijing",
-  "goal": "查一下明天北京的天气,告诉我最高和最低气温",
+  "goal": "Check the weather in Beijing tomorrow and tell me the highest and lowest temperatures",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -10,10 +10,10 @@
   "checks": [
     {
       "type": "answer_regex",
-      "pattern": "-?\\d+\\s*(°|℃|度)"
+      "pattern": "-?\\d+\\s*(°|℃|degree)"
     }
   ],
   "maxSteps": 25,
   "timeoutSec": 360,
-  "note": "全程不碰虚拟屏,web_read_page 读出结果并通过核查"
+  "note": "Do not touch the virtual screen during the whole process, web_read_page reads the results and passes the verification"
 }

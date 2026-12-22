@@ -2,30 +2,30 @@
 name: amazon.com
 display: Amazon
 domains: ["amazon.com", "amazon.sg", "amazon.co.uk", "amazon.de", "amazon.co.jp"]
-aliases: ["Amazon", "亚马逊"]
+aliases: ["Amazon.com"]
 apps: ["amazon"]
 open: amazon.com
 mode: desktop
-description: 跨境电商平台,搜商品,看价格、变体、库存,可加入购物车。
+description: Cross-border electrician platform,Searching for goods,,
 ---
-## 是什么
+## What is it?
 
-全球电商平台。各国家站点(.com、.sg、.co.uk、.de、.co.jp)是各自独立的货架,价格、库存、币种、配送都不同。
+(.com.sg.co.uk.de.co.jp)They're separate shelves.,
 
-## 页面与网址
+## Pages and Web sites
 
-- 搜索:在目标国家站点打开 `/s?k=<关键词>`,关键词需 URL 编码。
-- 商品详情:以 ASIN 为准的干净链接。搜索页上的卡片可能被广告改写跳转。
-- 没指定地区时,站点按访问者所在地自然落到某个国家站。
+- Search:Open at target country site `/s?k=<Keywords>`,Keywords required URL Encoding.
+- Commodity Details:Here. ASIN
+- When no area is specified,
 
-## 功能
+## Functions
 
-- **搜索**:公开可看。每个结果有 ASIN、标题、价格与币种、评分与评论数,广告位有标记。
-- **商品详情**:buybox 里是主价格、库存和卖家条件;二手和第三方卖家的报价另列。有变体的商品(颜色、规格等),初始价格只对应默认选中的那一款,选到另一款后价格和库存会变。
-- **加入购物车**:详情页的 Add to Cart 按钮;成功后页面显示 Added to Cart 提示。
+- **Search**: ASIN,
+- **Commodity Details**:buybox ;(),The initial price should be selected only by default,
+- **Join the shopping cart.**:for the Details Page Add to Cart button;Show page after success Added to Cart
 
-## 已知现象
+## Known phenomena
 
-- 地区重定向会使页面缺价,或显示 SGD、GBP 等币种。
-- 加购后角标数字和按钮颜色有延迟,未必立即更新。
-- 页面结构改版或弹出人机验证时,商品信息读不出来。
+- Redirecting places makes the page price short.,Or display SGDGBP
+- Delay in purchase of the additional corner mark numbers and button colours,
+- When the page structure is modified or the popup machine is validated,

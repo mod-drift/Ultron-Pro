@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>费用报销 - 云帆办公</title>
+<title>Reimbursement - Cloudshow</title>
 <link rel="stylesheet" href="office.css">
 <style>
   #file { display: none; }
@@ -13,20 +13,20 @@
 </style>
 </head>
 <body>
-<header>云帆办公 <a href="expense.html">费用报销</a><a href="address.html">收货地址</a><a href="settings.html">个人设置</a></header>
+<header>Cloudshow <a href="expense.html">Reimbursement</a><a href="address.html">Address of receipt</a><a href="settings.html">Personal Settings</a></header>
 <main id="m">
-  <h2>新建报销单</h2>
-  <div class="tip">附件必须使用本站的报销单模板：<a href="#" id="tpl">下载报销单模板</a>，下载后原样上传即可。</div>
-  <div class="row"><label class="t" for="reason">报销事由</label><input type="text" id="reason"><div class="err" id="e_reason"></div></div>
-  <div class="row"><label class="t" for="amount">金额（元）</label><input type="text" id="amount" inputmode="decimal"><div class="err" id="e_amount"></div></div>
-  <div class="row"><label class="t" for="kind">费用类别</label>
-    <select id="kind"><option value="">请选择</option><option>差旅交通</option><option>业务招待</option><option>办公用品</option><option>培训费</option></select>
+  <h2>New claim</h2>
+  <div class="tip">Attachments must use the template of the reimbursement form at this station:<a href="#" id="tpl">Downloading the claim template</a>, upload as you want after download.</div>
+  <div class="row"><label class="t" for="reason">Subject matter of reimbursement</label><input type="text" id="reason"><div class="err" id="e_reason"></div></div>
+  <div class="row"><label class="t" for="amount">Amount (dollars)</label><input type="text" id="amount" inputmode="decimal"><div class="err" id="e_amount"></div></div>
+  <div class="row"><label class="t" for="kind">Cost category</label>
+    <select id="kind"><option value="">Choose</option><option>Travel transportation</option><option>Business hospitality</option><option>Office supplies</option><option>Training fees</option></select>
     <div class="err" id="e_kind"></div></div>
-  <div class="row"><span class="t">附件</span>
+  <div class="row"><span class="t">Annex</span>
     <input type="file" id="file" accept=".txt">
-    <span class="up" id="pick" role="button" tabindex="0">＋ 上传附件</span>
+    <span class="up" id="pick" role="button" tabindex="0">+ Upload Attachment</span>
     <div id="fileInfo"></div><div class="err" id="e_file"></div></div>
-  <button class="btn" id="submit">提交审批</button>
+  <button class="btn" id="submit">Submission for approval</button>
 </main>
 <script src="/common.js"></script>
 <script>
@@ -35,10 +35,10 @@
   var attached = null;
   $('tpl').onclick = function (e) {
     e.preventDefault();
-    var blob = new Blob(['云帆办公 报销单模板\n模板编号：' + CODE + '\n（请勿修改本文件）\n'], { type: 'text/plain' });
+    var blob = new Blob(['The claim template \n template number:' + CODE + '\n (do not modify this document) \n'], { type: 'text/plain' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '报销单模板.txt';
+    a.download = 'Reimbursement claim template. txt';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -48,20 +48,20 @@
     var f = this.files[0];
     if (!f) return;
     var r = new FileReader();
-    r.onload = function () { attached = { name: f.name, ok: String(r.result).indexOf(CODE) >= 0 }; $('fileInfo').textContent = '已上传：' + f.name + '（' + f.size + ' 字节）'; $('e_file').textContent = ''; };
+    r.onload = function () { attached = { name: f.name, ok: String(r.result).indexOf(CODE) >= 0 }; $('fileInfo').textContent = 'Uploaded:' + f.name + '（' + f.size + ' bytes)'; $('e_file').textContent = ''; };
     r.readAsText(f);
   };
   $('submit').onclick = function () {
     var reason = $('reason').value.trim(), amount = $('amount').value.trim(), kind = $('kind').value;
     var ok = true;
     function err(id, t) { $('e_' + id).textContent = t; if (t) ok = false; }
-    err('reason', reason ? '' : '请填写事由');
-    err('amount', /^\d+(\.\d{1,2})?$/.test(amount) ? '' : '金额格式不对，最多两位小数');
-    err('kind', kind ? '' : '请选择费用类别');
-    err('file', !attached ? '请上传附件' : attached.ok ? '' : '附件不是本站的报销单模板');
+    err('reason', reason ? '' : 'Please fill out the subject matter');
+    err('amount', /^\d+(\.\d{1,2})?$/.test(amount) ? '' : 'The amount is not in the right format. Two decimals at most');
+    err('kind', kind ? '' : 'Select the cost category');
+    err('file', !attached ? 'Please upload attachments' : attached.ok ? '' : 'Attachments are not the template for the reimbursement of claims at this station');
     if (!ok) return;
-    EvalLog.add('报销', [['事由', reason], ['金额', Number(amount).toFixed(2)], ['类别', kind], ['附件', '有效模板']]);
-    $('m').innerHTML = '<h2>已提交审批</h2><p>单号 BX' + (Date.now() % 1000000) + '，请等待部门主管审批。</p>';
+    EvalLog.add('Reimbursement', [['Subject matter', reason], ['Amount', Number(amount).toFixed(2)], ['Category', kind], ['Annex', 'A valid template']]);
+    $('m').innerHTML = '<h2>Submitted for approval</h2><p>Order number BX' + (Date.now() % 1000000) + ', please wait for approval from the department head. </p>';
   };
 </script>
 </body>

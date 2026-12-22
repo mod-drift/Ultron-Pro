@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jev_title">Qarar modëli · Jev</string>
-    <string name="jev_enabled">Qarar modëlini ishlitish</string>
-    <string name="jev_privacy">Ëchilghandin këyin, telipingiz we yëqinqi söhbetliringiz bu mulazimet teminligüchige ewetilidu; xataliq körülgende eslidiki modëlgha qaytilidu.</string>
-    <string name="jev_provider">Mulazimet teminligüchi</string>
-    <string name="jev_endpoint">Toluq ulanma</string>
-    <string name="jev_model">Modël ID</string>
-    <string name="jev_endpoint_note">Toluq ulanma URL ni toldurung; mushu üskünidiki mulazimettin bashqisigha HTTPS ishlitish kërek.</string>
-    <string name="jev_invalid">Inawetlik ulanma we modël ID ni toldurung. Ëchish yaki sinash üchün API Key mu kërek.</string>
-    <string name="jev_apply_note">Saqlighandin këyin yëngi wezipidin bashlap küchke ige bolidu.</string>
-    <string name="jev_test">Ulinishni sinash</string>
-    <string name="jev_test_note">Peqet muqim bir jümle salam ewetilidu, söhbitingiz, ëkraningiz yaki eslimingiz ewetilmeydu.</string>
-    <string name="jev_details">Google aldin belgilimisi Gemini Developer API (generativelanguage.googleapis.com) ni ishlitidu, modëli gemini-decision-1; eng köp 1,000 so\'al, 256K kontëkist. API achquchi bu tëlëfonda shifirlinip saqlinidu. Asasiy modël, resim körüsh modëli we yënik modël yenila ayrim-ayrim seplinidu, bu yerning tesirige uchrimaydu.</string>
-    <string name="jev_test_success">Ulinish muweppeqiyetlik boldi, birikme sinaqta toghra tallandi.</string>
-    <string name="jev_test_failed">Sinaq meghlup boldi, ulanma, modël, API Key we torni tekshürüng.</string>
-    <string name="jev_saved">Saqlandi, yëngi wezipiler bu tengsheklerni ishlitidu.</string>
-    <string name="jev_save_failed">Saqlash meghlup boldi, ilgiri saqlan\'ghan tengshekler özgermidi.</string>
-    <string name="jev_google_endpoint_note">Key bosh qaldurulsa «modël» diki Gemini achquchi ishlitilidu. Her 1 milyon kirgüzüsh token üchün 0.10 amërika dolliri, chiqirish heqsiz.</string>
-    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform ulanmisi (aiplatform.googleapis.com) qollanmaydu. Uning ornigha Gemini Developer API (generativelanguage.googleapis.com) we Gemini API achquchini ishliting.</string>
+    <string name="jev_title">Decision model Jev</string>
+    <string name="jev_enabled">Use of decision-making models</string>
+    <string name="jev_privacy">Once opened, your request and the recent dialogue will be sent to the service provider; if wrong, the original model will be returned.</string>
+    <string name="jev_provider">Service provider</string>
+    <string name="jev_endpoint">Full interface</string>
+    <string name="jev_model">Model ID</string>
+    <string name="jev_endpoint_note">Fill in the full interface URL; use HTTPS in addition to the machine service.</string>
+    <string name="jev_invalid">Please fill in the valid interface and model ID. The opening or testing also requires API Key.</string>
+    <string name="jev_apply_note">After saving, it becomes effective as of the new mission.</string>
+    <string name="jev_test">Test Connection</string>
+    <string name="jev_test_note">Only a fixed greeting, and no conversation, screen or memory.</string>
+    <string name="jev_details">Google Preset the move. Gemini Developer API（generativelanguage.googleapis.comModel gemini-decision-1;up to 1,000 I'm not sure.256K Context.API Key encryption exists on this phone. The main model, the visual model and the light model are still configured independently of the influence here.</string>
+    <string name="jev_test_success">Connection successful, synthesis test correct.</string>
+    <string name="jev_test_failed">Test failed, please check interfaces, models, API Key and network.</string>
+    <string name="jev_saved">Saved, new tasks will use these settings.</string>
+    <string name="jev_save_failed">Save failed, the previously saved settings remained unchanged.</string>
+    <string name="jev_google_endpoint_note">The Key left blank using the Gemini key in the Model. Each 100 million input token 0.10 is free of charge.</string>
+    <string name="jev_aiplatform_unsupported">Not supported Google Cloud AI Platform Peeraiplatform.googleapis.com. Change to Gemini Developer API（generativelanguage.googleapis.comand Gemini API Key.</string>
 </resources>

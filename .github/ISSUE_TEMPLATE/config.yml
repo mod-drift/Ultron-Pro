@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 常见问题 / FAQ
+  - name: FAQ
     url: https://github.com/mod-drift/Ultron-Pro/blob/main/docs/faq.md
-    about: 安装、配对、模型、渠道的常见问题先看这里 / Common questions about install, pairing, models and channels
-  - name: 使用说明 / Setup guide
+    about: See here for the usual problems with installation, matching, models, channels. / Common questions about install, pairing, models and channels
+  - name: Instructions / Setup guide
     url: https://github.com/mod-drift/Ultron-Pro/blob/main/docs/setup-guide.md
-    about: 从安装到第一次跑任务的完整步骤 / Step-by-step from install to the first task
+    about: Full step from installation to first run job / Step-by-step from install to the first task

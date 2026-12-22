@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mika · Root 设置原型</title>
+<title>ULTRON-PRO. Root Setup Prototype</title>
 <style>
   * { box-sizing: border-box; }
   :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -50,42 +50,42 @@
 <div class="phone">
   <div class="status"><span>9:41</span><span>● ● ●</span></div>
   <section id="advanced">
-    <div class="nav"><h1>高级与其他</h1></div>
+    <div class="nav"><h1>Advanced and other</h1></div>
     <div class="content">
-      <div class="label">高级能力</div>
+      <div class="label">Advanced capacity</div>
       <div class="card">
-        <div class="row"><div class="icon">↗</div><div class="copy"><div class="title">网络代理</div><div class="sub">为网络请求设置代理</div></div><span class="chevron">›</span></div>
-        <div class="row"><div class="icon">⌘</div><div class="copy"><div class="title">文件与计算环境</div><div class="sub">沙箱与本地运行环境</div></div><span class="chevron">›</span></div>
-        <button class="row" id="openRoot"><div class="icon">⌾</div><div class="copy"><div class="title">Root</div><div class="sub">助手自动使用 · Root 命令已关闭</div></div><span class="chevron">›</span></button>
+        <div class="row"><div class="icon">↗</div><div class="copy"><div class="title">Network agent</div><div class="sub">Set up an agent for the network request</div></div><span class="chevron">›</span></div>
+        <div class="row"><div class="icon">⌘</div><div class="copy"><div class="title">File and computational environment</div><div class="sub">Sandboxes and Local Operating Environment</div></div><span class="chevron">›</span></div>
+        <button class="row" id="openRoot"><div class="icon">⌾</div><div class="copy"><div class="title">Root</div><div class="sub">Auto-use of . Root command by assistant has been closed</div></div><span class="chevron">›</span></button>
       </div>
-      <div class="note">仅在检测到手机已有 Root 能力时显示 Root 入口。</div>
+      <div class="note">Only the Root portal is shown when a cell phone is detected as having a Root capability.</div>
     </div>
   </section>
   <section id="rootPage" class="hidden">
     <div class="nav"><button class="back" id="back">‹</button><h1>Root</h1></div>
     <div class="content">
-      <div class="card root-status"><span class="dot"></span><div class="copy"><div class="title">Root 可用</div><div class="sub">已授权 Mika 使用超级管理员权限</div></div></div>
-      <div class="label">手机操作</div>
+      <div class="card root-status"><span class="dot"></span><div class="copy"><div class="title">Root available</div><div class="sub">Authorised to use superadminister privileges for ULTRON-PRO</div></div></div>
+      <div class="label">Cellular Operations</div>
       <div class="card">
-        <div class="row"><div class="icon">▣</div><div class="copy"><div class="title">自动启动手机助手</div><div class="sub">无需配对或电脑，重启后自动恢复</div></div><span class="badge">自动</span></div>
+        <div class="row"><div class="icon">▣</div><div class="copy"><div class="title">Automatically start cell phone assistant</div><div class="sub">No matching or computer, recovery after restart</div></div><span class="badge">Automatic</span></div>
       </div>
-      <div class="note">Root 可用时自动优先使用，没有单独开关。授权被撤销或 Root 不可用时，回退到现有启动方式。</div>
-      <div class="label">高级权限</div>
+      <div class="note">Root automatically gives priority when available, without a single switch. Authorization is revoked or Root is not available, and back to the current startup.</div>
+      <div class="label">Advanced Permissions</div>
       <div class="card">
-        <div class="row danger"><div class="icon">›_</div><div class="copy"><div class="title">允许执行 Root 命令</div><div class="sub" id="commandState">已关闭 · Agent 不能执行 Root 命令</div></div><button class="switch" id="commandSwitch" aria-label="允许执行 Root 命令"></button></div>
+        <div class="row danger"><div class="icon">›_</div><div class="copy"><div class="title">Allows the Root command to be executed</div><div class="sub" id="commandState">Closed Agent cannot execute Root command</div></div><button class="switch" id="commandSwitch" aria-label="Allows the Root command to be executed"></button></div>
       </div>
-      <div class="note">默认关闭。开启后，高权限命令仍按现有确认规则询问用户；错误命令可能损坏应用数据或系统。</div>
+      <div class="note">Default closes. After opening, the high-authority commands are still asked about users according to the existing confirmation rules; the error commands may damage the application data or systems.</div>
     </div>
   </section>
   <div class="scrim hidden" id="warning">
     <div class="dialog">
-      <h2>允许 Mika 执行 Root 命令？</h2>
-      <p>Root 命令可以读取或修改其他应用和系统数据。错误命令可能导致数据丢失、应用异常，甚至系统无法启动。只在你理解风险并信任任务内容时开启。</p>
-      <div class="actions"><button id="cancel">取消</button><button class="allow" id="allow">我理解风险，允许</button></div>
+      <h2>Allow ULTRON-PRO to execute the Root command?</h2>
+      <p>The Root command can read or modify other applications and system data. Error commands can cause data to be lost, applications abnormally applied, or even systems not operational. They are only available when you understand the risks and trust the mission contents.</p>
+      <div class="actions"><button id="cancel">Cancel</button><button class="allow" id="allow">I understand the risk. Allow</button></div>
     </div>
   </div>
 </div>
-<div class="hint">点击 Root 进入页面；点击 Root 命令开关查看确认流程</div>
+<div class="hint">Click Root to enter page; click Root command switch to see confirmation process</div>
 <script>
   const advanced = document.getElementById('advanced');
   const rootPage = document.getElementById('rootPage');
@@ -97,14 +97,14 @@
   commandSwitch.onclick = () => {
     if (commandSwitch.classList.contains('on')) {
       commandSwitch.classList.remove('on');
-      commandState.textContent = '已关闭 · Agent 不能执行 Root 命令';
+      commandState.textContent = 'Closed Agent cannot execute Root command';
     } else warning.classList.remove('hidden');
   };
   document.getElementById('cancel').onclick = () => warning.classList.add('hidden');
   document.getElementById('allow').onclick = () => {
     warning.classList.add('hidden');
     commandSwitch.classList.add('on');
-    commandState.textContent = '已开启 · 高权限命令仍会按规则确认';
+    commandState.textContent = 'The high-priority command is still confirmed by the rules';
   };
 </script>
 </body>

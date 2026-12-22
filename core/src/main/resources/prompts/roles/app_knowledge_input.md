@@ -1,13 +1,13 @@
 App:{{app}}
-结局:{{outcome}}
-目标:{{goal}}
-回答或没办成的原因:{{said}}
+♪ The world ♪
+Target: {goal}
+Reason for answer or failure:
 
-这个 App 现有的说明(空着就是没有):
+This is the description of the App that is available (empty is not):
 {{built_in}}
 
-已有的补充(空着就是没有):
+The following is a list of the following:
 {{current}}
 
-这次在这个 App 里的动作:
+This time in this App:
 {{actions}}

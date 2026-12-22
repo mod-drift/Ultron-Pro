@@ -1,250 +1,250 @@
-# 别的 AI 用 ULTRON-PRO：把话交给前台，前台看到的全给它
+# Other AIs use ULTRON-PRO: give the words to the front desk, and give it everything the front desk sees.
 
-状态：方案，待确认。分支 `external-ai-desk`，不动 main。
+Status: Program, to be confirmed. Branch `external-ai-desk`, hold KK1KT.
 
-## 目标
+## Target
 
-在 Claude、ChatGPT、Today 这类 AI 里用 ULTRON-PRO，和直接在 ULTRON-PRO 里用，体感一致：
+ULTRON-PRO in Claude, ChatGPT, Today, and directly in ULTRON-PRO, with the same sense:
 
-- **交事**：用户在别的 AI 里说一句，ULTRON-PRO 前台收到的就是这句话，怎么理解、怎么派、要不要先问一句，全由前台定，和在 ULTRON-PRO 里打字一样。
-- **知道能做什么、不能做什么**：问 ULTRON-PRO 就行，前台本来就靠能力索引回答这个；付款、确认这些只能在手机上做的，前台也照常说明。
-- **知道做了什么、进度、结果**：前台看得到的（任务卡片、最近几步、在等你什么、结果、文件），别的 AI 都看得到，用的是同一份文字。
+- **Communication**: The user says something in other AI, and the ULTRON-PRO front desk receives this sentence. How to understand it, how to send it, and whether to ask first are all decided by the front desk, just like typing in ULTRON-PRO.
+- **Know what you can and cannot do**: Just ask ULTRON-PRO. The front desk already relies on the ability index to answer this question; payment and confirmation can only be done on the mobile phone, and the front desk will explain it as usual.
+- **Know what has been done, progress, and results**: What can be seen by the front desk (task cards, recent steps, what is waiting for you, results, files) can be seen by other AIs, using the same text.
 
-**原则：只有一个前台。** 别的 AI 不是第二个前台，而是前台的又一个入口，和聊天页、语音通话并列。接一次，之后对外接口不随 ULTRON-PRO 的能力变化而改；打磨 ULTRON-PRO 前台的每一处，别的 AI 自动用上。
+** principle: There is only one front desk. ** other AI is not the second front desk, but a second front desk entrance, which is paralleled by chat pages, voice conversations. Next time, the external interface is not changed by the ability of ULTRON-PRO; every corner of the front desk of ULTRON-PRO is polished, and other AI is used.
 
-## 不在范围内
+## Not in range
 
-- 远程怎么连进来：USB、Wi-Fi、Tailscale、自建网关、OAuth 授权、访问令牌，全部不变。
-- MCP 协议层（`core/mcp/McpRpc.kt` 的握手、版本、错误格式）不变，只换挂在上面的工具。
-- 前台本身的行为（派单规则、汇报策略、任务板）不为外部改，只加一个「入口」标记。
-- 消息渠道（微信、Telegram、Slack、Discord）和定时任务：现在也绕过前台直接开任务，以后可以走同一条路，这次不动，见「以后」。
+- How to connect remotely: USB, Wi-Fi, Tailscale, self-built gateway, OAuth authorization, access token, all remain unchanged.
+- The MCP protocol layer (handshake, version, error format of `core/mcp/McpRpc.kt`) remains unchanged, only the tools hanging on it are changed.
+- The front desk itself (showing rules, reporting strategies, taskboards) is not externally modified, but is marked with a "entry" mark.
+- The information channels (Web-Scred, Telegram, Slack, Discord) and the time-bound mission: now also go straight through the front desk, and can follow the same path later, this time without moving. See “Before”.
 
-## 现状和问题
+## Current situation and problems
 
-### 两套约定
+### Two sets of agreements
 
-| | ULTRON-PRO 前台（聊天页、语音通话） | 别的 AI（MCP） |
+| | ULTRON-PRO Front desk (chat pages, voice calls) | Other AI |
 |---|---|---|
-| 入口 | `DeskRegistry.desk(conversationId)`，每条会话一个常驻前台 | `McpTaskTools` + `RemoteTaskService`，另写的一套 |
-| 交事 | 用户原话进前台，前台派单（原话逐字、理解另写、可接上一件的结果） | 对方 AI 自己写 goal，直接开任务 |
-| 规矩 | 一条消息只派一次、同一件事不重复派、有问题在等时下一句就是回答、没做完不说做完（`prompts/roles/front_desk.md`） | 三句话的 `INSTRUCTIONS` |
-| 能做什么 | 能力索引 `DeskToolIndex`，每轮带着 | 一句话 |
-| 进度 | 任务板 `DeskBoard`：状态、排第几、最近几步、在等什么（问题原文和选项） | 最近一句进展、第几步 |
-| 结果 | 回话、汇报、收尾交代、文件卡片、图片、小应用卡片 | 一段文字 + 是否核实 |
-| 工具 | 前台 6 个 | 约 25 个（任务 7、文件 2、导出 1、亮屏解锁 3、通话 5、小应用 7） |
+| The entrance | `DeskRegistry.desk(conversationId)`, one permanent desk per session | `McpTaskTools` + `RemoteTaskService`, another set |
+| Dealing | Users' originals are in the front desk, which sends the list (text by word, understanding other than words, following the results of the previous one) | AI, write for yourself, goal, go straight to the mission |
+| Rules | One message is sent once, the same thing is not repeated, the next word is answered, the last word is done | Three-word `INSTRUCTIONS` |
+| What can I do? | Capability index `DeskToolIndex`, each wheel with | One word |
+| Progress | Taskboard `DeskBoard`: Status, number, recent steps, what are you waiting for (issues and options) | Recent developments, steps |
+| Result | Response, debriefing, end-up, document cards, pictures, small-use cards | A text + verify |
+| Tools | Front desk 6 | About 25 (task 7, file 2, export 1, lightscreen unlocking 3, call 5, small application KK6KT) |
 
-### 能力也少一截
+### The ability is also less.
 
-任务能拿到什么按来源定（`app/.../task/OriginCapabilities.kt`）。别的 AI 交来的是 `RunOrigin.Mcp`，只有子代理：不能建定时、不能读设备文件和授权文件夹、拿不到通知归纳、不能推到机主的消息渠道、不能生成图片和音视频。别的 AI「感受不到 ULTRON-PRO 的完整能力」，一半原因在这里。
+Other AIs are sent by `RunOrigin.Mcp`, with sub-agents: no time-fix, no device file and authorized folder, no notification summary, no access to the owner's channel, no pictures and audio video. Other AIs are "not able to feel the integrity of ULTRON-PRO" for half the reason.
 
-### 真机上看到的（2026-12-15，Honor）
+### Seen on the real machine (2026-12-15, Honor)
 
-- **同一件事派了 4 次。** 网页版 AI 让 ULTRON-PRO 去汽水音乐看广告领 VIP。第一次被中断后，用户在手机上点了「从断点继续」并领成功了；网页版 AI 看不到，又连发 3 次，每次都撞上「App 被另一个任务占用」，等 120 秒失败。前台的「同一件事不重复派」在这里用不上，因为这条路根本不经前台。
-- **对方 AI 改写过的话显示成用户自己发的气泡**，来源标「电脑交来」（其实是网页版 Claude），回复里露出内部错误码 `app_in_use_by_other_task`。
-- **任务编号要对方 AI 自己编 UUID**（`request_id`），记录里是 `d4e5f6a7-8b9c-…` 这种按规律凑的串。
+- ** sent the same thing to 4 a few times. ** page version AI let ULTRON-PRO go to soda music to watch the ad guide VIP. After the first breakup, the user placed a "go from breakpoint" on the phone and successfully led it; the web page AI could not see and re-issue 3 every time, each time, it hit "App was occupied by another task" and waited for 120 to fail. The "Same thing" in front desk is not working here, because it is not a front desk.
+- **-to-one AI rewrites it as a bubble ** from the user, sourced from "Computer Handover" (which is actually a web version of Claude), which shows internal error code `app_in_use_by_other_task`.
+- ** task number requires the AI to compile the UUID** (`request_id`), which is recorded as a regular string of `d4e5f6a7-8b9c-…`.
 
-## 方案
+## Solution
 
-### 1. 一个入口：把前台的一轮从聊天页里拿出来
+### 1. An entrance: take out the round at the front desk from the chat page
 
-聊天页跑前台一轮的逻辑在 `app/.../chat/ui/DeskChatOps.kt`：收用户的字、按此刻的模型造文字前台、核对原话（`DeskWords`）、流式回话、把这一轮和派出的任务存成 `status = desk` 的一轮、附件直接派单（`sendFiles`）。这些和界面无关的部分移到 `app/.../frontdesk/`（暂叫 `DeskTurns`），聊天页和外部入口都调它：
+The logic of running the chat page front-office round is to be found in `app/.../chat/ui/DeskChatOps.kt`: the word received from the user, modeling the text front desk at the moment, checking the original words (`DeskWords`), streaming back, saving this and the tasks sent to `status = desk` as a `sendFiles`, attachments directly (`sendFiles`). These parts, which are not related to interfaces, are moved to `app/.../frontdesk/` (telephoned `DeskTurns`), which is adjusted by chat pages and external access:
 
-- `send(conversationId, text, attachments, via)`：跑一轮前台，存下这一轮，返回前台的回话和这一轮派出的任务。
-- 聊天页只留界面的事：页面在不在、卡片、停止键。
+- `send(conversationId, text, attachments, via)`: Run a round of front desk, save this round, return to the front desk and the mission.
+- The chat page only leaves interface matters: page presence, cards, and stop button.
 
-拿走的是逻辑：每段对话一个回话队列（聊天页和外部入口共用，挂在对话上，不挂在入口上）、按此刻的模型造前台并垫历史、原话核对、回话并存下这一轮和派出的任务、起标题、带附件的一句直接派单。留在聊天页的只有界面：页面开没开、卡片、进度条、停止键。**先原样搬、行为一点不改**，用聊天页现有测试守住，单独验收，再接外部入口。
+Logical: each session is a chat line (chat page and external entrance shared, hung on the dialogue, not on the entrance), model the present and paste history, check the originals, answer the current pattern and save the wheel and dispatch, header, and a direct list with an attachment. Only the interface is left on the chat page: pages are open, cards, progress bars, stop keys. ** moves as it is, does not change **, holds it with the existing tests on the chat pages, independently check and receive it, and then takes the external entrance.
 
-这样外部入口和聊天页走的是**同一段代码**，不会两边各写一套再慢慢走样。语音通话已经是这样接的（`voicecall/VoiceDeskBridge.kt`），这次是把聊天页也理顺。
+This way the outside entrance and chat page are the same ** code, **, which does not go either way. This is how voice calls are taken, and this is how the chat page is handled.
 
-### 2. 一份「对话看起来什么样」的文字
+### 2. A text of “what the conversation looks like”
 
-别的 AI 要看到前台看到的东西。不为外部另写格式，也不按卡片类型逐个适配：对话里的每一项都写成一段文字，来源只有两处，都已经存在：
+Other AIs want to see what they see at the front desk. They don't have external formats, nor are they suitable for each card type: each one of them is written in a text, and it's only two sources, and it already exists:
 
-- **存下的轮次**（`ConversationStore`，每轮有 `userText`、`outcome`、`status`、`result`、步骤、文件……）：说了什么、做完的结果。写法沿用 `core/agent/Conversation.kt` 给干活模型看的历史（「The user said…」「ULTRON-PRO replied…」），中文入口按用户语言。
-- **在办的事**（`FrontDesk.active` 的 `DeskTaskView`）：阶段、排第几、最近几步、在等什么（问题原文、选项，或要在手机上做的那一步）。写法沿用 `DeskBoard.render`，就是前台每轮自己看的那段。
+- **Wheels saved**（`ConversationStore`- Every round. `userText`、`outcome`、`status`、`result`Steps, documents: What is said, what is done. `core/agent/Conversation.kt` "The history of the work model."The user said…」「ULTRON-PRO repliedThe Chinese language is used in the English language.
+- **Things being done** (`DeskTaskView` of `FrontDesk.active`): stage, rank, recent steps, what you are waiting for (original question, options, or the step to be done on the mobile phone). The writing method follows `DeskBoard.render`, which is the part that the front desk reads every round.
 
-这段文字放在 `core/frontdesk`（暂叫 `DeskTranscript`），前台背景、外部入口共用。**以后加新卡片，只要它会把自己写成文字，外部就自动看到**，对外接口不用改。
+This text is on `core/frontdesk` (tentatively `DeskTranscript`), which is shared in front background and external access. ** will be added to the card, so long as it is written into text, it automatically sees ** outside, without changes to the external interface.
 
-文件、图片、音视频、小应用卡片：写成一行（名字、大小、在哪），带一个文件编号，用文件工具取；图片由文件工具直接按图片返回，对方 AI 能看、能展示给用户。
+Documents, pictures, audio and video, small-application cards: Write a line (name, size, location), a file number, to be taken with a file tool; images are returned directly by the file tool by image, and the other side, AI, is visible and can be shown to the user.
 
-**三方 AI 拿到什么。** 前台回话时手上有四样，都给，分在该给的地方：
-- 这段对话（每一轮说了什么、结果、文档）和在办的事：每次 `mika_send`、`mika_read` 都给；
-- 能力索引（`DeskToolIndex`）：放进连接时的服务端说明，从同一个来源现生成；
-- 这一句相关的记忆和用户的小应用列表：跟着 `mika_send` 那一轮返回，那是前台回这句话时依据的东西。
+**What does third-party AI get. ** When the front desk responded, he had four items on hand. Give them all and distribute them where they should be given:
+- This conversation (what was said in each round, results, documents) and what is being done: given every time `ultronpro_send`, `ultronpro_read` is called;
+- Capability index (`DeskToolIndex`): put the server description when connecting, generated now from the same source;
+- This is a list of memories and user applications: following the `ultronpro_send` round back, which is what the front desk used to do when it returned.
 
-**一步不丢，不定数。** 任务板不再只列最近 3 条。前台的任务板是每次请求末尾的附注、不进历史，所以每次都给全程（做第一步时发现：按游标只给新的，前台下一轮就再也看不到之前的步骤）；三方 AI 带着 `mika_read` 的游标，按「上次之后的全部新进展」拿，两边都一步不丢。
+** moves in constant numbers. ** boards no longer list only the most recent 3 entries. The working boards of the front desk are notes at the end of each request, not in history, so they are given the entire journey (the first step was to find that only new is given by the cursor, and the next round of the front desk is never seen before); the three AIs with the `ultronpro_read` cursor, press "all new developments since the last " and neither goes away.
 
-**每一轮标明从哪个入口说的。** 同一段对话里，用户可能在 ULTRON-PRO 里打字、在 Claude 里说、在 ChatGPT 里说，都是同一个人，分量一样，以最新的一句为准。存下的轮次记一个入口（`via`），文字里写成「（在 ULTRON-PRO 里）」「（经 Claude）」，前台和三方 AI 看到的是同一份，谁都不会把别处说的话当成陌生内容。不另做多入口的协调：同一段对话本来就是一轮一轮排着回的，聊天页和外部入口用同一个回话队列。
+**Each round indicates from which entrance.** In the same conversation, the user might be ULTRON-PRO ♪ In the typists, in the typists ♪ Claude It says, "Yes." ChatGPT It says that all are the same, equal in weight, and the latest sentence is followed.`via`) in text, "(in ULTRON-PRO "I'm not going to be able to get a good job." Claude"The front desk and the three parties." AI The same thing is seen, nobody will take what they say from elsewhere as a strange thing. There is no more multi-entry coordination: the same conversation is always rounded back, chat pages and external access are in the same line of response.
 
-**进度原样给。** 前台知道的进度有两份，都原样给出去，三方 AI 拿到的和前台自己看到的一样：
-- 实时的：`FrontDesk.active` 里每件事的阶段、排第几、最近几步、在等什么（问题原文、选项，或要在手机上做的那一步），也就是聊天页进度条和问题卡看的那一份；
-- 存下的：前台的回话、收尾时写回对话的完整结果原文或「没办成」那一句、附带的文件和图片。
+**The progress is given as is. ** There are two copies of the progress that the front desk knows, and they are given as they are. What the third-party AI gets is the same as what the front desk sees:
+- Real-time: The stage, ranking, recent steps, and what you are waiting for (original text of the question, options, or the step to be done on the mobile phone) of everything in `FrontDesk.active`, that is, the progress bar and question card on the chat page;
+- The following is a list of the most recent posts in the website: the desk's reply, the full text of the conversation, or the phrase "unfinished" at the end, the accompanying documents and pictures.
 
-三方 AI 不能自己开口，所以「什么时候拿到」取决于它什么时候来看：它在这一轮里用 `mika_read` 跟着时，有变化马上返回，和用户开着聊天页看进度一样；它这一轮结束后的变化，等它下次来看时一并拿到，期间按第 7 条在手机上通知。
+AI cannot speak for itself, so "when to get it" depends on when it comes to seeing: it returns with a `ultronpro_read` on this round, as it does with a chat page; it changes after the end of the round, and it is given on the phone at the next time it looks at it, and it is notified on the phone by 7.
 
-### 2.5 不截断、不写死：长结果是摘要 + 文档，做过的每一步都在
+### 2.5 No truncation, no hard writing: the long result is a summary + document, and every step you have done is included
 
-这一条改的是 ULTRON-PRO 本身，聊天页和三方 AI 一起受益。
+This is changed by ULTRON-PRO itself, chat pages and triad AI.
 
-**现状。** 前台这一层有好几处写死的上限，都会丢信息：
-- 任务结果交给前台模型时截到 1800 字（`DESK_RESULT_MAX_CHARS`），末尾标 `[truncated: …]`，前台用 `read_task_result` 按偏移一段一段读；最近一条结果垫历史时截到 12000 字（`DESK_SEED_LATEST_MAX_CHARS`）。
-- 每一步进展删掉引号里的内容（App 名、联系人、标题）、截到 40 字（`deskLine`、`DESK_LINE_MAX_CHARS`）：「打开「汽水音乐」」变成「打开」。
-- 一件事最多记 60 步，更早的丢掉（`DESK_STEPS_MAX`）；任务板只列最近 3 条（`DESK_RECENT_LINES`）。
-- 长报告在聊天里是一整屏一整屏的气泡。
+**Current situation. ** There are several hard-coded upper limits on the front desk level, which will cause information loss:
+- When the task result is handed over to the front-end model, it is cut off to 1800 words (`DESK_RESULT_MAX_CHARS`), and the end is marked with `[truncated: …]`. The front-end uses `read_task_result` to read it one by one according to the offset; when the latest result is added to the history, it is cut off to 12000 words (`DESK_SEED_LATEST_MAX_CHARS`).
+- In each step, the text of the quotation sign (App name, contact person, title) was deleted and the word 40 (`deskLine`, `DESK_LINE_MAX_CHARS`) was intercepted: "Open the "cud" music and become "open".
+- A maximum of 60 steps can be recorded for one thing, and earlier ones are discarded (`DESK_STEPS_MAX`); only the most recent 3 items are listed on the task board (`DESK_RECENT_LINES`).
+- Long reports are bubbles that fill the whole screen in the chat.
 
-**改成。**
-- **给人看的是摘要，长的东西是文档。** 任务的最后回答是给人看的一段话：结论、要点、要用户做的事。内容多不多、要不要单独成文档，由干活的模型自己判断，不设字数线、不设兜底阈值，写进任务的收尾规则。成文档的写成 Markdown，摘要里说清文档里有什么。
-- **文档跟着对话存在 ULTRON-PRO 里**：对话里是文件卡片，侧栏「文件」页也列着，在 ULTRON-PRO 的文档查看器里打开；用户点分享或说「存到手机」才导出到「下载/Mika」。现在的 `share_file` 一律导出到公共下载文件夹，拆成两步：任务交文档就是放进这段对话（文件卡片 + 「文件」页）；导出到下载文件夹是另一步，用户点分享或明说「存到手机」才做。
-- **前台拿到的就是摘要和文档条目，不截断。** 用户追问文档里的细节，前台整篇读文档（替换按偏移读的 `read_task_result`）；`result_of` 交给下一件任务的是文档本身（放进它的工作区）。
-- **进展是任务写的原话**，不删引号里的内容、不截字数。
-- **做过的每一步都在。** 「做了什么」以运行记录为准（已持久化、重启也在），不靠内存里截到 60 步的列表；任务板怎么摆是显示的事，数据不丢。
-- 去掉 `clipForDesk`、`[truncated: …]` 和按偏移读。
+**Change to . **
+- **What people see is the summary, and the long stuff is the document. ** The final answer to the task is a paragraph for people to read: conclusion, main points, and what the user is asked to do. It is up to the working model to decide whether there is too much content and whether it should be written into a separate document. There is no word count line or bottom-out threshold, and the closing rules of the task are written in. The document is written in Markdown, and the summary clearly states what is in the document.
+- ** documents follow the dialogue in ULTRON-PRO: The dialogue is a document card and the sidebar "File" page is also available in the document viewer for ULTRON-PRO; user point sharing or "to the phone" is exported to "downloading /ULTRON-PRO". The `share_file` is now exported to the public download folder and split into two steps: task exchange is to put the dialogue (document card + "File" page); and to export to the download folder is another step, and users share or explicitly say "to the phone".
+- **What the front desk gets is the summary and document entries, without truncation. ** When the user asks for details in the document, the frontend reads the entire document (replacing `read_task_result` that reads by offset); `result_of` hands over the next task to the document itself (put it into its workspace).
+- **The progress is the original words written in the task**, the content in quotation marks will not be deleted, and the word count will not be cut off.
+- ** has done every step. ** "dos" is based on the running record (which is durable, restarting also), not on the memory to intercept the list of 60 steps; how the taskboard is displayed, the data is not lost.
+- Removed `clipForDesk`, `[truncated: …]` and read by offset.
 
-聊天页里长结果从「整屏气泡」变成「摘要 + 文档卡片」，是界面改动，先出原型。
+The long result of the chat page changes from "whole bubbles" to "summary + document card" and is an interface change, starting with the prototype.
 
-### 3. 对外只有三件工具
+### 3. There are only three tools available to the outside world
 
-| 工具 | 做什么 |
+| Tools | What for? |
 |---|---|
-| `mika_send` | 把一段话交给 ULTRON-PRO。参数：`text`（必填）；`conversation`（可选，接着哪段对话）；`new`（可选，用户说了要开新对话时为 true）；`attachments`（可选，`mika_file` 传上来的编号）。等这一轮前台说完再返回（通常几秒）；在调用方等得起的时长内没说完（前台还在回，或这句在排队），先回「收到了，正在回」和游标，用 `mika_read` 接着拿，不丢不重：对话编号、ULTRON-PRO 这一轮说的话、这段对话此刻在办的事、读到哪了的游标。 |
-| `mika_read` | 看 ULTRON-PRO。带 `conversation`：返回游标之后的新内容（ULTRON-PRO 说的话、汇报、在办的事的变化、结果、文件），没有新内容就等。ULTRON-PRO 说了话、有事等用户、收尾时立刻返回；普通的一步步进展不单独叫醒，随下一次返回一起给，一步不少。等多久由手机定，不由调用方填（见实现记录「等多久」）。不带 `conversation`：列出最近的对话（含手机上开的），每段一行：标题、来源、最近变化、在办什么。 |
-| `mika_file` | 传文件进来、把结果文件取走，沿用现在的分块上传下载（`PendingUploads`、`RemoteTaskFiles`）。 |
+| `ultronpro_send` | Give me a message. ULTRON-PRO. Parameters:`text`(Previously);`conversation`(optional, which dialogue to follow);`new`(optional, if the user says you want to start a new conversation, true`attachments`(optional,`ultronpro_file` Pass up the number. Return when this wheel is finished (usually in seconds); do not finish in the long hours when the caller is ready (the front desk is still back, or this line is in line), return "received, in the process" and the cruise sign, use `ultronpro_read` Take it. No heavy: dialogue number,ULTRON-PRO This round of words, what this conversation is doing, where are the cursors? |
+| `ultronpro_read` | Look. ULTRON-PRO- Take it. `conversation`: new content after returning to the cursor (ULTRON-PRO Words, reports, changes in what is being done, results, documents) are not new.ULTRON-PRO When you talk, wait for something, and you come back when you have to finish it; the ordinary step is not to wake up alone, and you can give it with the next one, a lot of steps. `conversation`Lists the most recent dialogues (including those on mobile phones), each line: title, source, recent changes, what is being done. |
+| `ultronpro_file` | Send in the document, remove the outcome document and follow the current segment upload download (`PendingUploads`, `RemoteTaskFiles`). |
 
-回答 ULTRON-PRO 的问题、补一句要求、让它停下，都是 `mika_send` 发一句话，由前台按自己的规矩处理（`answer_task`、`add_to_task`、`cancel_task`）。不需要任务编号，也不用对方编 UUID。
+Answering the question, adding a request and stopping the `ultronpro_send` is a sentence that is handled by the front desk according to its own rules (`answer_task`, `add_to_task`, `cancel_task`). No task number is required, nor does UUID have to be compiled by the other side.
 
-服务端说明（`INSTRUCTIONS`）改成几句：
-- ULTRON-PRO 是用户手机上的助手；像跟人说话一样用 `mika_send` 发给它，用户的原话原样带上；
-- **ULTRON-PRO 说的话原样给用户看**，尤其是它的问题和选项、要用户在手机上做的那一步、结果，不缩写、不改写；
-- 用户在等时用 `mika_read` 跟着；用户下一句话进来时先看一眼 ULTRON-PRO 有没有新的；
-- ULTRON-PRO 提问时，用户说过的话里有答案就直接答，没有就问用户，用 `mika_send` 回；
-- 对话里可能有用户在 ULTRON-PRO 里或别的 AI 里说的话，都是同一个人，以最新的为准；
-- 付款、确认只能在手机上做。
+The service end description (`INSTRUCTIONS`) should read:
+- ULTRON-PRO is an assistant on a user phone; it is sent to it as a voice, using `ultronpro_send`, with the original user's words on it;
+- **Show the user exactly what ULTRON-PRO says**, especially its questions and options, the steps the user needs to take on the mobile phone, and the results. Do not abbreviate or rewrite;
+- Users follow with `ultronpro_read` while waiting; first look at ULTRON-PRO when the next sentence comes in;
+- When ULTRON-PRO asks a question, answer directly if there is an answer in what the user has said. If not, ask the user and use `ultronpro_send` to reply;
+- In the conversation, there may be words spoken by the user in ULTRON-PRO or other AIs. They are all spoken by the same person, whichever is latest;
+- Payment and confirmation can only be done on mobile phones.
 
-### 4. 前台知道话是从哪来的
+### 4. The front desk knows where the words come from.
 
-前台提示词里有几句是对着 App 界面说的（「进度在输入框上面」「卡片里点一下就能处理」）。像语音通话加口语风格那样，加一个入口标记：`DeskPrompt.user(…, via = "Claude")` 时多一段（`prompts/roles/front_desk_via.md`）：
+The front line contains a few words for the App interface ( "Process is on input box" "Stand in card"). Add an entry sign like voice and mouth style: `DeskPrompt.user(…, via = "Claude")` more time (`prompts/roles/front_desk_via.md`):
 
-- 用户是在 {{client}} 里跟你说话，消息由它转来，当成用户本人说的；它能替用户做决定，答不了的会去问用户；
-- 用户看不到你的卡片和进度条，回话要自己说全：在做什么、要用户做什么、在手机上哪里做；
-- 其余规矩不变。
+- The user is talking to you in {{client}}, and the message is forwarded by it and treated as what the user himself said; it can make decisions for the user, and if it cannot answer, it will ask the user;
+- Users cannot see your cards and progress bars. They have to tell you everything when they reply: what you are doing, what you want the user to do, and where to do it on the mobile phone;
+-Other rules remain unchanged.
 
-原话核对（`DeskWords`）照旧：外部发来的这段就是用户在这条会话里说的话。
+`DeskWords`: This is what the user said in this conversation.
 
-### 5. 能力和手机上一样
+### 5. The capabilities are the same as on the mobile phone
 
-外部入口只接受机主的令牌或机主授权过的 AI（现在就是这样）。**授权过的就是机主本人**：从电脑来、从别的 AI 来，和在手机上打字完全一样，没有哪件事因为来源不同而不能做，也不为某个来源单独设开关。所以它派出的任务算**机主的任务**（`RunProvenance.ownerTask`），`OriginCapabilities` 和手机上一样，包括建定时、读设备文件、生成图片音视频、推到机主的消息渠道、看和操作 ULTRON-PRO 自己的界面。对所有来源都一样的手机限制（付款只在手机上确认、ULTRON-PRO 不操作自己的设置页和应用访问页）照旧。`RunProvenance` 记一个来源（暂叫 `via`，如 `claude`），运行记录、任务卡片、「谁交来的」那行小字都看它。
+The outside entrance is only authorized by the owner or the owner. AI(Now that's it.)**The owner of the plane was the one who authorized it.**From computers, from other things AI There's nothing you can do because of the source, and there's no single switch for a source. So it's given a job.**The owner's mission.**`RunProvenance.ownerTask``OriginCapabilities` Same as on the phone, including time-setting, reading device files, generating photo videos, pushing to the owner's source, seeing and operating. ULTRON-PRO Your own interface. The same cell phone restrictions are applied to all sources.ULTRON-PRO Do not operate your own settings page and apply access pages) as is.`RunProvenance` Note a source (suspension) `via`, e.g. `claude`The line "Who sent" is read in the runbook, the mission card, and the line "Who sent it."
 
-亮屏和解锁照旧只看「设置 › 手机操作 › 亮屏和解锁」那一个开关。付款、确认、接手照旧只能在手机上做。
+The only thing that you can do is look at the switch that sets the cell phone operation, the light screen and the lock. The payment, confirmation, and taking over can only be done on the phone.
 
-### 6. 在 ULTRON-PRO 里怎么显示
+### 6. How to display in ULTRON-PRO
 
-- 外部来的对话就是普通对话，侧栏里标来源（「来自 Claude」），标题照常由前台起。
-- 气泡里是对方转来的那段话，上方一行小字「经 Claude」；前台的回话、任务卡片、结果，和在 ULTRON-PRO 里打字时一模一样。
-- 用户随时可以在手机上打开这段对话接着说：同一个前台、同一段对话、同一件任务，不存在「接手」这回事。
-- 回复里不再出现内部错误码（这是前台汇报文字本身的问题，两边一起受益）。
+- The external dialogue is the general conversation, with the sidebar marked from the source ( "from Claude") and the title starting from the front desk as usual.
+- The bubble is the same thing that the other person is saying, "ThK0KT" in the line above; the same reply, the mission card, the same result, and the same type typed in ULTRON-PRO.
+- Users can open this conversation on their phones at any time and say: "There is no such thing as "take over" from the same front desk, from the same conversation, from the same mission."
+- Internal error codes no longer appear in the reply (this is a problem with the front desk report text itself, and both parties benefit together).
 
-界面改动按惯例先出原型，确认后再写。
+Interface changes are routinely prototyped, confirmed and then written.
 
-### 7. 通知
+### 7. Notification
 
-前台的汇报在没有入口在线时交给兜底（`DeskSink`：写回会话、发通知）。外部来的对话：
+The report is posted online without access (`DeskSink`: Write back a message, send a notice)
 
-- 要用户在手机上做的（确认、接手、解锁不了）：照常通知。
-- 做完、没办成：和聊天页同一条规则，看此刻有没有人在跟。三方 AI 正在 `mika_read` 跟着这段对话，就不通知，它会自己说；没在跟（它这一轮已经结束、用户关了 Claude），就通知。不按时间算。
+- What the user needs to do on the phone (confirm, take over, unable to unlock): Notify as usual.
+- Done or not done: The same rule as the chat page, see if anyone is following you at the moment. If the third-party AI is following this conversation with `ultronpro_read`, it will not notify you. It will say it itself; if it is not following (its round has ended and the user has closed Claude), it will notify you. Not based on time.
 
-### 8. 对话怎么接
+### 8. How to answer the conversation
 
-MCP 这边没有会话（`McpRpc` 不发会话编号），靠对方带 `conversation`。对方没带时：**接着这个 AI 最近的那段对话**，不论隔了多久；只有用户说了要开新对话（对方传 `new: true`）才开新的。和用户在 ULTRON-PRO 里一直在同一段对话里聊几件事是一样的，前台本来就处理得了。
+There are no MCPs here (`McpRpc` no session number) and they're all on the other side with `conversation`. The other side is not on the side. ** goes on this AI conversation, no matter how long it lasts; only users say they want to start a new conversation (`new: true`). It's the same thing that users have been talking about in ULTRON-PRO, which is the front desk.
 
-### 9. 出问题时三方 AI 看到什么
+### 9. What does the third-party AI see when something goes wrong?
 
-都是一句能原样转给用户的话：
-- ULTRON-PRO 没配模型：「ULTRON-PRO 还没设置模型，请在手机上打开 ULTRON-PRO 设置」；
-- 手机操作没开、缺权限：前台照常回答，和在 ULTRON-PRO 里一样说缺什么、去哪开；
-- 接着的那段对话在手机上被删了：开一段新的，并说明「之前那段对话已被删除，这是新对话」；
-- ULTRON-PRO 没在运行：连不上，这一层 ULTRON-PRO 管不了，对方会报连接失败。
+It's all a word that passes to the user:
+- ULTRON-PRO does not match the model: "ULTRON-PRO has not set the model, please open the ULTRON-PRO settings on your mobile phone."
+- The mobile phone operation is not enabled and permissions are missing: the front desk will answer as usual, telling them what is missing and where to open it, just like in ULTRON-PRO;
+- The ensuing conversation was deleted from the phone: a new paragraph was added and it was stated that "the previous dialogue was deleted, this is the new dialogue" ;
+- ULTRON-PRO is not running: Unable to connect, ULTRON-PRO cannot control this layer, and the other party will report a connection failure.
 
-## 退场的东西
+## Exit stuff
 
-- **MCP 工具**：`McpTaskTools` 里的任务工具（run、status、wait、answer、steer、cancel、list、export）和挂在 MCP 上的 `PhoneTools`（亮屏解锁、通话、小应用）全部换成上面三件。这些事说一句话，前台都会去做。
-- **`RemoteTaskService` / `RemoteTasks` 这条直开任务的路**：MCP 不再用。CLI 和电脑端（`companions/mika`、`desk.js`）还在用 `/api/v1` 的 HTTP 接口，这次冻结（不加新功能、不删、不改），以后再定。
-- **小应用编写工具**（打开、保存、导入）：不留。
-- **连接电脑页「电脑交来的任务」**：改成列外部来的对话。
-- **文档**：`docs/agent-quickstart*.md`、`docs/mcp*.md`、`docs/cli*.md`、「复制给电脑上的 AI」那段话，按三件工具重写。
+- **MCP Tools**: The task tools in `McpTaskTools` (run, status, wait, answer, steward, cancel, list, export) and the `PhoneTools` (bright screen unlock, call, small application) hung on MCP are all replaced by the above three. Just say a few words and the front desk will do it.
+- **`RemoteTaskService` / `RemoteTasks` This is the straight path to the mission.**：MCP Not anymore.CLI and computer (`companions/ultronpro`、`desk.js`It's still working. `/api/v1` It's... HTTP Interface, this freeze (without new functionality, without deletion, without modification) will be finalized later.
+- **Small application writing tool** (open, save, import): None.
+- ** connects to the computer page "Culture for Handing over" **: to talk outside the column.
+- ** documents **: `docs/agent-quickstart*.md`, `docs/mcp*.md`, `docs/cli*.md`, "Send to AI on computer" are rewrited using three tools.
 
-已有的 `mcp-*` 对话留着当历史，不迁移。
+Existing `mcp-*` conversations remain history, do not migrate.
 
-## 步骤
+## Steps
 
-先改 ULTRON-PRO 本身（直接用 ULTRON-PRO 马上受益，外部入口也依赖它），再接外部。
+Change the ULTRON-PRO itself (directly using ULTRON-PRO to benefit immediately and external access depends on it) and then connect to the outside.
 
-1. **不截断、不写死**（2.5）：任务收尾规则改成「给人看的摘要 + 模型自己判断要不要成文档」；`share_file` 拆成「放进对话」和「导出」；去掉结果截断和按偏移读，前台整篇读文档；进展用原话；「做了什么」以运行记录为准；任务板改成按游标看新进展。聊天页「摘要 + 文档卡片」先出原型。
-2. **前台一轮拿出聊天页**（`DeskTurns`）：原样搬，行为不变，现有聊天页测试全过，单独验收。
-3. **对话文字**（`DeskTranscript`）：前台背景和外部入口共用，金样测试钉住输出。
-4. **外部入口**：三件工具、服务端说明（含能力索引）、入口标记、来源 `via`、机主能力、对话接续、通知规则、出错的话。核心单测 + 网关全链路测试。
-5. **ULTRON-PRO 里的显示**（「经 Claude」、侧栏来源）：先出原型，确认后改。
-6. **退场**：换掉 MCP 旧工具，冻结 HTTP 接口，改文档和「复制给电脑上的 AI」。
-7. **真机验收**（Honor，经 Tailscale 用 claude.ai 和 Today）：
-   - 交一件要几分钟的事，`mika_read` 跟到做完，结果和手机上看到的一致；
-   - 同一句话发两次，前台说「已经在做了」，不开第二件；
-   - ULTRON-PRO 提问，在 Claude 里答，任务接着做；在手机上答，Claude 读到「已回答」；
-   - 说「停下」，任务停，收尾交代两边一致；
-   - 让它建一个定时、生成一张图、读一个授权文件夹里的文件，都能做；
-   - 要确认的一步，手机通知，Claude 读到「在等你在手机上确认某某」；
-   - 在手机上打开这段对话接着说，Claude 再读能看到；
-   - Today 的 30 秒超时下，`mika_send` 和 `mika_read` 都能按时返回。
+1. ** does not cut and does not write the ** (2.5): the task end rule is changed to "A summary for people + model to decide whether or not to be a document"; `share_file` is split into "Put in dialogue" and "Export"; delete the cut and offset from the results, read the entire document in the front desk; move forward in the original language; "do what" is the basis for running records; the taskboard is changed to read new progress by cursor. The chat page "Summary + Document Card" starts with the original.
+2. ** Front desk round takes out the chat page ** (`DeskTurns`): moved as it is, behaves as it is, all the chat pages are tested and accepted separately.
+3. ** dialogue text ** (`DeskTranscript`): The front desk background and external entrance are shared, and the gold sample test nails the output.
+4. ** external entrance to **: Three tools, service-end instructions (including competency index), entry signs, source `via`, master capabilities, dialogue succession, notification rules, error. Core single + gateway full link test.
+5. **ULTRON-PRO Display in**"The Book of the Book." Claude: Prototype first, confirmed and changed.
+6. ** exits from the **: replace the old MCP tool, freeze the HTTP interface, change the document and "copy to the computer AI".
+7. ** real machine receiving ** (Honor via Tailscale with claude.ai and Today):
+   - Submit a task that takes a few minutes, `ultronpro_read` will follow until it is completed, and the result will be the same as what you see on your phone;
+   - The same sentence is sent twice, and the receptionist says "are already doing" and does not open the second;
+   - ULTRON-PRO questions, in Claude, the task goes on; on the phone, Claude reads "A answered"
+   - Say "stop," stop the mission and end it with a two-way line
+   - Allow it to create a schedule, generate a picture, and read a file in an authorized folder;
+   - The first step to confirm is a mobile phone that tells us that Claude reads "in the event that you identify something on your phone."
+   - Open this conversation on your mobile phone and continue talking, Claude can see it if he reads it again;
+   - Today's 30 seconds are running out of time and both `ultronpro_send` and `ultronpro_read` are returning on time.
 
-## 以后
+## Later
 
-消息渠道和定时任务现在也绕过前台直接开任务（`RunOrigin.Channel`、`RunOrigin.Trigger`）。走通这条路之后，它们也可以改成「把话交给这段对话的前台」：所有入口一套行为、一份代码。
+The news channels and timing missions now bypass the front desk (`RunOrigin.Channel`, `RunOrigin.Trigger`). After this route, they can also be replaced by "put the conversation to the front desk": a set of behaviours, a code for all entry points.
 
-## 代价
+## Price
 
-- 每句话多一次前台模型调用，几秒延迟，前台的 token 记在 ULTRON-PRO 用的模型上（和在 ULTRON-PRO 里打字一样）。
-- 从 Claude Code 直接粘几百 KB 代码去存小应用这类重操作变麻烦；「帮我做个小应用」让 ULTRON-PRO 自己做，本来就是 ULTRON-PRO 的能力。
+- There is one more front-end model call for each sentence, with a delay of a few seconds, and the front-end token is recorded in the model used by ULTRON-PRO (the same as typing in ULTRON-PRO).
+- The storage of such re-engineering applications from Claude Code directly glued to hundreds of KB codes is a problem; "Do me a small application" allows ULTRON-PRO to do it itself, which is already the capacity of ULTRON-PRO.
 
-## 已定（2026-12-15）
+## Determined (2026-12-15)
 
-1. 对方没带对话编号时接着这个 AI 最近的那段对话；用户说了开新对话才开新的。
-2. 授权过的来源和手机上完全一样，能力统一成一份，不为来源单独设开关。
-3. CLI 和 HTTP 接口这次冻结。
-4. 小应用编写工具不留。
-5. 三方 AI 可以替用户回答 ULTRON-PRO 的问题，它答不了的自己会问用户。
-6. 进度原样给：前台知道的（实时阶段、最近几步、在等什么、结果原文）三方 AI 全看得到。
-7. 不做多入口协调：同一段对话一个回话队列；每一轮标入口，三方 AI 知道别处说的话也是同一个人。
-8. 只给文字，不画卡片；先把文字这条路跑稳。
-9. 尽量让三方 AI 把 ULTRON-PRO 的原话不失真地给用户。
-10. 不截断、不写死：长不长、要不要成文档由模型判断；进展是原话；每一步都在（见 2.5）。
-11. 文档跟着对话存在 ULTRON-PRO 里，要时才导出到下载文件夹。
-12. `mika_read` 要紧的事立刻返回、普通进度随下一次一起给；等多久由手机定；出错时给一句能原样转给用户的话。
-13. 语音这类边角不在这次的考虑里，专注核心。
-14. 三方 AI 每次拿到对话和在办的事；能力索引在服务端说明里；相关记忆和小应用列表随 `mika_send` 那一轮返回。
-15. 进展一步不丢、不定数：前台的任务板每次给全程（它不进历史）；三方 AI 按游标看「上次之后的全部新进展」。
-16. `share_file` 拆成「放进对话」和「导出到下载」。
-17. 前台一轮先原样搬出聊天页、单独验收，再接外部入口；顺序是先改 ULTRON-PRO 本身，再接外部。
+1. The other side did not carry the dialogue number and then followed the recent AI conversation; the user said that it would be new.
+2. The authorized sources are identical to those on the mobile phone, and the capabilities are unified and do not separate switches for the source.
+3. The CLI interface with HTTP is frozen this time.
+4. The small application writing tool is not left.
+5. The three parties to AI can answer the user's question for ULTRON-PRO, and it can't answer the user itself.
+6. The progress is as follows: the three AIs known to the front desk (real time phase, recent steps, what are they waiting for, the original results) are all visible.
+7. No multi-entry coordination: one line of conversation in the same session; each wheel-marked entrance, the three parties, AI know that the same person speaks elsewhere.
+8. Text only, no cards; run the text straight ahead.
+9. Try to get three AIs to give the original ULTRON-PRO to the user without any distortion.
+10. Interrupt and do not write: Long, long, or not to document, as the model judges; progress is the original; every step is being taken (see 2.5).
+11. The document follows the dialogue in ULTRON-PRO and is exported to the download folder only when you want to.
+12. `ultronpro_read` immediately returns the urgent matter, the normal progress is given the next time; the time will be fixed by the cell phone; if there is a mistake, a sentence will be passed to the user.
+13. The edges of voice are not in this consideration, focusing on the core.
+14. The three parties, AI, return with the `ultronpro_send` round each time they get the dialogue and what they're doing; the competency index is in the service-end note; the list of associated memories and small applications is on the `ultronpro_send`.
+15. The progress is steady and uncertain: the front desk board is given the entire course (it is not going to go into history); the three AIs look at "all new developments since the last time" by their cursor.
+16. `share_file` to "Put in the dialogue" and "Export to download."
+17. The front round is moved out of the chat pages, independently checked and accepted, and then takes the external entrance; the sequence is changed to ULTRON-PRO itself, then to the external.
 
-## 实现记录（2026-12-15，第 1–4、6 步）
+## Implementation record (2026-12-15, steps 1–4, 6)
 
-- **前台一轮**：`app/frontdesk/DeskTurns.kt`。每段对话一个 `DeskLine`（回话队列、核对用的原话、执行器、起标题一次），聊天页（`DeskChatOps`）和外部入口（`ExternalDeskEntry`）都从 `MikaApp.deskTurns` 拿同一条；聊天页只剩画界面。前台模型的装配挪到 `frontdesk/TextDesk.kt`（`textDeskBrain`），外部入口带 `via`。
-- **对话文字**：`core/frontdesk/DeskTranscript.kt`。`DeskTranscript` 是一行一项的写法（`User (via Claude): …`、`Mika: …`、派出的事带 `task_id`、文件带 `file_id`，最后 `In progress:` 是任务板原样），前台背景（`LlmBrain.seed`）和 `mika_send` / `mika_read` 的返回用同一套；`DeskFeed` 是游标（看过几轮 + 每件事看过几步、什么状态），新步骤攒着、状态变了或 ULTRON-PRO 说话才算要紧。
-- **入口标记**：`Turn.via` 记这一轮经谁说的；前台提示词多一层 `roles/front_desk_via.md`（用户只看得到文字、看不到卡片和进度条，回话要说全；手机上要动手的一步说清楚去哪做），手机上打字时 `via` 为空，提示词逐字节不变。
-- **认是谁**：OAuth 授权的客户端经 `RemoteAccess.Verdict.Pass(owner, client)` → `HttpRequest.accessClient` 带进来；填令牌的用 MCP 握手报的名字。外部入口按这个键记它最近那段对话（`files/external-desk/latest.json`）。
-- **三件工具**：`core/mcp/McpDeskTools.kt`，端口是 `core/remote/ExternalDesk.kt`（core/remote 不引用 core/mcp）。`McpRpc` 改成认一个 `McpTools` 接口，支持图片内容。手机没接前台时 MCP 照常握手、一件工具也没有。
-- **通知**：AI 在 `mika_read` 里等着时挂一个跟随的前台入口，收尾汇报写进对话、不弹通知；要人在手机上动手的（`NeedsAction`）交回兜底照常通知。
-- **退场**：`McpTaskTools` 删掉；`PhoneTools`、`RemoteTaskService` 只给冻结的 HTTP 接口用。核心测试改成直接测 `PhoneTools` 和 `/api/v1`（`PhoneDeviceToolsTest`、`PhoneMiniAppToolsTest`、`RemoteHttpFlowTest`），网关全链路测试改用 `mika_send`。文档（`mcp*`、`agent-quickstart*`、`cli*`、`computer*`）和「复制给电脑上的 AI」改成 MCP 优先、三件工具的说法。
-- **和已定第 14 条的出入**：相关记忆、小应用列表没有随 `mika_send` 单独返回——前台自己的上下文里有它们，回话里用得上时前台会说；返回的就是对话文字。
-- **第 5 步**（原型 `docs/design/prototypes/2026-12-15-via-other-ai.html`）：来源小字从气泡上方挪进气泡，贴在最后一行右下角，「电脑交来」「渠道发来」「定时」同一写法；「经 …」只在来源换了的那一句写。侧栏副标题在没事在办时写来源。连接电脑页「电脑交来的任务」（开任务流水）换成「别的 AI 的对话」，点一下打开那段对话。
+- **Frontdesk Turns**: `app/frontdesk/DeskTurns.kt`. Each conversation has a `DeskLine` (reply queue, original words for verification, executor, title once), the chat page (`DeskChatOps`) and the external entry (`ExternalDeskEntry`) all take the same line from `UltronProApp.deskTurns`; the chat page only has the drawing interface. The assembly of the front-end model is moved to `frontdesk/TextDesk.kt` (`textDeskBrain`), and the external entrance is with `via`.
+- **Talk text**: `core/frontdesk/DeskTranscript.kt`. `DeskTranscript` is written line by line (`User (via Claude): …`, `ULTRON-PRO: …`, dispatched things with `task_id`, files with `file_id`, and finally `In progress:` is the original task board), foreground background (`LlmBrain.seed`) and `ultronpro_send` / `ultronpro_read` The same set is used for return; `DeskFeed` is the cursor (how many rounds have been seen + how many steps have been seen for each thing, what status), it does not matter if new steps are saved, the status changes, or ULTRON-PRO speaks.
+- **Entry mark**: `Turn.via` remembers who said this round of sutras; the front desk prompt word is an extra layer `roles/front_desk_via.md` (the user can only see the text, not the card and the progress bar, and must reply in full; on the mobile phone, you need to explain clearly where to do it one step at a time). When typing on the mobile phone, `via` is empty, and the prompt word does not change byte by byte.
+- **Who to identify**: The OAuth authorized client is brought in through `RemoteAccess.Verdict.Pass(owner, client)` → `HttpRequest.accessClient`; the name reported in the MCP handshake is used to fill in the token. The external portal presses this key to remember its most recent conversation (`files/external-desk/latest.json`).
+- **Three tools**: `core/mcp/McpDeskTools.kt`, the port is `core/remote/ExternalDesk.kt` (core/remote does not reference core/mcp). `McpRpc` was changed to recognize a `McpTools` interface to support image content. The MCP shook hands as usual when the phone was not picked up by the front desk, and there was not a single tool.
+- **Notification**: When the AI waits in `ultronpro_read`, it will hang up a follow-up front entrance, the final report will be written into the conversation, and the notification will not pop up; if the person is required to take action on the mobile phone (`NeedsAction`), it will be returned to the pocket and the notification will be issued as usual.
+- ** exits from **: `McpTaskTools` deletes; `PhoneTools`, `RemoteTaskService` only for frozen HTTP interfaces. Core testing is changed to `PhoneTools` and `/api/v1` (`PhoneDeviceToolsTest`, `PhoneMiniAppToolsTest`, `RemoteHttpFlowTest`), and the entire link test is changed to `ultronpro_send`. Documents (`mcp*`, `agent-quickstart*`, `cli*`, `computer*`) and "Replicating to computers" are replaced by MCP priority, three tools.
+- **Difference from Article 14**: Related memories and small application lists are not returned separately with `ultronpro_send` - the frontend has them in its own context, and the frontend will say it when they are needed in the reply; what is returned is the dialogue text.
+- ** 5 step ** (protocol `docs/design/prototypes/2026-12-15-via-other-ai.html`): The source small word moves into the bubble from above the bubble, and puts it on the bottom right of the last line, "Cables" "Category" "Category" comes "Strateful"; "Eyro" is only written in the same sentence as the source. The sidebar subtitles write the source when it is OK. Connecting the computer page "Culture to the mission" (opening task water) to "other AI dialogue" and click on the dialogue.
 
-### Today 实测后的两处根治（2026-12-15）
+### Today Two radical cures after actual testing (2026-12-15)
 
-- **一轮只有一句回话。** 前台一轮常走几步：先说一段、派活，看到结果再说一段。之前把每一步说的话接在一起当回话存下、交出去，第二段又从头说一遍（实测：「我来接着操作…已经开始操作了：我会…」）。现在大脑每开新一步先告诉入口（`ReplyContext.nextRound`），入口（`DeskTurns`）在这一步一开口时就换掉前面说的；这一步不开口，前面说的就是回话。聊天页、语音和外部入口都走这一份。前台提示词写明「看到工具结果后再开口，那段话就是整句回话」。
-- **等多久由手机定。** 去掉 `wait_s`：对方模型不知道自己的客户端多久会放弃（实测 Today 填到 30 秒，正撞上它 30 秒的上限，`502 in 30.051s`）。一次调用最多攥 20 秒（`ClientHolds.START_MS`）；请求的连接被对方关掉时手机看得到（`ConnectionWatch`：本机监听和经 Tailscale 的回环连接都能看到，经网关的看不到），记下这个客户端在多久时放弃，之后只攥到那之前的 3/4，记在 `external-desk/holds.json`。被掐也不丢：ULTRON-PRO 照常做，下次看从游标接上。
+- The ** round has only one comment. The ** front desk has taken a few steps: first, to say a piece, to see the results, and then to say a little bit more. The second, which was then to put everything together, was to be put back in the loop, and the second, which was to say again. (The fact is that I'm going to go back to the operation, and I'm going to start: I'm going to go to work.) Now, every new step in the brain is to tell the portal, the entrance is to change what it says; this step is not to speak, and the previous one is to speak back. This is the chat page, the voice, and the external entrance. The previous tip says, "When I see the results of the tool, that is the whole phrase."
+- **How ​​long to wait is determined by the mobile phone. ** Remove `wait_s`: The other model does not know how long it will take for its client to give up (the actual measurement of Today is filled to 30 seconds, hitting its upper limit of 30 seconds, `502 in 30.051s`). A call can be held for up to 20 seconds (`ClientHolds.START_MS`); when the requested connection is closed by the other party, the mobile phone can see it (`ConnectionWatch`: both local monitoring and loopback connections through Tailscale can be seen, but those through the gateway cannot be seen). Note down how long it takes for the client to give up. After that, it only holds 3/4 of the time before that, and records it in `external-desk/holds.json`. Don’t lose even if you get pinched: ULTRON-PRO does as usual, next time I’ll pick it up from the cursor.
 
-### 三方 AI 只交「要什么」（2026-12-15）
+### AI, three parties, only "what"
 
-Today 实测时交来的话里夹着一堆规则：「被别的任务占用就等会儿重试」「手机锁着先解锁」「需要我本人操作的先停下」「步骤：1) 点右下角「我」…」。这些 ULTRON-PRO 本来都自己处理。来源是我们自己：连接说明里列了 ULTRON-PRO 的内部规矩（付款、确认只能在手机上做），对方当成要转达的规则；连接时给了后台的整份工具清单，对方就按工具写步骤；说明只写了「原话转交」，没说为什么不用交代。改成：说明里写明交的是用户要什么、不写怎么做，并说理由（ULTRON-PRO 有整段对话，按手机上的设置自己处理重试、等待、解锁、确认）；去掉内部规矩那句；能做什么只用一句白话说几类，不再给工具清单（`ExternalDesk.capabilities` 删掉）。另一个来源是 ULTRON-PRO 失败时让对方「等占用任务结束后重新发起」，这条在后台任务那边，这次不动。
+Today The first step is to stop the phone, which I have to do to myself.1) "I" at the bottom right corner of the dot. ULTRON-PRO It was all handled by itself. It was our source: the connection is in the description. ULTRON-PRO The internal rules (payment, confirmation only on the mobile phone) are used as the rules to be transmitted; the whole list of tools is given to the backstage when connected, and the other side writes steps along the tools; the statement only says "transmitting" and does not say why. Replace with: the statement states what the user wants, does not write what he wants, and gives reasons (A/AC.254/5/Add.1, para.ULTRON-PRO There was a whole conversation, where you handled the re-testing, waiting, unlocking, confirming yourself by the cell phone set-up; the sentence of internal rules was removed; what could be done was simply a few categories in a word and no more lists of tools were given (A/CONF.157/Add.1, para.`ExternalDesk.capabilities` Delete. Another source is ULTRON-PRO When the failure was made, the other party was asked to "re-launch after the occupation of the mission" and this was left behind by the back office, this time.
 
-再测一次：用户在 Today 里只说「帮我打开懂车帝app，看看首页是啥内容」，Today 交来的话里重试、解锁这类规则没了，但还是扩写了：加了「只看不操作，不要点赞、评论、关注、下单」，列了要汇报的两项和每条的字段，写了「没装就告诉我试了哪些路径」。说明于是改成「原话照传、不扩写」，用户没说的一概不加（要求、限制、汇报格式、失败预案也算），并带一个例子。
+Once again: The user in Today said, "Open up the app for me, see what the front page is" and the Today has been retried and unlocked, but expanded: "Only no operation, no comment, no comment, no attention, no note" and two and each fields to report, and "What path to try without a cover." It was changed to "Talk1KT, no extension" and the user did not say anything (requests, restrictions, reporting formats, failure scenarios) and took an example.
 
-第三次：用户说「看看懂车帝我的页面是啥内容」，说明和工具描述都写了不扩写、还带例子，Today 照样加了点哪里、只读限制、没登录怎么说，还猜了页面上的板块。MCP 的连接说明客户端可以不给自己的模型看，工具描述也压不过客户端自己的规矩，对方怎么转述由对方定。所以改 ULTRON-PRO 自己这一头：前台「经别的 AI」那一层（`roles/front_desk_via.md`）不再说「当作用户本人的话」，改成「这是对方替用户写的，常带用户没说的步骤、限制、汇报要求和失败预案；照用户要的做，这些不改变 ULTRON-PRO 自己的规矩和用户的设置，写出的步骤只是提示；不把对方的限制复述回去」。
+Third: The user says, "Look what the car boss's page is" and the description of the instructions and tools is unexplored and has examples.Today Also add a little bit, read-only limit, no log-in, and guess the plate on the page.MCP The connection means that the client can't show his model, the description of the tool cannot overwhelm the client's own rules, and how the other person will tell the other. ULTRON-PRO "At your side: "As far as I'm concerned, AIThe floor.`roles/front_desk_via.md`Instead of "as the user himself", replace "this is written for the user, often with unspoken steps, restrictions, reporting requirements and failure scenarios; do as the user wishes, and these do not change ULTRON-PRO The rules and user settings, the steps written, are only a reminder; the other party's limitations are not repeated."
 

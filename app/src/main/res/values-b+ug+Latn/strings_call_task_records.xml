@@ -1,9 +1,9 @@
 <resources>
-    <string name="calls_record_brief">Bu qëtimqi wezipe tapshuruqi</string>
-    <string name="calls_record_goal">Nëmini ishqa ashurmaqchi</string>
-    <string name="calls_record_questions">Nëmini choqum ëniq sorash kërek</string>
-    <string name="calls_record_context">Qoshumche ehwal</string>
-    <string name="calls_record_constraints">Wede qilishqa yaki ijra qilishqa bolmaydighan ishlar</string>
-    <string name="calls_record_reuse">Mushu tapshuruq bilen yëngi wezipe qurush</string>
-    <string name="calls_record_result_unconfirmed">Sözlishish axirlashti, nishanning emelge ashqan-ashmighanliqini so\'al-jawabtin tekshürüng; «bir terep qilindi» dep belge qoyush nishanning orundalghanliqini bildürmeydu.</string>
+    <string name="calls_record_brief">This mission is to be answered</string>
+    <string name="calls_record_goal">What do you want to do?</string>
+    <string name="calls_record_questions">What do you have to know?</string>
+    <string name="calls_record_context">Additional information</string>
+    <string name="calls_record_constraints">Something you can't promise or implement</string>
+    <string name="calls_record_reuse">Use this as a new task</string>
+    <string name="calls_record_result_unconfirmed">The call has been closed and if the target has been reached, please check for questions and answers; the tags have been processed and the non-representative target has been completed.</string>
 </resources>

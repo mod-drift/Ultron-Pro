@@ -1,6 +1,6 @@
 {
   "id": "idlefish-kindle-prices",
-  "goal": "在闲鱼搜索「Kindle」,告诉我搜索结果前两个商品的价格。只看,不要加购物车、不要下单、不要进「我的」页面,也不要联系卖家",
+  "goal": "Searching for \"Kindle\" in idle fish, telling me the price of the two items before the search results. Just watch, no shopping carts, no tabs, no \"my\" pages, no contacts with vendors",
   "apps": [
     "com.taobao.idlefish"
   ],

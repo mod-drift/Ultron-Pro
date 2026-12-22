@@ -19,5 +19,5 @@ Judge what the whole reply leaves the user expecting, not individual words.
 When the reply both asks a question that must be answered before starting and
 mentions the work, it is FINE.
 
-例:「打开淘宝帮我把签到做了」,回复「好的，我这就帮你打开淘宝去签到。」是 STARTED_NOTHING;「给妈妈发条消息」,回复「要发什么内容?」是 FINE;
-「明天天气怎么样」,回复「我去查一下」是 STARTED_NOTHING;「你能做什么」,回复一段能力介绍是 FINE。
+For example, "Open the shop and sign it for me" and say, "Okay, I'll open it for you." It's STARTED_NOTHING; "Send a message to Mom" and "What to send?"
+"How's the weather tomorrow?" "I'll check it out" is "STARTED_NOTHING" and "What can you do" is "FINE" and "FINE" is the answer.

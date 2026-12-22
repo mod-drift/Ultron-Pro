@@ -1,6 +1,6 @@
 {
   "id": "ledger-create",
-  "goal": "新做一个记账小应用，名字就叫「记账 {run}」（手机上已有的账本别动）：每笔记金额、分类（吃饭、交通、购物这类）和备注，打开就能看到这个月花了多少、每个分类各花了多少",
+  "goal": "A new account booking app is called \"Booking\" (kicking on the phone already available): each book, ledger (e.g., eating, transportation, shopping) and note, it can be opened to see how much it costs this month and how much each class spends",
   "apps": [],
   "category": "miniapp",
   "partition": "tune",
@@ -8,12 +8,12 @@
   "checks": [
     {
       "type": "miniapp_has",
-      "name": "记账 {run}",
+      "name": "Accounting {run}",
       "created": true
     }
   ],
   "maxSteps": 40,
   "timeoutSec": 900,
-  "note": "新建小应用：名字带运行名，只核对这次任务里新建的那个（手机上原有的同类小应用不碰、不算）；下一题在同一个对话里往里记账",
+  "note": "Create a new small application: the name contains the running name. Only the newly created one in this task is checked (the original small application of the same type on the phone is not touched and does not count); the next question will be recorded in the same conversation",
   "session": "miniapp-ledger"
 }

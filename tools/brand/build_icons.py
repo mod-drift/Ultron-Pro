@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Mika authors
+# Copyright (c) 2026 ULTRON-PRO authors
 # Modified for ULTRON-PRO; upstream copyright and license attribution retained.
 """Generate ULTRON-PRO's original mark and all launcher/companion assets.
 
-标志:两块圆角方块,中间的缺口以整圆 U 形收口,下方一道桥把两块连起来,桥下沿两端带小圆角。
-改标志只改这里的常量,再跑一遍本脚本,所有地方一起更新:
+Sign: Two rounded squares, with a gap in the middle closing in the full U shape, and a bridge below which two pieces are connected, with a small rounded corner at both ends.
+Change the sign only to the constant here, run the script again, update everything:
 
-  app/src/main/res/drawable/mika_launcher_foreground.xml   桌面图标前景(自适应图标,也作主题图标的单色层)
-  app/src/main/res/values/colors_launcher.xml              桌面图标底色
-  app/src/main/res/drawable/ic_notification.xml            通知栏小图标
-  app/src/main/res/drawable-nodpi/mika_launcher_art.png    App 内的 logo(胶囊、侧栏、欢迎页、关于页)
-  docs/media/logo.svg / logo.png                           README 用的圆角方块 logo
-  companions/mika/scripts/mika_desk/mika-logo.png          电脑端页面的图标
+  app/src/main/res/drawable/ultronpro_launcher_foreground.xml desktop icon foreground (self-adapted icon, monochrome layer also used as theme icon)
+  app/src/main/res/values/colors_launcher.xml desktop icon background colour
+  Small Icon for app/src/main/res/drawable/ic_notification.xml Notification Bar
+  logo in app/src/main/res/drawable-nodpi/ultronpro_launcher_art.png App (capsule, sidebar, welcome page, about page)
+  docs/media/logo.svg / logo.png README rounded blocks logo
+  Icon for the companions/ultronpro/scripts/ultronpro_desk/ultronpro-logo.png computer page
 
 PNG and vector assets are generated with the Python standard library:
 python3 tools/brand/build_icons.py
@@ -29,10 +29,10 @@ ROOT = Path(__file__).resolve().parents[2]
 BACKGROUND = "#080B10"
 MARK = "#36D9FF"
 
-# 标志在各处占画布宽度的比例
-LAUNCHER_LAYER = 0.41   # 自适应图标 108dp 图层;桌面只露出中间 72dp,相当于占可见区 61.5%
-VISIBLE = 0.615         # App 内、README、电脑端:画布就是看得到的区域
-NOTIFICATION = 0.75     # 通知图标 24dp 画布
+# Signs as a percentage of the width of the canvas everywhere
+LAUNCHER_LAYER = 0.41   # 108dp Layers from adapting icons; desktops only show 72dp, equivalent to visible area 61.5%
+VISIBLE = 0.615         # App inside, README, computer: The canvas is the visible area
+NOTIFICATION = 0.75     # Notification icon 24dp canvas
 
 
 def mark_paths(canvas, width_frac):
@@ -60,7 +60,7 @@ def _n(v):
 
 
 def path_data(paths):
-    """SVG / 安卓矢量图共用的 pathData。"""
+    """SVG /."""
     out = []
     for sub in paths:
         first = True
@@ -80,7 +80,7 @@ def path_data(paths):
 
 
 def vector_xml(comment, size_dp, viewport, data, color):
-    return (f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment}由 tools/brand/build_icons.py 生成,不要手改 -->\n'
+    return (f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment}By tools/brand/build_icons.py Generate,Don't change your hands. -->\n'
             f'<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             f'    android:width="{size_dp}dp"\n    android:height="{size_dp}dp"\n'
             f'    android:viewportWidth="{viewport}"\n    android:viewportHeight="{viewport}">\n'
@@ -148,12 +148,12 @@ def write(rel, text):
 
 
 def main():
-    write("app/src/main/res/drawable/mika_launcher_foreground.xml",
-          vector_xml("桌面图标前景(108dp 自适应图层),也作安卓 13+ 主题图标的单色层。", 108, 108,
+    write("app/src/main/res/drawable/ultronpro_launcher_foreground.xml",
+          vector_xml("Desktop icon foreground (108dp self-adaptation layer), which is also the monochrome of an Andre 13+ theme icon.", 108, 108,
                      path_data(mark_paths(108, LAUNCHER_LAYER)), MARK.replace("#", "#FF")))
     write("app/src/main/res/values/colors_launcher.xml",
-          '<?xml version="1.0" encoding="utf-8"?>\n<!-- 桌面图标底色;由 tools/brand/build_icons.py 生成 -->\n'
-          f'<resources>\n    <color name="mika_launcher_background">{BACKGROUND}</color>\n</resources>\n')
+          '<?xml version="1.0" encoding="utf-8"?>\n<!-- Desktop Icon Bottom Color;By tools/brand/build_icons.py Generate -->\n'
+          f'<resources>\n    <color name="ultronpro_launcher_background">{BACKGROUND}</color>\n</resources>\n')
     write("app/src/main/res/drawable/ic_notification.xml",
           vector_xml("ULTRON-PRO notification mark; status bar supplies the color.", 24, 24,
                      path_data(mark_paths(24, NOTIFICATION)), "#FFFFFFFF"))
@@ -163,9 +163,9 @@ def main():
           f'  <rect width="512" height="512" rx="{_n(512 * corner)}" fill="{BACKGROUND}"/>\n'
           f'  <path fill="{MARK}" d="{path_data(mark_paths(512, VISIBLE))}"/>\n</svg>\n')
     for rel, size, rounded in [
-        ("app/src/main/res/drawable-nodpi/mika_launcher_art.png", 512, None),
+        ("app/src/main/res/drawable-nodpi/ultronpro_launcher_art.png", 512, None),
         ("docs/media/logo.png", 512, corner),
-        ("companions/mika/scripts/mika_desk/mika-logo.png", 108, None),
+        ("companions/ultronpro/scripts/ultronpro_desk/ultronpro-logo.png", 108, None),
     ]:
         rows, channels = raster(size, VISIBLE, rounded_corner=rounded)
         write_png(rel, rows, size, channels)

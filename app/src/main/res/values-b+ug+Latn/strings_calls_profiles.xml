@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_voice_service">Heqiqiy waqitliq awaz mulazimiti</string>
-    <string name="calls_voice_profiles_intro">Bir qanche yürüsh heqiqiy waqitliq awaz seplimisini saqlighili bolidu. Tëlëfon ëlish we tëlëfon qilishta köngüldiki halette oxshash bir yürüsh ishlitilidu, ayrim bir qëtimliq tëlëfon qilishta bashqisini tallighili bolidu.</string>
-    <string name="calls_voice_selected">Nöwettiki köngüldiki seplime</string>
-    <string name="calls_voice_status_untested">Ulinish sinalmidi</string>
-    <string name="calls_voice_status_tested">Ulinish sinaldi</string>
-    <string name="calls_voice_select">Köngüldiki qilish</string>
-    <string name="calls_voice_delete">Seplimini öchürüsh</string>
-    <string name="calls_voice_delete_confirm">«%1$s» we mushu üskünide saqlan\'ghan kimlik uchurini öchüremsiz? Mewjut sözlishish xatiriliri öchürülmeydu.</string>
-    <string name="calls_voice_test">Ulinishni sinash</string>
-    <string name="calls_voice_testing">Siniliwatidu…</string>
-    <string name="calls_voice_add">Heqiqiy waqitliq awaz seplimisi qoshush</string>
-    <string name="calls_voice_edit">Heqiqiy waqitliq awaz seplimisini tehrirlesh</string>
-    <string name="calls_voice_name">Seplime nami</string>
-    <string name="calls_voice_endpoint">Ulanma adrësi (wss)</string>
-    <string name="calls_voice_model">Heqiqiy waqitliq söhbet modëli</string>
-    <string name="calls_voice_default_name">Köngüldiki heqiqiy waqitliq awaz</string>
-    <string name="calls_voice_protocol">Bir gewdileshken heqiqiy waqitliq awaz: tonush, söhbet we awaz chiqirishni oxshash bir mulazimet tamamlaydu.</string>
-    <string name="calls_voice_credentials_keep">Bosh qaldurulsa saqlan\'ghan kimlik uchuri saqlap qëlinidu; yëngi kimlik uchuri toldurulsa eslidiki qimmetning ornini alidu hemde ulinishni qayta sinash kërek bolidu.</string>
+    <string name="calls_voice_service">Real-time voice services</string>
+    <string name="calls_voice_profiles_intro">You can save multiple real-time voice profiles. Listen and dial the default to use the same set, and you can choose between one call and one call.</string>
+    <string name="calls_voice_selected">Current Default Configuration</string>
+    <string name="calls_voice_status_untested">To be tested for connection</string>
+    <string name="calls_voice_status_tested">Connection tested</string>
+    <string name="calls_voice_select">Set as Default</string>
+    <string name="calls_voice_delete">Remove Configuration</string>
+    <string name="calls_voice_delete_confirm">Do you want to delete "%1$s" and the proof to keep it on this machine? The already available call log will not be deleted.</string>
+    <string name="calls_voice_test">Test Connection</string>
+    <string name="calls_voice_testing">Testing..</string>
+    <string name="calls_voice_add">Add Real-Time Voice Configuration</string>
+    <string name="calls_voice_edit">Edit Real-Time Voice Configuration</string>
+    <string name="calls_voice_name">Configure Name</string>
+    <string name="calls_voice_endpoint">Interface Address (wss)</string>
+    <string name="calls_voice_model">Real-time dialogue model</string>
+    <string name="calls_voice_default_name">Default Real-Time Voice</string>
+    <string name="calls_voice_protocol">Integrated real-time voice: Recognition, dialogue and sound are done by the same service.</string>
+    <string name="calls_voice_credentials_keep">Leave blanks and keep the supporting documents; fill in new certificates replaces the original values and requires retesting the connection.</string>
 </resources>

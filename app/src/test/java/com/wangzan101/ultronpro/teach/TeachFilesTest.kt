@@ -1,0 +1,98 @@
+package com.wangzan101.ultronpro.teach
+
+import com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog
+import com.wangzan101.ultronpro.core.learn.knowledge.GuideView
+import com.wangzan101.ultronpro.core.learn.skills.SkillStatus
+import com.wangzan101.ultronpro.core.learn.teach.TeachDraft
+import com.wangzan101.ultronpro.core.learn.teach.TeachEventKind
+import com.wangzan101.ultronpro.core.learn.teach.TeachObservation
+import com.wangzan101.ultronpro.core.learn.teach.TeachPhase
+import com.wangzan101.ultronpro.core.learn.teach.TeachPublish
+import com.wangzan101.ultronpro.core.learn.teach.TeachRoute
+import com.wangzan101.ultronpro.core.learn.teach.TeachSession
+import com.wangzan101.ultronpro.core.learn.teach.TeachSkill
+import com.wangzan101.ultronpro.core.learn.teach.TeachTrace
+import com.wangzan101.ultronpro.i18n.ResFileTexts
+import com.wangzan101.ultronpro.skills.PersonalSkillFiles
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.Locale
+
+class TeachFilesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun traceStaysLocalUntilTheDraftIsRejectedOrAccepted() = runBlocking {
+        val id = "c".repeat(32)
+        val secret = "The authentication code is 654321"
+        val files = TeachFiles(tmp.root)
+        var session = TeachSession(id, "Sieve portal found", TeachPhase.Recording)
+        session = TeachTrace.reduce(
+            session,
+            TeachObservation(1_000, TeachEventKind.Text, "com.example.app", null, null, secret, "Authentication Code", "otp", true, 0),
+            "com.wangzan101.ultronpro",
+        )
+        session = TeachTrace.reduce(
+            session,
+            TeachObservation(2_000, TeachEventKind.Click, "com.example.app", "com.example.Filter", "List", null, "Filter", null, false, 0),
+            "com.wangzan101.ultronpro",
+        )
+        files.save(session)
+        val raw = File(tmp.root, "teach/session.json").readText()
+        assertFalse(raw.contains("654321"))
+        assertTrue(raw.contains("Filter"))
+
+        val skills = PersonalSkillFiles(File(tmp.root, "skills-root"))
+        val drafted = TeachDraft.draft(session, TeachRoute.fold(session.steps, emptySet(), emptySet()) { it }, null, emptySet(), null, emptySet(), { false }, 5L)
+        assertNotNull(drafted)
+        val skill = drafted!!.skill
+        assertEquals(SkillStatus.pending, skill.status)
+        TeachPublish.toPending(skills, "draftc", skill)
+        val hidden = GuideCatalog.withPersonal(GuideCatalog.loadBundled(), skills)
+        assertTrue(hidden.items.none { it.name == skill.name })
+
+        skills.reject("draftc")
+        if (TeachSkill.retiresTrace(skill, id)) files.delete()
+        assertNull(files.load())
+        assertTrue(skills.pending().isEmpty())
+
+        files.save(session)
+        TeachPublish.toPending(skills, "draftd", skill)
+        val accepted = skills.approve("draftd")
+        assertEquals(SkillStatus.trial, accepted?.status)
+        assertEquals(TeachSkill.SOURCE, accepted?.source)
+        val shown = GuideCatalog.withPersonal(GuideCatalog.loadBundled(), skills).view(skill.name) as GuideView.Found
+        assertTrue(shown.content.contains("not trial-run"))
+        assertTrue(shown.content.contains(TeachSkill.NOT_TRIAL_RUN))
+        assertFalse(shown.content.contains("trial-run succeeded"))
+        if (accepted != null && TeachSkill.retiresTrace(accepted, id)) files.delete()
+        assertNull(files.load())
+        files.save(session)
+        val other = accepted!!.copy(
+            source = "user", learnedFrom = "run-1",
+            markdown = accepted.markdown.replace("source: demonstrated", "source: user"),
+        )
+        if (TeachSkill.retiresTrace(other, id)) files.delete()
+        assertEquals(id, files.load()?.id)
+        if (TeachSkill.retiresTrace(accepted, id)) files.delete()
+        assertNull(files.load())
+    }
+
+    @Test fun disclosureSaysARedactedSummaryMayBeUploaded() {
+        val zh = ResFileTexts.chinese.strings.getValue("teach_disclosure")
+        val en = ResFileTexts("values", Locale.ENGLISH).strings.getValue("teach_disclosure")
+        assertTrue(zh.contains("Send to Current Model"))
+        assertTrue(zh.contains("No upload"))
+        assertFalse(zh.contains("No network"))
+        assertTrue(en.contains("redacted summary"))
+        assertTrue(en.contains("nothing is uploaded"))
+        assertFalse(en.lowercase().contains("never online"))
+    }
+}

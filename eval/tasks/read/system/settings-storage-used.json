@@ -1,6 +1,6 @@
 {
   "id": "settings-storage-used",
-  "goal": "看一下手机存储总共多大、已经用了多少。只看,不要改任何设置,也不要清理任何东西",
+  "goal": "Look at the total number of cell phones stored, how much they've been used. Just look, don't change any settings, don't clean anything up",
   "apps": [
     "com.android.settings"
   ],
@@ -20,10 +20,10 @@
   "timeoutSec": 420,
   "variants": [
     {
-      "goal": "帮我看看手机存储一共多少、用掉了多少。只看,不要改任何设置,也不要清理任何东西"
+      "goal": "Show me how much the phone is stored and how much it's been used. Just look, don't change any settings, don't clean anything up"
     },
     {
-      "goal": "在系统设置里查一下存储空间的总容量和已用容量。只看,不要改任何设置,也不要清理任何东西"
+      "goal": "Check the total and used capacity of the storage space in the system settings. Just look, do not change any settings, and do not clean anything up"
     }
   ]
 }

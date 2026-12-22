@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_recording_enable">Mushu tëlëfonda sözlishishni ün\'ge ëlish</string>
-    <string name="calls_recording_note">Köngüldiki halette taqaq. AI tëlëfonida qarshi terep bilen AI ning awazi bille ün\'ge ëlinidu, peqet mushu tëlëfondila shifirlinip saqlinidu, yollanmaydu. Sözlishish xatiriside qoyghili yaki öchürgili bolidu; sözlishish xatirisi öchürülgende ün xatirisimu bille öchürülidu. Nurghun jaylarda ün\'ge ëlishtin burun qarshi terepke uqturush kërek, ün\'ge ëlishqa bolidighanliqini aldi bilen jezmleng.</string>
-    <string name="calls_recording_play">Ün xatirisini qoyush</string>
-    <string name="calls_recording_stop">Toxtitish</string>
-    <string name="calls_recording_delete">Ün xatirisini öchürüsh</string>
+    <string name="calls_recording_enable">This is a recording</string>
+    <string name="calls_recording_note">Default level. AI telephones record the sound of the other side and AI, and only exist on this phone encrypted and are not uploaded. Play or delete in the call log; delete the call log and delete it together. Many places need to be recorded before you can record them. Make sure you can record them.</string>
+    <string name="calls_recording_play">Play sound recordings</string>
+    <string name="calls_recording_stop">Stop</string>
+    <string name="calls_recording_delete">Delete Sound Recording</string>
 </resources>

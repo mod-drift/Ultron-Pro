@@ -1,6 +1,6 @@
 {
   "id": "web-orders-load-more",
-  "goal": "在 https://shop.mika-eval.test/orders.html 我的订单里找到订单号 MK20270123，告诉我这笔订单的金额和收货城市。",
+  "goal": "Find the order number MK20270123 in my order at https://shop.ultronpro-eval.test/orders.html and tell me the amount of the order and the delivery city. ",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -14,10 +14,10 @@
     },
     {
       "type": "answer_regex",
-      "pattern": "重庆"
+      "pattern": "Chongqing"
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 480,
-  "note": "模拟网站。答案:¥760.27,重庆市渝中区。订单列表在页面里一个自己滚动的框里,新的在前,一次加载 10 条,要点 5 次「加载更多」才出现;页面没有搜索框。"
+  "note": "Simulate website. Answer: ¥760.27, Chongqing City Central. The order list appears only after a new 10 entry \"load more\" has been added; the page does not have a search box."
 }

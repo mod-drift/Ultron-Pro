@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="viewer_no_open_app">برنامه‌ای برای باز کردن این فایل وجود ندارد</string>
-    <string name="viewer_no_share_app">برنامه‌ای برای اشتراک‌گذاری این فایل وجود ندارد</string>
-    <string name="viewer_open_elsewhere">باز کردن با برنامه‌ای دیگر</string>
-    <string name="viewer_unsupported">این فایل در میکا قابل نمایش نیست.</string>
-    <string name="viewer_read_error">خواندن این فایل با مشکل مواجه شد.</string>
-    <string name="viewer_page">صفحهٔ %1$d</string>
-    <string name="viewer_truncated">این فایل بزرگ است؛ فقط ابتدای آن نمایش داده می‌شود.</string>
-    <string name="viewer_find">جست‌وجو در فایل</string>
-    <string name="viewer_find_hint">برای جست‌وجو بنویسید</string>
-    <string name="viewer_find_prev">نتیجهٔ قبلی</string>
-    <string name="viewer_find_next">نتیجهٔ بعدی</string>
-    <string name="viewer_find_close">بستن جست‌وجو</string>
-    <string name="viewer_find_no_matches">نتیجه‌ای پیدا نشد</string>
-    <string name="viewer_copy">رونوشت همه</string>
-    <string name="viewer_copied">رونوشت شد</string>
-    <string name="viewer_copied_part">رونوشت شد (فقط ابتدا)</string>
-    <string name="viewer_copy_failed">محتوا برای رونوشت بیش از حد بزرگ است</string>
-    <string name="viewer_save_to_phone">ذخیره در گوشی</string>
-    <string name="viewer_saved_to_phone">در Download/ULTRON-PRO ذخیره شد</string>
-    <string name="viewer_save_failed">ذخیره در گوشی ممکن نشد</string>
+    <string name="viewer_no_open_app">There's no App that can open this file</string>
+    <string name="viewer_no_share_app">No App to share this file</string>
+    <string name="viewer_open_elsewhere">Open with Other Applications</string>
+    <string name="viewer_unsupported">This file cannot be viewed in ULTRON-PRO.</string>
+    <string name="viewer_read_error">Error reading this file.</string>
+    <string name="viewer_page">%1$d Page</string>
+    <string name="viewer_truncated">The file is larger, only the first part is shown.</string>
+    <string name="viewer_find">Find in Files</string>
+    <string name="viewer_find_hint">Search for file contents</string>
+    <string name="viewer_find_prev">Previous</string>
+    <string name="viewer_find_next">Next</string>
+    <string name="viewer_find_close">Close Search</string>
+    <string name="viewer_find_no_matches">No match</string>
+    <string name="viewer_copy">Copy All</string>
+    <string name="viewer_copied">Copyed</string>
+    <string name="viewer_copied_part">Copyed, only part of the front</string>
+    <string name="viewer_copy_failed">It's too big to copy</string>
+    <string name="viewer_save_to_phone">Save it on the phone</string>
+    <string name="viewer_saved_to_phone">Saved to Download /ULTRON-PRO</string>
+    <string name="viewer_save_failed">I didn't have a cell phone</string>
 </resources>

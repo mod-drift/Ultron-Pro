@@ -1,9 +1,9 @@
 <resources>
-    <string name="calls_record_brief">Instruksi tugas ini</string>
-    <string name="calls_record_goal">Hasil yang diinginkan</string>
-    <string name="calls_record_questions">Pertanyaan yang harus diajukan</string>
-    <string name="calls_record_context">Latar belakang</string>
-    <string name="calls_record_constraints">Batas janji dan tindakan</string>
-    <string name="calls_record_reuse">Buat tugas baru dengan instruksi ini</string>
-    <string name="calls_record_result_unconfirmed">Panggilan berakhir. Periksa percakapan untuk memastikan hasilnya; tanda sudah ditangani tidak berarti tujuan telah tercapai.</string>
+    <string name="calls_record_brief">This mission is to be answered</string>
+    <string name="calls_record_goal">What do you want to do?</string>
+    <string name="calls_record_questions">What do you have to know?</string>
+    <string name="calls_record_context">Additional information</string>
+    <string name="calls_record_constraints">Something you can't promise or implement</string>
+    <string name="calls_record_reuse">Use this as a new task</string>
+    <string name="calls_record_result_unconfirmed">The call has been closed and if the target has been reached, please check for questions and answers; the tags have been processed and the non-representative target has been completed.</string>
 </resources>

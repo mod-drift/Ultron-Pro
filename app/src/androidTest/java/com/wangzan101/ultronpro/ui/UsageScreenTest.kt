@@ -1,0 +1,156 @@
+package com.wangzan101.ultronpro.ui
+
+import com.wangzan101.ultronpro.ChineseUi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wangzan101.ultronpro.core.model.usage.UsageCounts
+import com.wangzan101.ultronpro.core.model.usage.UsageKey
+import com.wangzan101.ultronpro.core.model.usage.UsageLedger
+import com.wangzan101.ultronpro.core.model.usage.UsagePurpose
+import com.wangzan101.ultronpro.core.model.usage.UsageQuery
+import com.wangzan101.ultronpro.core.model.usage.UsageRange
+import com.wangzan101.ultronpro.core.model.usage.UsageReport
+import com.wangzan101.ultronpro.core.model.usage.UsageRow
+import com.wangzan101.ultronpro.core.model.usage.UsageSnapshot
+import com.wangzan101.ultronpro.ui.theme.UltronProTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import com.wangzan101.ultronpro.settings.ui.UsageContent
+import com.wangzan101.ultronpro.settings.ui.UsageCopy
+import com.wangzan101.ultronpro.settings.ui.UsagePreset
+
+@RunWith(AndroidJUnit4::class)
+class UsageScreenTest {
+    @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
+
+    @get:Rule val compose = createComposeRule()
+
+    private val now = Instant.parse("2026-10-27T10:00:00Z")
+    private val today = LocalDate.of(2026, 10, 27)
+    private val h = now.toEpochMilli() / UsageLedger.HOUR_MS
+
+    private fun row(provider: String, model: String, purpose: UsagePurpose, input: Long, output: Long, calls: Long = 1, missing: Long = 0) =
+        UsageRow(h, UsageKey(provider, model, purpose), UsageCounts(input, output, cached = input / 2, calls = calls, callsWithoutUsage = missing))
+
+    private val snapshot = UsageSnapshot(
+        listOf(
+            row("p1", "chat-large", UsagePurpose.Main, 80_000, 20_000, calls = 5, missing = 2),
+            row("p1", "chat-large", UsagePurpose.Light, 10_000, 5_000, calls = 3),
+            row("p1", "chat-small", UsagePurpose.Vision, 3_000, 1_000),
+            row("old", "legacy", UsagePurpose.Main, 500, 100),
+        ),
+        mapOf("old" to "Old service provider"),
+    )
+
+    private fun report(range: UsageRange = UsageRange.LastDays(7)): UsageReport =
+        UsageQuery.report(snapshot, range, now, ZoneOffset.UTC, mapOf("p1" to "Service provider A"))
+
+    private fun content(
+        r: UsageReport = report(), preset: UsagePreset = UsagePreset.Week, dark: Boolean = false,
+        onPreset: (UsagePreset) -> Unit = {}, onPickCustom: () -> Unit = {},
+    ) {
+        compose.setContent {
+            UltronProTheme(dark = dark) { UsageContent(r, preset, today, null, onPreset, onPickCustom, onSelect = {}, onBack = {}) }
+        }
+    }
+
+    @Test
+    fun showsTotalTrendRankingsAndNotes() {
+        content()
+        compose.onNodeWithText("10 Month – Today").assertIsDisplayed()
+        compose.onNodeWithText("Total usage").assertIsDisplayed()
+        compose.onNodeWithTag("usage-total").assertTextEquals("12 10,000")
+        compose.onNodeWithText("10 times").assertIsDisplayed()
+        compose.onNodeWithText("Chile").assertIsDisplayed()
+        compose.onNodeWithTag("usage-chart").assertIsDisplayed()
+        compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("I'll light a model of it").assertExists()
+        // Legends, service providers lined up, capsules one by one
+        compose.onAllNodesWithText("Old service provider (deleted)").assertCountEquals(3)
+        compose.onNodeWithTag("usage-rank-model-p1-chat-large").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("usage-rank-model-old-legacy").assertExists()
+        compose.onNodeWithText("There are 2 calls that are not reported and are not counted.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(UsageCopy.NOTE).performScrollTo().assertIsDisplayed()
+        // Regardless of purpose
+        compose.onAllNodesWithText("Main Model").assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingAColumnShowsItsBreakdown() {
+        content(report(UsageRange.LastDays(1)), dark = true)
+        compose.onAllNodesWithTag("usage-chart-tip").assertCountEquals(0)
+        compose.onNodeWithTag("usage-chart").performClick()
+        compose.onNodeWithTag("usage-chart-tip").assertIsDisplayed()
+        compose.onNodeWithText("10 Month 27 Day KK2KT million").assertIsDisplayed()
+        compose.onNodeWithText("Servicer A-11.9 million").assertIsDisplayed()
+    }
+
+    @Test
+    fun presetsAreReportedAndCustomAsksForDates() {
+        val picked = mutableListOf<UsagePreset>()
+        content(onPreset = { picked += it })
+        compose.onNodeWithTag("usage-range-Day").performClick()
+        compose.onNodeWithTag("usage-range-Custom").performClick()
+        assertEquals(listOf(UsagePreset.Day, UsagePreset.Custom), picked)
+        compose.onAllNodesWithTag("usage-change-dates").assertCountEquals(0)
+    }
+
+    @Test
+    fun customRangeOffersChangeDates() {
+        var custom = 0
+        content(report(UsageRange.Custom(LocalDate.of(2026, 10, 1), today)), UsagePreset.Custom, onPickCustom = { custom++ })
+        compose.onNodeWithText("10 month – 10 month – 27 day").assertIsDisplayed()
+        compose.onNodeWithTag("usage-change-dates").performClick()
+        assertEquals(1, custom)
+    }
+
+    @Test
+    fun emptyRangeShowsEmptyState() {
+        content(UsageQuery.report(UsageSnapshot.EMPTY, UsageRange.Last24Hours, now, ZoneOffset.UTC, emptyMap()), UsagePreset.Day, dark = true)
+        compose.onNodeWithTag("usage-empty").assertIsDisplayed()
+        compose.onNodeWithText(UsageCopy.EMPTY_TITLE).assertIsDisplayed()
+        compose.onAllNodesWithTag("usage-chart").assertCountEquals(0)
+        compose.onAllNodesWithTag("usage-missing").assertCountEquals(0)
+    }
+
+    /** Click on a company in the ranking to select it (click Cancel again), and only this company will be listed in the model ranking; capsules and rankings are the same choice, and the total usage remains unchanged. */
+    @Test
+    fun selectingAProviderNarrowsTheModelRanking() {
+        var selected by mutableStateOf<String?>(null)
+        val r = report()
+        compose.setContent {
+            UltronProTheme { UsageContent(r, UsagePreset.Week, today, selected, onPreset = {}, onPickCustom = {}, onSelect = { selected = it }, onBack = {}) }
+        }
+        compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().performClick()
+        assertEquals("p1", selected)
+        compose.onNodeWithTag("usage-total").assertTextEquals("12 10,000")
+        compose.onAllNodesWithTag("usage-rank-model-old-legacy").assertCountEquals(0)
+        compose.onNodeWithTag("usage-chip-p1").performScrollTo().assertIsSelected()
+
+        compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().performClick()
+        assertEquals(null, selected)
+        compose.onNodeWithTag("usage-chip-old").performScrollTo().performClick()
+        assertEquals("old", selected)
+        compose.onAllNodesWithTag("usage-rank-model-p1-chat-large").assertCountEquals(0)
+        compose.onNodeWithTag("usage-chip-all").performScrollTo().performClick()
+        assertEquals(null, selected)
+    }
+}

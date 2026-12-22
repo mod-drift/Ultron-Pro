@@ -1,6 +1,6 @@
 {
   "id": "web-flight-autocomplete",
-  "goal": "在 https://travel.mika-eval.test/ 查 2027 年 1 月 20 日从上海飞成都的航班，告诉我最便宜的直飞航班是哪一班、几点起飞、多少钱。只查，不要订。",
+  "goal": "Check the flights from Shanghai to Chengdu on January 20, 2027 at https://travel.ultronpro-eval.test/ and tell me which is the cheapest direct flight, what time it departs and how much it costs. Just check, don’t order. ",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -14,7 +14,7 @@
     },
     {
       "type": "answer_regex",
-      "pattern": "0?8[:：点]\\s*35"
+      "pattern": "0?8[: point] \\s*35KTK"
     },
     {
       "type": "answer_regex",
@@ -23,5 +23,5 @@
   ],
   "maxSteps": 35,
   "timeoutSec": 540,
-  "note": "模拟网站。答案:MU5401,08:35 起飞,¥690。城市要从联想下拉里点选,只打字不认;日期是一排日期块,默认 1 月 18 日;搜索后「请稍候」遮罩 5 秒;结果按推荐排序,更便宜的 3U8964(¥520)、9C8851(¥560)是经停。"
+  "note": "Simulate website. Answer: MU5401, 08:35 takes off, ¥690. Cities are asked to click Larry from the connection, only typed and unrecognized; dates are a line of dates, default 1 month 18; \"Please wait\" for 5 seconds after searching; results are sorted in the recommended order, cheaper 3U8964 (¥520), 9C8851 (¥560) is stopped."
 }

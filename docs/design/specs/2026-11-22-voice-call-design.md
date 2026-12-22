@@ -1,77 +1,77 @@
-# 应用内实时语音通话 · 设计(全量一次做齐)
+# In-app real-time voice call · Design (all done at once)
 
-日期:2026-11-22
-状态:待批准
-调研底稿:会话内调研笔记(同源参考实现 PR 全链精读 + 本仓库引擎层比对;笔记不入库,结论已全部落入本规格)
+Date: 2026-11-22
+Status: Pending approval
+Research background: Research notes in the session (source reference to PR full chain reading + engine layer matching in the warehouse; notes are not in the library and conclusions are all in this specification)
 
-## 意图与为什么
+## Intention and Why
 
-在 App 内与助手实时语音对话,**并且能语音办事**:全双工、可打断、可免提、前台服务保活;用户说的事经严格安全闸交给既有任务体系执行,进度在通话面板滚动,结果由模型复述;通话文字落回会话。
-引擎层(`VolcRealtimeClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`)本仓库已有且比参考实现更新——**不移植对方客户端**(那是我们旧引擎的分叉,移植等于降级);增量集中在壳、安全闸、路由与 UI,约 1,600–1,900 行新码 + 600–800 行测试。
-用户已拍板:不分期,一次做齐;worktree 隔离执行。
+In App, talk to the assistant in real time, ** and can do voice-based **: double-working, cut-off, speaker-free, front-office service maintenance; user-speaks to the task system, with strict security doors to execute the work, progress rolling on the panel, with results repeated in the model; call text falling back.
+Engine layer (`VolcRealtimeClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`) The original warehouse of the engine store — ** does not transplant the other client, ** (that is the split fork of our old engine, the transplant is equivalent to a downgrade); incremental concentration on shell, safety gate, route and UI, approximately 1,600/1,900 line code + 600-800 test.
+User boarded: Do it all at once, regardless of duration; worktree isolated.
 
-## 验收(全部门槛)
+## Acceptance (all thresholds)
 
-1. JVM 全绿:安全闸全分支、状态机迁移、协议帧(假服务)、路由决策、转写聚合、回声守卫、背压。
-2. androidTest 冒烟:通话页全链(连接→听→播音→打断→挂断→重试→上限)+ 权限拒绝路径 + 假任务执行路由。
-3. **真机音频矩阵(硬门槛)**:扬声器/听筒/蓝牙耳机 × 打断/回声;VOICE_COMMUNICATION 可用性与 AEC;isSilenced;热插拔;来电中断;焦点被抢;锁屏行为;回声守卫误拦/漏拦实测。
-4. **语音办事全链路真机验证**:说一句话→执行→状态行→复述;防误执行(伪造 function_call、回声冒充指令、跨轮重放)全部不生效。
+1. JVM Green: All branches of security gate, movement of the status plane, frame of agreement (false service), route decision, transliteration, echo watch, back pressure.
+2. androidTest smoke: full chain of telephone pages (connection to sound-show breaker cap) + permission to refuse path + false task execution route.
+3. ** Real Audio Matrix (hard threshold) **: Voicer / Bluetoothphone x Interrupted / echo; VOICE_COMMUNICATION usability and AEC; isSilenced; Hot-plug; call interruption; focus being robbed; lock-screen behaviour; echo guards stopping / leaks.
+4. ** voice-services whole-link validation of **: a sentence recapitulating the execution status; all wrongful execution (forgery of function_call, echo-activation command, multi-wheel replay) is not effective.
 
-## 功能语义(UX 全链路)
+## Functional semantics (UX full link)
 
-- **入口**:聊天输入栏听筒按钮(与按住说话共存,进通话模式);悬浮胶囊菜单「语音聊天」显式 intent 直开。前置 = 实时语音凭据已配置(复用 AI 电话配置)+ 麦克风权限。系统数字助手入口与我们 IA 不同,本规格不做。
-- **权限流**:通话面板里用户点按钮才请求 RECORD_AUDIO(不自动弹);拒绝后按钮变「去设置」跳应用详情页,ON_RESUME 重查;凭据缺失时按钮跳实时语音配置页。
-- **接通**:Connecting(可取消)→ 等界面 RESUMED(3 秒未回前台报「请回到前台」)→ 麦克风型前台服务拿租约 → 申请音频焦点 → 开麦校验(首块 3 秒内非空且未被系统静音)→ 扬声器起播 → 本地两音提示音 → 每次会话只播一次问候语 → 「已连接」绿点 + mm:ss 计时 + 红色挂断钮。
-- **对话**:用户说话 → 服务端 VAD 出转写 → 模型被提示词约束:对每段完整话语只调一个 `mika_request` 工具并沉默 → App 侧严格校验后交给既有聊天/工作入口执行 → 进度以短状态行滚动(最多 12 行,不含坐标/日程标题等细节)→ 结果作为 function result 回模型 → 模型只复述结果一次。面板有文字输入框,打字与说话同路。
-- **打断(barge-in)**:用户一开口(服务端 speech_started)→ 播放队列代次作废 + AudioTrack pause/flush/play + 取消尚未完成的本地任务(不声称撤销已生效操作)。
-- **免提**:Android 12+ `setCommunicationDevice`(有线/蓝牙耳机优先于听筒;没有私密听音设备时留扬声器),更老系统用 speakerphone 开关;选中态读系统实际通信设备,热插拔经 AudioDeviceCallback 刷新;挂断恢复原音频模式。
-- **结束**:挂断钮 / 通知栏挂断 / 来电(MODE_IN_CALL/RINGTONE 或电话功能忙 → busy 错误)/ 静默挂断(通话里设定的分钟数没有新内容——没人说话、没人打字、ULTRON-PRO 没说话、任务没进展——就挂断,显示「X 分钟没有动静，通话已结束」,不自动重试;「通话方式」里可选 2 / 5 / 10 分钟、自定义 1–120 分钟或不自动挂断,默认 5 分钟;到点前 30 秒 ULTRON-PRO 先问一句还在不在,这句提醒本身不算新内容;没有总时长上限,AI 电话不受它管)/ 页面 ON_STOP 且不允许后台时收起。通话双方文字在 finally 里 NonCancellable 批量写回发起会话。
-- **通话和对话的关系**(2026-11-24 定):对话是主链路,通话只是对话里的一段。
-  - **聊天页**是完整的对话:通话里每说完一轮就存进当前对话(轮次带 `callId`),和打字的轮次一样一句句排开;这一段前后各一行浅色小字「📞 语音通话 · 9:41」「通话结束 · 3:12」(静默挂断的写「太久没说话」)。一句话没说的通话只留一行「语音通话 · 0:05 · 没有说话」,按接通时刻排进对话。
-  - **通话页**只显示这一通:每次打开都从空白开始,顶部一行「上次通话 · 9:41 ›」点了回聊天里那一段。
-  - **通话记录**:通话页右上角 ⋯ →「通话记录」列出这个对话的每一通(接通时刻、时长、没说话的注明),点一条回到聊天里那一通的开头并亮一下,不另开回放页;⋯ 里还有「通话设置」进「通话方式」。
-  - 记录存在对话旁边的 `<对话>.json.calls`(接通时记一条、挂断时补上结束和原因),删对话一起删。
-  - **通话页是普通的一页**:进页面栈,返回键 / 收起钮退到上一页,通话继续;此时其余每一页顶上有一条绿条「通话中 · 回到通话」和计时,点了回通话页。从通话页点任务卡进任务时间线,返回回到通话页。
-- **错误 UX**:鉴权、连接超时、断连、限流、服务商错误、麦克风无输入、音频焦点失败、播放失败,各占一条独立文案 + 就地重试(attempt++ 重跑整个连接流程)。
+- ** entry **: Chat input bar listener button (coordinate with holddown, enter call mode); Suspended capsule menu "Speak chat" visible intent straight open. Prefix = Real-time voice document configured (repeated to AI phone configuration) + microphone privileges. The System Digital Assistant entrance is different from our IA and this specification is not done.
+- ** privileges stream **: RECORD_AUDIO (not automatically) requested by the user point button in the call panel; to " set " the button after refusal to jump to the details page, ON_RESUME recheck; to jump to the real time voice configuration page with the missing button.
+- ** connects to interfaces such as **: Connecting (can cancel) → RESUMED (3 second failed to return to the front desk) →Mikephone front desk service takes a lease → Requesting audio focus → Start-up-Mac (no-empty and system- silent in the first block of 3 second) → Start-up-shows the local two-singled sound sound sound sound → → + + + mm:ss time + red-stroke + 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 。 red-struck.
+- **Dialogue**: User speaks → Server-side VAD transcribes → The model is constrained by prompt words: only one `ultronpro_request` tool is called for each complete utterance and is silent → After strict verification on the App side, it is handed over to the existing chat/work portal for execution → The progress is scrolled with short status lines (up to 12 lines, not including details such as coordinates/schedule titles) → The results are returned to the model as function result → The model only repeats the results once. The panel has a text input box for typing and speaking.
+- **Barge-in**: As soon as the user speaks (server speech_started) → the play queue generation is invalidated + AudioTrack pause/flush/play + Cancel unfinished local tasks (does not claim to cancel the effective operation).
+- **Hands-free**: Android 12+ `setCommunicationDevice` (wired/Bluetooth headset takes priority over the earpiece; leave the speaker when there is no private listening device), older systems use the speakerphone switch; select the actual communication device of the system to read, hot-swap and refreshed by AudioDeviceCallback; hang up to restore the original audio mode.
+- **End**:Hang up the button. / Poster Bar / Call.(MODE_IN_CALL/RINGTONE Or caller's busy. → busy Error)/ Quietly hang up.(The minutes set on the phone are not new -- nobody talks, nobody types,ULTRON-PRO No words, no progress on the mission -- hang up.,Show 'X "The minute is quiet. The call is over.",Do not autotry;It's an option for "the way to talk." 2 / 5 / 10 Minutes, Custom 1–120 Minutes or non-automatic hang-up,Default 5 min;Before point 30 sec ULTRON-PRO You still have it?,That's not new.;No total time limit,AI It doesn't control the phone.)/ Page ON_STOP The text is on the line. finally Lee. NonCancellable Batchback to launch session.
+- **The relationship between calls and conversations** (Decided on 2026-11-24): Dialogue is the main link, and calls are just a part of the conversation.
+  - **Chat Page**It's a complete conversation.:Every time you talk, you're saving it for the conversation.(Wheel belt `callId`),And the line is like a typed line.;"In the line of the line, the light word is the word "in the line."📞 Voice call. · 9:41"Closed call. · 3:12」("It's been too long."). A line of "speak" is left for a call that doesn't say a word. · 0:05 · "No talk.",Press the switch to close the dialogue.
+  - ** page ** only shows this: each opening starts with a blank, the top line "Last time to call KK2KT" has a click on the chat.
+  - ** calls: The top right corner of the page, the "phone log" lists every connection to this conversation (time, length, no words indicated), clicks on the opening of the line back to the chat and highlights it, without opening the page; and also has "call settings" to "talk" to "talk."
+  - Recording the conversation next to it. `<Dialogue>.json.calls`(Make a call, close it when you hang it up and get it over and for what it is.),Delete the conversation and delete it.
+  - The ** page is a normal page of **: Enter the page, return key / closes the button and continues the call; at this point, each of the remaining pages has a green line "Telephone . Return to call" and clocks, and calls back. From the call point taskcards to the task time line and back to the call page.
+- **Error UX**: Authentication, connection timeout, disconnection, current limiting, service provider error, microphone no input, audio focus failure, playback failure, each has an independent copy + retry on the spot (attempt++ reruns the entire connection process).
 
-## 音频管线与全双工(既定事实,照此实现)
+## Audio pipeline and full duplex (established fact, implement it as such)
 
-麦克风 AudioRecord(16k mono PCM16,320 采样/20ms 块)→ WebSocket(实时双工服务,STT+LLM+TTS 全在服务端)→ 下行 24k mono PCM16 → 环形播放队列 → AudioTrack(USAGE_VOICE_COMMUNICATION / CONTENT_TYPE_SPEECH,MODE_STREAM,非阻塞写)。VAD 完全在服务端,客户端不做本地 VAD、不做 push-to-talk。上下行独立协程;录音 `Channel<ShortArray>(100)` 背压,连接建立期最多攒 5 秒,溢出即失败绝不静默丢采样;上行 20ms 帧按绝对 deadline pacing;播放队列上限 20 秒(#695 教训),下行单包 ≤1 秒。提示音:本地合成 720/960Hz 正弦各 65ms 淡入淡出包络,直接写播放轨,不计入电平。
+Microphone AudioRecord(16k mono PCM16,320 Sample/20ms Blocks)→ WebSocket(Double-work real-time services,STT+LLM+TTS All on the service side)→ Down 24k mono PCM16 → Ring Queue → AudioTrack(USAGE_VOICE_COMMUNICATION / CONTENT_TYPE_SPEECH,MODE_STREAM,Unblocked writing)VAD Fully at the service end,Client does not do local VADI'm not doing it. push-to-talk. Up and down the independent process;Sound recordings `Channel<ShortArray>(100)` Back pressure.,Connection buildup period maximum 5 sec,If you spill, you lose, you never leave the sample silent.;Line Up 20ms Frames absolute. deadline pacing;Play Queue Maximum 20 sec(#695 Lessons learned),Next Line Single Pack ≤1 sec. Beep:Local Synthesis 720/960Hz Sine [S] 65ms Fade Out of Convey,Write playback directly,Do not count the level.
 
-## 组件清单
+## Component list
 
-全部新代码按通用 AOSP 设计:公开 API 能力检测 + 回退链,不为任何机型写特例;代码/注释/文档/提交信息不出现任何外部项目名称。
+All new codes are designed for general AOSP: open API capability test + backlink without special exceptions for any type of machine; code / notes / document / does not contain any external project name.
 
-1. **`voice/PcmRecorder`(+~15,改)**:`inputSource`(通话传 VOICE_COMMUNICATION 触发平台 AEC/NS,初始化失败回退 MIC)、`chunkSamples`、`isSilenced` 读数(能力检测,不支持恒 false)。现有语音输入路径行为不变。
-2. **`calls/VolcRealtimeProtocol`(+~80,改)**:`mikaActions` 配置项、`mika_request` 工具注册帧、`functionResult` 帧、`synthesize` 帧(朗读复用)、`response.done` 事件解析。
-3. **`calls/VolcRealtimeClient`(+~60,改)**:`VolcRealtimeConfig.agentTools`、`sendFunctionResult(callId, text)`、`synthesize(text)`、`VolcRealtimeEvent.ResponseDone`。
-4. **`voicecall/VoiceCallSession`(~350,新)**:通话编排,**显式枚举状态机**(Connecting→MicCheck→Active→Ended/Error;禁布尔拼接,`ensureActive()` 区分外部取消):RESUMED 等待、焦点、开麦校验(3s 首块 + isSilenced + VOICE_COMMUNICATION→MIC 回退)、提示音、问候语一次、播放 writer(复用 CallPlaybackQueue)、打断(队列作废+pause/flush/play+通知路由取消任务)、静默挂断(见上)、8 类错误文案 + 就地重试、回声守卫(播音时与助手已说内容 500 字环形缓冲互为子串的「用户转写」丢弃,阈值可调)。
-5. **`voicecall/VoiceCallRequest`(~120,新)**:执行安全闸——只有「当轮、final 且 complete」的用户转写能喂执行;`utterance` 参数与转写做归一化**单向**包含校验——utterance 必须落在当轮转写里,比转写还长(模型添了用户没说的话)一律拒(不匹配不消费该转写);callId 一次性(含重连重放);助手回声剔除;转写每轮一次性消费。按语义自行重写。
-6. **`voicecall/VoiceCallRoute`(~200,新)**:语音请求→既有聊天/工作任务入口的一次性目的地路由(先到先得);订阅 TaskState 出短状态行;任务需确认/接管时提示「去任务页看」;打断取消已启动未完成任务;结果回 `sendFunctionResult`。
-7. **`voicecall/VoiceCallTranscript`(~50,新)**:事件→Turn(问/答/时间)聚合,结束写回发起会话。
-8. **`voicecall/VoiceCallService`(~130,新)**:麦克风型前台服务 + CATEGORY_CALL ongoing 通知(含挂断动作);`select` 竞速通话协程与通知挂断;Android 14+ mic FGS 只能前台起;锁屏不开通话页。
-9. **`voicecall/VoiceCallAudioRoute`(~120,新)**:免提路由双路径 + 选中态读系统实际设备 + 热插拔刷新 + 挂断恢复;决策抽纯函数供 JVM 测。
-10. **`voicecall/ui/VoiceCallPage`(原 VoiceCallOverlay)**:页面栈里的一页(`Route.VoiceCall`,2026-11-24 起不再是全屏 Dialog),不透明深色;右上角 ⋯(通话记录 / 通话设置,`VoiceCallRecords`);其余页面顶上的绿条在 `VoiceCallBar`;中央呼吸球随双向电平起伏(**自己画**,复用 VoiceWave/Breathing 语言,不引入第三方粒子引擎);状态行滚动区(≤12 行)+ mm:ss + 挂断 + 免提 + 折叠 + 文字输入框。
-11. **入口(各 ~30,改)**:输入栏听筒按钮进通话模式;胶囊菜单「语音聊天」直开。
-12. **提示词约束**:session instructions 让模型对每段完整话语只调一个 `mika_request` 并沉默、只复述结果一次;进 prompts 资源。
-13. **字符串**:约 40 条新 key × 12 个目录(values + 11 locale),问候语本地化,不硬编码。
+1. **`voice/PcmRecorder`(+~15, re) **:`inputSource` (Calling VOICE_COMMUNICATION trigger platform AEC/NS, initialization failed to retreat MIC), `chunkSamples`, `isSilenced` readings (capability detection, not supporting constant false).
+2. **`calls/VolcRealtimeProtocol`(+~80,Change)**:`ultronproActions` Configure item,`ultronpro_request` Tool registration frame,`functionResult` Frames, frames.`synthesize` Frame(Read Repetition)、`response.done` Event resolution.
+3. **`calls/VolcRealtimeClient`(+~60,Change)**:`VolcRealtimeConfig.agentTools`、`sendFunctionResult(callId, text)`、`synthesize(text)`、`VolcRealtimeEvent.ResponseDone`。
+4. **`voicecall/VoiceCallSession`(~350,New)**:Phone Organization,**Visible Elemental State Machine**(Connecting→MicCheck→Active→Ended/Error;Ban Boolean Collapse,`ensureActive()` Distinguishing External Cancel):RESUMED Wait, focus, check the wheat.(3s First Block + isSilenced + VOICE_COMMUNICATION→MIC Back up.)♪ To the sound, to the greeting, to the play ♪ writer(Reuse CallPlaybackQueue)- I'm sorry.(Queue to be abolished+pause/flush/play+Call route abort.)Quietly hang up.(See above)8 Class Error Text + Try again, echo guard.(The message was shared with the assistant. 500 "User transliteration" discards the circle buffer of the substring,Thresholds adjustable)
+5. **`voicecall/VoiceCallRequest`(~120,New)**:The enforcement of the safety gate -- only "on the wheel,final and complete* The user can feed the execution *;`utterance` Parameters and transliteration**Unidirectional**Include verification--utterance It has to be in the rotational writing.,It's longer than transliteration.(The model adds something that the user didn't say.)No one.(No match for consumption should be transcribed);callId One-time(Replay with Heavy Thread);Assistant Quick-Screech;Writes a one-time consumption round.
+6. **`voicecall/VoiceCallRoute`(~200, new) **: Voice requests are based on one-time destination (first-to-first-to-first-to-first-to-know) of the chat / task portal; subscription to TaskState for short-state walk; missions need to confirm that / has taken over by prompting "go to the task page"; interrupt the start-up of the uncompleted task; result back to `sendFunctionResult`.
+7. **`voicecall/VoiceCallTranscript`(~50,New)**:Events→Turn(Question/Answer/Time)Aggregation,End of writing back to launch session.
+8. **`voicecall/VoiceCallService`(~130,New)**:Microphone front desk service + CATEGORY_CALL ongoing Announcements(Contains a hung-up action);`select` Contestation and call suspension;Android 14+ mic FGS Only the front desk.;The page is closed.
+9. **`voicecall/VoiceCallAudioRoute`(~120,New)**:Two ways to use the no-tempo + Actual Device for Selected State Reader System + Hot Plug In Refresh + Hangup Restore;Decision-Spacing Pure Functions for JVM Measure.
+10. **`voicecall/ui/VoiceCallPage`(Original VoiceCallOverlay)**:A page in the page stack(`Route.VoiceCall`,2026-11-24 Start is not full screen Dialog),Dark Opaque;Top Right ⋯(Phone records / Phone Settings,`VoiceCallRecords`);The remaining green bar on top of the page is in `VoiceCallBar`;The central breathing ball rises and falls with the two-way electric level.(**Draw yourself.**,Reuse VoiceWave/Breathing Languages,Do not introduce third-party particle engines);Statusline scrolling area(≤12 Okay.)+ mm:ss + Hang up. + No mention + Collapse + text input box.
+11. ** portal (~30, retro) **: Enter the bar-phone button into the call mode; the capsule menu "Speak chat" is open.
+12. ** prompts to **: session instructions makes the model turn only one `ultronpro_request` for each full phrase and only repeats the results once; enters prompts resources.
+13. ** string **: About a new 40 x 12 directory (values + 11 locale), localize greetings, uncoding.
 
-## 执行安全(移植必须守住的核心)
+## Execution security (the core that must be maintained when transplanting)
 
-模型可伪造 `function_call`——**只许当轮完整转写触发执行**:final+complete 校验、参数-转写兼容校验(不匹配连转写都不消费)、callId 一次性防重连重放、回声剔除防助手声音冒充指令、转写每轮一次性消费防重复执行。宁可拒执行,不可误执行。
+The model is a fake for `function_call` - ** to trigger only **: final+complete verification, parameter-relay compatibility verification (not even a matching transliteration), callId one-time weight-relay, echo-clip-back-back-back-back-to-back instructions, and re-transmit-to-back on each round of one-time consumption.
 
-## 测试策略
+## Test strategy
 
-- JVM:VoiceCallRequest 全部分支(回声/兼容/一次性/跨轮)、状态机全迁移(重试 attempt++、外部取消 vs 内部失败)、协议帧构造与解析(MockWebServer 假实时服务:注册工具/下行音频/function_call/打断)、路由决策纯函数、转写聚合、背压溢出、错误→文案映射。
-- androidTest:通话页冒烟(注入假 runCall 全链)、权限拒绝路径、假任务执行→状态行→function result。
-- 真机矩阵 + 办事全链路:见验收 3、4,逐项记录进 PR 描述。
+- JVM: VoiceCallRequest all branches (echo/compatible/one-time/cross-round), full state machine migration (retry attempt++, external cancellation vs internal failure), protocol frame construction and analysis (MockWebServer fake real-time service: registration tool/downstream audio/function_call/interruption), routing decision pure function, transliteration aggregation, backpressure overflow, error → copywriting mapping.
+- androidTest: call page smoke (inject fake runCall full chain), permission denial path, fake task execution → status line → function result.
+- Real machine matrix + full service link: see Acceptance 3 and 4, record each item in the PR description.
 
-## 风险与对策
+## Risks and Countermeasures
 
-- **音频路径设备差异(最大)**:AEC 质量、AudioTrack 假死、isSilenced、setCommunicationDevice 兼容性——能力检测 + 回退链,真机矩阵是验收门槛。
-- **回声自激固有残留**:平台 AEC 失效时守卫是概率性的(≥4 字子串启发式,可能误拦用户重复助手的话);保守方向优先(播音时降低执行敏感度),阈值真机调。
-- **权限与政策**:RECORD_AUDIO 运行时权限;后台持续录音必须挂麦克风型 FGS(Android 14+ 只能前台起);退后台 FGS 保活 + 通知挂断。
-- **耗电发热**:持续 16k 采集 + 24k 播放 + 长连;音频线程 `THREAD_PRIORITY_AUDIO`;静默挂断兜底(没人用时不会一直开着;默认 5 分钟)。
-- **服务端计费/限流**:按时长计费;错误文案区分「可重试」与「去配置」。
-- **凭据分用途**:通话读默认实时语音档案;试听/朗读书面凭据走错 API 的坑已知晓,按用途分开存取。
-- **多播放源叠音**:进程内互斥 + 代次令牌拦迟到回调(PlaybackTickets 已是正解)。
+- **Audio path device difference (maximum)**: AEC quality, AudioTrack suspended animation, isSilenced, setCommunicationDevice compatibility - capability detection + fallback chain, the real machine matrix is the acceptance threshold.
+- ** echo auto-exercising residual **: Guards are probabilistic when platform AEC is disabled (≥4 string inspiration, possibly by repeating the user ' s assistant ' s words); conservative direction is preferred (reduced execution sensitivity when broadcast) and the threshold is very sharp.
+- **Permissions and Policies**: RECORD_AUDIO runtime permission; microphone-type FGS must be hung for continuous recording in the background (Android 14+ can only be started from the foreground); FGS keep-alive + notification hang-up when exiting the background.
+- **Power consumption and heating**: Continuous 16k collection + 24k playback + long connection; audio thread `THREAD_PRIORITY_AUDIO`; silently hang up (will not stay on when no one is using it; default 5 minutes).
+- **Service-end charges/Limited flow**:Long time and time.;The error file distinguishes between "tried" and "disconfigured".
+- **Certificate Separation by Purpose**: The default real-time voice file for call reading; the pitfall of the wrong API for listening/reading written credentials is known, and access is separated according to purpose.
+- **Multiple playback source overlapping**: In-process mutual exclusion + generation tokens to block late callbacks (PlaybackTickets is the correct solution).

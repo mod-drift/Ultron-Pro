@@ -1,167 +1,167 @@
-# 前台层（Front Desk）设计
+# Front Desk design
 
-日期：2026-11-23 · 状态：已确定方向，待用户审阅全文
+Date: 2026-11-23 Status: Direction is defined and full text is to be reviewed by users
 
-## 1. 为什么要做
+## 1. Why do it?
 
-现在 ULTRON-PRO 收到一句话，就把它整个交给后台任务循环（`AgentLoop` / `TaskRun`），一直跑到出结果才交付。只是对话的话够用，但下面三处已经不够了：
+Now, when ULTRON-PRO gets a sentence, it's handed over to the backstage job cycle (`AgentLoop`2KT `TaskRun`), running until the results are delivered. Only the conversation is enough, but the following three are not enough:
 
-- **应用内语音通话回话慢，办事时还聊不了。** 语音模型调 `mika_request` 之后，VoiceCallRoute.execute（已删） 会一直挂到任务进入终态；同一时间只受理一个请求；用户一开口就取消任务（`onBargeIn → cancelTask`）；任务需要人回答时只说一句「去任务页看」。标准模式（听→想→说）的「想」用的是主模型或轻量模型，而且整句合成完才开始播，延迟一段叠一段。
-- **打字聊天时，用户只能盯着任务进度。** 每条消息直接进任务循环，中间没有一层先接住用户、再去派活。插话还是排队，要用户手动切（`FollowUpMode`）。
-- **AI 接打电话时，通话里的模型叫不动后台。** 它只有拨号键工具，任务信息只读，电话里没法回头查东西，用户也没法中途给它递话。
+- ** uses a slow voice call and can't talk. ** voice model is followed by `ultronpro_request`, which is deleted until the mission is finally in effect; only one request is processed at the same time; the user cancels the task (`onBargeIn → cancelTask`) as soon as it opens; the task requires a response that says "go to the task page". The standard mode of "want" (heard to say) uses a master model or light model and starts with a full sentence and delays a stacking.
+- **When typing to chat, the user can only stare at the task progress. ** Each message directly enters the task loop. There is no layer in the middle to first receive the user and then dispatch the work. Whether to interrupt or queue, the user needs to manually switch (`FollowUpMode`).
+- **When AI answers a call, the model in the call cannot activate the background. ** It only has a dial-key tool, and the task information is read-only. There is no way to look back on things on the phone, and the user cannot send it a call midway.
 
-用户想要的样子：有一个常驻、反应快的「前台」，专门负责和人说话；它把活派给后台去做，偶尔报一下进度。
+Users want to look like: there's a permanent, responsive "front" dedicated to talking to people; it sends the work back to do it, and occasionally reports on the progress.
 
-## 2. 定位（用户已定）
+## 2. Positioning (determined by the user)
 
-- **前台是 ULTRON-PRO 统一的入口。** 聊天、应用内语音通话、AI 电话都先由前台接话。三处是同一个前台，只是面对的人和说话方式不同。
-- **前台只负责和人交流，不干活（用户 11-23 改定）。** 它做的是闲聊、出主意、回应、转述进度。它要知道的东西（这条会话的记录、相关记忆、各任务的当前状态）由代码每轮放进上下文，前台不自己去查。凡是需要调用工具的事，包括联网搜索、读网页、查资料，以及动手机（开 App、点屏幕、发消息、改东西、花钱），一律派给后台。前台手里只有「和用户交流、和后台交接」的工具：派活、补充、转达回答、取消，电话里再加请示用户。
-- **搭法选 A：** 独立的前台层，后台沿用现有任务体系。没选「让 AgentLoop 兼任前台」，因为它太重，回话快不起来；也没选「前台当常驻主任务、后台当子代理」，因为主任务会占着任务生命周期和虚拟屏，跟「随时在线」冲突。
+- **The front desk is the entrance to the ULTRON-PRO Unity. ** Chat, in-app voice calls, and AI calls are all answered by the front desk first. The three places have the same front desk, but the people they face and the way they speak are different.
+- **The front desk is responsible for communicating with people only, not working (users) 11-23 The new version of the article is available in the English version.** It does this by talking, making ideas, responding, reproducing progress. It needs to know (the record of this session, the relevant memories, the current status of the tasks) by the code, which is put in the context every time, and the front desk does not look for it. AppThe front desk has only the tools to "communicate with the user and connect with the backstage": dispatch, supplement, convey, cancel, and then add a call to the phone.
+- ** is a stand-alone front-officer of A, which follows the existing task system. There is no choice "to have AgentLoop also serve as front-office" because it is too heavy to answer; nor is there a "head-office acting as the main permanent agent, back-office agent" because the main task will take over the life of the mission and virtual screen, which will conflict with "online" at any time.
 
-## 3. 目标 / 非目标 / 反目标
+## 3. Target / non-target / anti-target
 
-**目标**
-1. 用户每说一句，前台很快就给出第一反应（文字流式开始输出，语音开始播放）。目标是文字 1–2 秒内、语音 2–3 秒内开口（目标值，不是硬性门槛）。
-2. 后台在跑的时候，用户可以继续跟前台聊、再派新活、补充或改需求，也可以取消。说话本身不再取消任务。
-3. 一个会话里可以同时挂多件后台任务，受现有并行上限约束（`ParallelCapability`）。超出上限就排队，由前台告诉用户排在第几个。
-4. 后台的关键节点由前台挑着讲：开始办了、卡住了、需要你回答或确认、办完了。其余细节留在任务卡里。
-5. 后台需要人回答时（`WaitingInput`），由前台在对话里问用户，再把答案递回去。确认和接管（`WaitingConfirmation` / `WaitingTakeover`）仍走现有卡片和安全闸；前台只负责提醒、指路，不代替用户同意。
-6. 聊天、语音通话、电话三处共用这一个前台实现，各自只写一层适配。
+**Goal**
+1. The user says everything, the front desk quickly gives the first reaction (text stream starting to output, voice starting to play). The target is text 1-2 in seconds, voice 2-3 opening in seconds (target value, not hard threshold).
+2. When you run, the user can continue talking to the front desk, send new jobs, supplement or change needs, or cancel. Speaking does not cancel the job.
+3. You can hold multiple back-office tasks at the same time in a session, subject to the existing parallel ceiling (`ParallelCapability`).
+4. The key points in the backstage are picked out by the front desk: they are started, stuck, you need to answer or confirm, and they're done. The rest is left in the mission's Kari.
+5. The answer is to ask the user in the conversation and then to hand over the answer. Confirm and take over (`WaitingConfirmation`2KTT3KT) the existing card and security gate; the front desk is only for alarms, directions, and not for user consent.
+6. This is a three-site, one-tier desk for chats, voice calls and telephone calls, each of which is suitable for one level.
 
-**非目标（本次不做）**
-- 主动任务、定时触发、微信渠道、远程 MCP 入口（`startTrigger` / `startChannel` / `startMcp`）。它们暂时照旧直接进后台，以后再决定要不要过前台。
-- 后台任务循环本身的改造。只在需要的地方加事件出口和接口，不改它的决策逻辑。
-- 安全策略的重新设计。确认闸、风险分级沿用现有的。
+**Non-target (not done this time)**
+- Active tasks, scheduled triggers, WeChat channels, remote MCP entrances (`startTrigger` / `startChannel` / `startMcp`). They will go directly to the backstage as usual for the time being, and will decide whether to go to the frontstage later.
+- A revamp of the background task loop itself. Only add event exits and interfaces where needed, without changing its decision-making logic.
+- Redesign of security policy. Confirm that gates and risk classifications remain the same as the existing ones.
 
-**反目标（技术上能跑，但做成这样就算失败）**
-- 前台变慢：带了太多工具或上下文，回一句话要五六秒。
-- 前台话痨：每一步进度都播报，打断用户，或者把坐标、界面细节念出来。
-- 前台装作办完了：后台还没有终态，前台就说「已经发了 / 订好了」。前台对办事结果的说法只能来自后台的终态。
-- 前台绕过后台动手：前台能直接调动屏幕、发消息、花钱的工具。
-- 搞成三套：聊天、语音、电话各写一份「派活—等待—汇报」逻辑。
+**Anti-target (technically you can run, but if you do this you will fail)**
+- The front desk is slow: too many tools or contexts are brought in, and it takes five or six seconds to reply to a sentence.
+- Chatterbox at the front desk: The progress of each step is broadcast, interrupting the user, or reading out the coordinates and interface details.
+- The front desk is finished: it is not finished yet, so the front desk says, "/ has been ordered." The front desk will only be able to say what it says about the results from the backstage.
+- The front desk bypasses the background: the front desk can directly adjust the screen, send messages, and spend money.
+- The first of these is a series of three sets: chat, voice, and phone, each of which writes a "Pied-Wait-Report" logic.
 
-## 4. 结构
+## 4. Structure
 
 ```
- 用户 / 对方
-    │  文字或语音
+ User /
+    │ Text or Voice
  ┌──▼───────────────────────────┐
- │ 入口适配层（Surface）          │  聊天页 · 语音通话（标准/实时）· AI 电话
+ │ Accessories (Surface) │ Chat pages · Voice calls (Standard / real time)  TAI telephone
  └──┬───────────────────────────┘
-    │  用户的话 ↓   前台要说的话 ↑
+    ♪ The word of the user ♪
  ┌──▼───────────────────────────┐
- │ 前台 FrontDesk（core）         │  一个轻量对话循环
- │  - 会话记录（就是这条会话）     │
- │  - 上下文：记忆、任务状态（代码放）│
- │  - 调度工具：派活/查进度/补充/  │
- │    取消/转达回答               │
- │  - 汇报策略：哪些后台事件要说   │
+ │ Front desk FrontDesk (core)│ A light-volume dialogue cycle
+ │- session record (this is the session) │
+ - context: memory, task status (coded)
+ │ - Scheduler: Send / progress check / to supplement / │
+ ♪ Cancel / for reply ♪
+ - reporting strategy: which backstage events are to be said to be
  └──┬──────────────▲────────────┘
-    │ 派活/补充/取消 │ 后台事件（开始/卡住/要回答/终态）
+    │ Send / to supplement / to cancel the backstage incident
  ┌──▼──────────────┴────────────┐
- │ 后台：现有 TaskService/TaskRun │  每个派出的活是一个任务
+ Backstage: There's a TaskService/TaskRun, and each assignment is a mission
  └──────────────────────────────┘
 ```
 
-### 4.1 前台循环
+### 4.1 Foreground loop
 
-- 放在 core 里，是一个新的轻量循环，不复用 `AgentLoop`。底层零件直接复用：调模型（`ModelCaller`）、失败切换（`Failover`）、上下文压缩、语言判断（`ReplyLanguage`），以及提示词分层。
-- 输入有两种：用户的一句话，或者一条后台事件。两种都会触发前台的一轮回复；后台事件可以判定成「不说」。
-- 每轮最多调几次工具（有上限，类似 `LlmBrain.maxToolRounds`）。工具调用不阻塞后台：派活工具派完就立刻返回，不等任务结束。
-- **生命周期（用户已定）**：前台跟着会话走，不跟着某一次通话走。它常驻在应用层，每条会话一个前台。在通话里，前台能看到这条会话之前的聊天记录（压缩后）。挂断后，派出去的活继续跑；之后的「要你回答」和最终结果，由前台写回这条会话，并发通知。聊天页用的也是这个前台。
-- 用户在前台回话途中又开口时，前台的这一轮作废（语音还要停播），但已经派出去的后台任务不受影响。
+- Placed in core, it is a new lightweight loop that does not reuse `AgentLoop`. The underlying parts are directly reused: model adjustment (`ModelCaller`), failure switching (`Failover`), context compression, language judgment (`ReplyLanguage`), and prompt word layering.
+- The input is in two ways: a user's sentence, or a backstage event. Both trigger a round of responses from the front desk; the backstage event can be judged " no words".
+- The maximum number of tool rotations per round (there is an upper limit, similar to `LlmBrain.maxToolRounds`). Tool calls do not block the background: the dispatch tool returns immediately after dispatching, without waiting for the task to end.
+- ** life cycle (user determined) **: The front desk follows the conversation and does not follow a call. It is based on the application level, one desk at each session. In the call, the front desk can see the conversation before the conversation (after compression). After hanging up, the work that goes on continues; the later "you have to answer" and the final result is written back from the front desk and sent a message.
+- When the user speaks again while replying in the front desk, the round of the front desk session will be invalidated (the voice will be stopped), but the background tasks that have been sent out will not be affected.
 
-### 4.2 前台的工具
+### 4.2 Front-end tools
 
-**没有查询类工具（用户 11-23 改定）**：前台不带联网搜索、查记忆、查进度这类工具。
-- 任务状态：每轮由代码把这条会话里各任务的当前状态（编号、标题、在办/排队第几/要你处理/已结束、一句话进展）放进前台的上下文，前台看着说。
-- 记忆：每次用户说话，由代码按这句话检索相关记忆，放进上下文（标成背景资料，不是指令）。
-- 要查资料、上网的，派给后台。
+**No query tools (modified by user 11-23)**: The front desk does not have tools such as online search, memory check, and progress check.
+- Task status: In each round, the code puts the current status of each task in this session (number, title, in progress/queuing position/requires you to process/ended, one sentence of progress) into the context of the front desk, and the front desk looks at it and says.
+- Memory: Every time the user speaks, the code retrieves the relevant memory according to this sentence and puts it into the context (marked as background information, not instructions).
+- Those who want to check information or surf the Internet will be assigned to the backend.
 
-**调度工具**只剩和用户、和后台交接用的：
+The **scheduling tool** is only used to communicate with users and the backend:
 
-| 工具 | 做什么 | 落到现有机制 |
+| Tools | What for? | Reaching existing mechanisms |
 |---|---|---|
-| 派活 | 写一段完整的任务目标交给后台，立即返回任务编号 | `TaskService.start(...)`，同 VoiceCallTaskLauncher（已删） |
-| 补充指令 | 把用户新说的话递给某个在办任务 | `SteerCoordinator.steer` |
-| 取消 | 取消某个任务 | `TaskService.cancel(runKey)` |
-| 转达回答 | 把用户对后台提问的回答交回去 | 现有 `WaitingInput` 回答入口 |
+| Pie-o | Write a complete mission target to the backstage and return the task number immediately | `TaskService.start(...)`, same as VoiceCallTaskLauncher (deleted) |
+| Additional Directive | Send a user's new message to a job in progress | `SteerCoordinator.steer` |
+| Cancel | Cancel a task | `TaskService.cancel(runKey)` |
+| Send the answer | Give back the user's answer to the backstage question | Existing `WaitingInput` answer portal |
 
-派活时目标要写完整（把前台对话里的上下文带上），因为后台任务看不到前台的对话。
+The target is to be completed (with context in the front desk dialogue) when the backstage mission does not see the front desk dialogue.
 
-**谁算目标的作者（我的决定）**：后台把任务目标当成用户原话（`UserUtterances`），记忆的引用核对、`skill_save` 都靠它；语音的安全闸③也要求请求必须是用户当轮转写的子串。所以派活工具要分两个字段：
-- `用户原话`：用户说过的原句，可以是多句，由代码从前台会话里按编号取，不让模型改写。只有这一段进 `UserUtterances`，也只有它要过闸③。
-- `前台补充`：前台写的背景和整理，进任务上下文时明确标成「前台的说明，不是用户原话」。
+** who's target author (my decision) **: The backstage uses the mission target as the user's original (`UserUtterances`), relying on which the memory reference check, `skill_save` is relied; the voice security gate 3 also requires that the request must be a substring by the user. So the delivery tool needs two fields:
+- `User Word`: The original sentence, which the user has said, can be multiple sentences, taken by number from the front page of the code, without the model being rewritten. Only this paragraph can be inserted `UserUtterances`And it's the only one who's going through the gate.③。
+- `Front desk supplement`: Background and organization of the front desk, clearly marked when the task context is in "the note from the front desk, not the user's original words".
 
-转达 `WaitingInput` 的回答也按这个规矩：交回去的必须是用户的原话。这样现有的信任边界一点不松。需要改 `TaskService.start` 和任务装配的接口。
+The answer to `WaitingInput` is also the same: the user must have said it back. This means that the existing trust line is not loose. The interface between `TaskService.start` and the task assembly needs to be modified.
 
-### 4.3 后台事件 → 前台
+### 4.3 Background events → foreground
 
-- 前台按任务编号订阅各任务自己的 `TaskState`，跟原来的 VoiceCallRoute（已删）一样，绝不订全局状态流。
-- 状态变化先在代码里归成几类事件：**开始了、阶段进展（节流）、卡住要你处理、要你回答、成功、失败、取消**，再交给前台。
-- **汇报策略是代码规则，不交给模型临场决定。** 开始、要回答、要处理、终态这几类必报；阶段进展默认不报，只在用户问起或长时间没消息时报。前台模型负责把要报的事说成人话。
-- 进度文字沿用 `stripVoiceLineDetails` 这一类清洗：去掉坐标，引号里的细节不上嘴。
+- The front desk subscribes to the tasks by task number of its own `TaskState`, as was the case with the original VoiceCallRoute (deleted), without specifying a global flow.
+- Status changes are first classified into several types of events in the code: **started, stage progress (throttling), stuck and needing your processing, asking you to answer, success, failure, cancellation**, and then handed over to the front desk.
+- **The reporting strategy is a code rule and is not left to the model to make on-the-spot decisions. ** Start, answer to be answered, processed to be processed, and final status must be reported; stage progress is not reported by default, and will only be reported when the user asks or there is no news for a long time. The front desk model is responsible for putting the matters to be reported into words.
+- The progress text follows the `stripVoiceLineDetails` type of cleaning: the coordinates are removed, and the details in quotation marks are not catchy.
 
-### 4.4 一个会话挂多个任务
+### 4.4 One session hangs multiple tasks
 
-- 现在 `TaskCenter.byConversation` 默认一个会话对应一个任务。前台派出的每件活，都要能和前台所在的会话区分开，又能挂回这个会话。**做法留给实现**：可以每件活各开一个子会话，挂到前台会话上（原来的 VoiceCallRoute 就是新建会话），也可以扩展 TaskCenter 允许一个会话多个任务。不管哪种，聊天页都要能把各任务的卡片挂回前台会话。
-- 并行上限沿用 `ParallelCapability`，超出排队，排队信息让前台说出来。
+- `TaskCenter.byConversation` now defaults to one task per session. Every job dispatched by the front desk must be distinguishable from the session where the front desk is located, and can be hung back to this session. **The practice is left to the implementation**: You can open a sub-session for each task and hang it on the foreground session (the original VoiceCallRoute is to create a new session), or you can extend TaskCenter to allow multiple tasks in one session. No matter which way, the chat page must be able to hang the cards of each task back to the foreground conversation.
+- The upper limit of parallelism follows `ParallelCapability`. If the queue is exceeded, the queue information will be announced to the front desk.
 
-### 4.5 入口适配
+### 4.5 Entry Adaptation
 
-- **聊天页**：会话里的气泡变成前台的话，后台任务以任务卡的形式穿插在对话里，点开就是现有的任务详情和进度。手动切「插话 / 排队」的开关去掉，改由前台判断。**界面要先出本地 HTML 原型，用户确认后才实现。**
-- **应用内语音通话**：标准模式里的 `LlmBrain` 换成前台；原 VoiceCallRoute 的阻塞式派活拆掉，换成前台的调度工具。**实时模式（第三方实时语音模型，用户已定）**：由实时模型自己当前台，负责说话和判断。core 前台的调度工具都开给它（派活、补充、取消、转达）；任务进展用系统消息推给它，相关记忆在开场时放进它的提示词；原来的 `mika_request` 和「保持沉默、只转发原话」的提示词（`AGENT_TOOLS_PROMPT`）换成前台角色的提示词。事件归类和汇报策略还是 core 里同一份代码，后台事件按各协议的能力，以工具结果或系统消息的形式推回实时模型。实时模式的验收清单和标准模式完全一样。用户开口只打断前台说话，不取消任务。
-- **通话里的确认和接管（我的决定）**：本次不在通话页加确认卡。前台说「这一步要你在手机上点一下」，用户切到任务卡去处理，通话由现有前台服务（`VoiceCallService`）在后台保持。验收时要确认切出去后音频和通话不掉；通话页内嵌确认卡放到以后，到时候先出原型。
-- **AI 电话**：面对的是第三方，规矩见 5.1。
+- ** chat page **: If the bubble in the conversation becomes the front desk, the backstage task is inserted in the dialogue in the form of a taskcard, with the current task details and progress being clicked. Manually cut the "interpol / queue" switch off and be judged by the front desk. ** interface is to be developed first from the local HTML prototype and only after user confirmation
+- **Apply voice calls**: in standard mode `LlmBrain` Replaced by a front desk; former VoiceCallRoute The blockages were removed and replaced by a forwarding dispatch tool.**Real-time mode (third-party real-time voice model, user determined)**: A real-time model of its own current station, which is responsible for speaking and judging.core The movement control tools at the front desk are available to it (design, supplement, cancel, convey); the mission progress is carried to it by systematic information, and the relevant memories are inserted in its hints at the beginning; `ultronpro_request` And the "silent, forwarding only the original" phrase (the text is not the same as the original text).`AGENT_TOOLS_PROMPT`Change to a hint for the front-office role. core The same code in which a back-office event is pushed back to the real-time model in the form of a tool result or system message according to the ability of the protocol. Real-time mode acceptance lists are identical to standard. Users only interrupt the front desk and do not cancel the task.
+- ** calls confirm and take over (my decision) **: This time no confirmation card is added to the page. The reception desk says "This step requires you to click on your cell phone" and the user cuts to the taskcard and maintains the call from the existing front desk service (`VoiceCallService`) in the back. The check-in check-up is to confirm that the sound and the call remain after the cut-off; the embedded confirmation card in the page is placed later, and the original is available.
+- **AI Phone**: It is facing a third party, please see 5.1 for the rules.
 
-### 4.6 模型与速度
+### 4.6 Model and Speed
 
-- 前台默认用轻量模型（`ModelRole.Light`），没配就退回主模型。用户可以在设置里换（我的决定）。
-- 语音这条路：回复流式生成，按句切分后立即逐句合成、逐句播放（已有 `SentenceSplitter`）；能流式合成的服务商就走流式。合成慢的问题按服务商的能力检测走对应实现，检测不到就退回整句合成。
+- The frontend uses a lightweight model (`ModelRole.Light`) by default. If it is not matched, it will return to the main model. Users can change it in settings (my decision).
+- Voice: Respond flow generation, immediately after the cut-off, and play-by-show (available) `SentenceSplitter`; the service provider that can make a current synthesis is fluent. The problem of slow synthesis is measured by the service provider’s ability to achieve it, and the whole sentence is returned to synthesis if it is not detected.
 
-### 4.7 提示词
+### 4.7 Prompt words
 
-- 按现有分层加一层前台角色（`prompts/roles/` 下新增）。内容：ULTRON-PRO 的身份；前台的职责边界（只交流、不干活：凭上下文能答的自己答，要调工具的一律派出去，不替后台说结果）；派活时怎么写完整目标；怎么挑重点讲进度。语音场景再叠加 `SPOKEN_STYLE`。
-- 前台判断「自己答还是派出去」之后，后台任务的意图判断就重复了。本次保留不动，等前台稳定后再评估要不要关掉。（2026-12 已撤掉：派出来的任务直接做。）
+- Add a layer of front-end roles according to the existing layer (newly added under `prompts/roles/`). Content: The identity of ULTRON-PRO; the boundaries of responsibilities of the front desk (only communication, no work: answer those who can answer based on the context, send out those who need to adjust tools, and do not tell the results for the back office); how to write complete goals when assigning tasks; how to highlight key points and talk about progress. The voice scene is then superimposed with `SPOKEN_STYLE`.
+- The background judge says, "Do you answer or send," and the intention of the background is repeated. The reservation remains unchanged until the front desk is stabilized and the decision is made to close it
 
-## 5. 范围（用户已定：不分期，一次做完）
+## 5. Scope (Decided by the user: no installments, done in one go)
 
-聊天页、应用内语音通话、AI 电话一份计划一起做。聊天页界面先出本地 HTML 原型，用户确认后再实现。
+Chat pages, voice calls in application, AI phone is a plan. Chat pages interface is first available from the local HTML prototype, and then you can confirm it.
 
-验收：
-- **语音通话**：派活后能继续聊；能同时挂两件事；用户开口不会取消任务；后台要回答时在通话里问；任务终态被说出来，而且只说一次。
-- **聊天页**：一两秒内看到前台开始回话；后台任务以卡片的形式穿插在对话里；手动的插话 / 排队开关去掉，改由前台判断；挂断通话后完成的任务结果会写回会话。
-- **AI 电话**：见 5.1。
+Acceptance and inspection:
+- **Voice call**: You can continue chatting after assigning a task; you can hang up two things at the same time; the user will not cancel the task if you ask; you can ask in the call when you want to answer in the background; the final status of the task is said, and only once.
+- **Chat page**: Within a second or two, you will see the front desk start to reply; background tasks are interspersed in the conversation in the form of cards; the manual interrupt/queuing switch is removed, and the front desk will judge instead; the results of completed tasks after hanging up the call will be written back to the session.
+- **AI Call**: See 5.1.
 
-按项目惯例，先在本地跑单测（`:core:test :app:testDebugUnitTest`），再装 perf 包上真机验证（`LiveRunTest` 自己跑）。
+As is the practice of the project, local run single (`:core:test :app:testDebugUnitTest`) and then perf packages are installed for real machine validation (`LiveRunTest` runs on its own).
 
-### 5.1 AI 电话里的前台（我的决定）
+### 5.1 AI front desk on the phone (my decision)
 
-电话那头是第三方，对方说的话不是用户的话，所以：
-- 电话前台**不能凭对方的话派动手的活**。它只有一个工具：**请示用户**。这通电话所属任务的目标、规则和当前状态由代码放进它的上下文；不带记忆检索和联网搜索。
-- **请示用户**：前台把问题写进这通电话所属的会话，同时发通知。用户在会话里回答，回答作为一条提示推回通话，由前台转告对方。在用户回答之前，前台对对方说「我确认一下，稍等」，或者按 `CallPolicy` 收尾。
-- 现有的拨号键工具、时长上限、道别句照旧。
+The phone was a third party, and the other person's words were not the user's words, so:
+- The phone receptionist cannot do anything based on what the other person says. It has only one tool: **Ask User**. The goals, rules, and current status of the task to which the call belongs are put into its context by code; there is no memory retrieval or network search.
+- **: The front desk writes questions into the call and sends a notice. The user answers in the session, and the answer is pushed back as a reminder, and the front desk forwards them to the other. Before the user answers, the front desk says to the other side, "I'll confirm, wait" or closes the phone with `CallPolicy`.
+- The existing dial key tools, maximum duration, and farewell sentences remain the same.
 
-## 6. 约束
+## 6. Constraints
 
-- 按通用安卓设计，不为任何机型写特例（CLAUDE.md）。
-- 不新增服务商。
-- 新增的界面文字要补齐全部 UI 语言。
-- 功能不可用时，入口要能找到，并引导用户去设置，不能静默消失（例如没配轻量模型时退回主模型，并给出提示）。
-- 改动按职责拆文件，不往 `TaskRun` / `ChatViewModel` 这类已经很大的文件里继续堆。
+- Designed according to universal Android, no special cases (CLAUDE.md) are written for any model.
+- No new service providers will be added.
+- The new interface text must be completed in all UI languages.
+- When the function is unavailable, the entrance must be found and guide the user to set it up, and cannot disappear silently (for example, when there is no lightweight model, return to the main model and give a prompt).
+- Changed to split files by responsibility, instead of piling them into already large files such as `TaskRun` / `ChatViewModel`.
 
-## 7. 考虑过的方案
+## 7. Considered options
 
-| 方案 | 取舍 | 结论 |
+| Programme | Take it or leave it | Conclusions |
 |---|---|---|
-| A 独立前台层，后台沿用现有任务 | 多一层新东西，聊天页要改；但回话快，后台几乎不动，三处共用 | **选这个（用户定）** |
-| B 让 AgentLoop 兼任前台 | 上下文、记忆、提示词都现成；但太重，准备、意图判断、复核都在路上，回话慢，两种角色混在一起难拆 | 不选 |
-| C 前台当常驻主任务，后台当子代理（SpawnAgent） | 结构上最像现有代码；但主任务会占着任务生命周期和虚拟屏，子代理还得改成派完不等，改完其实就是 A 套了个更重的壳 | 不选 |
+| A Independent Front Floor, backstage to continue existing tasks | We'll change the chat pages with one more layer; but we'll talk fast, we'll barely move backstage, we'll share three | ** selects this (user-set) ** |
+| B, let AgentLoop be the front desk | Context, memory, hints; but too heavy, preparation, intent, review are on the way, slow to respond, and the two roles are difficult to mix | No choice |
+| C is the main permanent mission at the front desk, and the back desk agent (SpawnAgent) | The most structurally similar to the existing code; but the main mission will take over the mission life cycle and virtual screen, and the sub-agents will have to be transformed into more than a pie, which is, in fact, a A with a heavier shell | No choice |
 
-## 8. 留给实现的
+## 8. Left to implementation
 
-- 调度工具的具体名字和参数。
-- 一个会话挂多任务，用子会话还是扩展 TaskCenter（4.4）。
-- 事件归类的细节和进度节流时长。
-- 前台会话记录的长度和压缩策略。
-- 实时模式下后台事件怎么注入实时模型（工具结果还是系统消息），按各协议能力决定。
+- The specific name and parameters of the scheduling tool.
+- To multitask a session, use subsession or extend TaskCenter (4.4).
+- Details of event classification and progress throttling duration.
+- Length and compression strategy for foreground session records.
+- How to inject background events into the real-time model in real-time mode (tool results or system messages) depends on the capabilities of each protocol.

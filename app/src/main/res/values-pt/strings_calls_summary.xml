@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_completed_notification_channel">Notificações de chamadas de IA</string>
-    <string name="calls_completed_notification_title">A IA atendeu uma chamada</string>
-    <string name="calls_completed_notification_title_outgoing">Chamada de IA concluída</string>
-    <string name="calls_completed_notification_text">Toque para ver os detalhes da chamada</string>
-    <string name="calls_summary_enable">Gerar resumos, tarefas e rascunhos de mensagens</string>
-    <string name="calls_summary_cloud_consent">Quando ativada, a transcrição é enviada ao serviço do modelo de IA selecionado para ser resumida. A transcrição original permanece criptografada neste dispositivo. Quando desativada, nenhuma transcrição é enviada.</string>
-    <string name="calls_summary_failed">Não foi possível gerar o resumo. Tente novamente nos detalhes desta chamada.</string>
-    <string name="calls_summary_generating">Gerando resumo…</string>
-    <string name="calls_summary_retry">Tentar resumo novamente</string>
-    <string name="calls_summary_purpose">Objetivo da chamada</string>
-    <string name="calls_summary_highlights">Pontos principais</string>
-    <string name="calls_summary_conclusion">Conclusão</string>
-    <string name="calls_summary_uncertainties">Informações não confirmadas</string>
-    <string name="calls_summary_actions">Tarefas e status</string>
-    <string name="calls_summary_pending">Pendente</string>
-    <string name="calls_summary_done">Concluído</string>
-    <string name="calls_summary_unknown">Desconhecido</string>
+    <string name="calls_completed_notification_channel">AI Call End Notification</string>
+    <string name="calls_completed_notification_title">AI is on the phone</string>
+    <string name="calls_completed_notification_title_outgoing">AI call is over</string>
+    <string name="calls_completed_notification_text">Click to see the contact details</string>
+    <string name="calls_summary_enable">Generate call summaries, to-dos and draft messages</string>
+    <string name="calls_summary_cloud_consent">When you open, the call transcrib will send to the currently selected AI model service to summarize; the original text is still encrypted. The transcrib will not be sent on close.</string>
+    <string name="calls_summary_failed">The summary generation failed, and can be retried in this call details.</string>
+    <string name="calls_summary_generating">Generating summary..</string>
+    <string name="calls_summary_retry">Retry Summary</string>
+    <string name="calls_summary_purpose">Address</string>
+    <string name="calls_summary_highlights">Focus</string>
+    <string name="calls_summary_conclusion">Conclusions</string>
+    <string name="calls_summary_uncertainties">Matters not confirmed</string>
+    <string name="calls_summary_actions">To-dos and Status</string>
+    <string name="calls_summary_pending">Pending</string>
+    <string name="calls_summary_done">Completed</string>
+    <string name="calls_summary_unknown">To be confirmed</string>
 </resources>

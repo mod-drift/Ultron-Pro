@@ -1,0 +1,91 @@
+package com.wangzan101.ultronpro.core.action
+
+import com.wangzan101.ultronpro.core.net.UrlHost
+import kotlin.random.Random
+
+/**
+ * The interval between external actions (pure logic, without touching the clock and interface): irreversible determination of recognized sending, submitting (contacting others, submitting applications), deleting, and placing orders,
+ * When you work on the same website or app consecutively, there will be a random period of time between the two times, just like a person processing them one by one, without consecutive seconds.
+ * Regardless of whether there is a page break in the middle: the pause of the page break is controlled by the rhythm of the web page. The mobile phone and the web page are the same because the judgment is the same.
+ *
+ * - The first time in a website (App) does not vary;
+ * - Each time after that, there is at least a random section in [Limits.firstGapMs] between the last time. The more you do in this window, the upper and lower limits will each add one section ([Limits.perActionMs]),
+ * None exceed [Limits.maxGapMs];
+ * - The interval is calculated from the last time you finished it. The time spent reading pages and thinking about the next step is also included. Only the insufficient part is made up;
+ * - The web page is identified by the registrable domain name (www.example.com and m.example.com are the same), and the mobile phone is identified by the package name; other websites and apps are counted separately.
+ *
+ * - Only the user has chosen a slower operational pace, in the App, etc. ([pacedAt] is real; "Fast" varies, see [com.wangzan101.ultronpro.core.cap.phone.AppPacePlan.outwardPacing]).
+ *
+ * [Off] never waits (test, no rhythm caller is required).
+ */
+class OutwardPacing(
+    private val random: Random?,
+    val limits: Limits = Limits(),
+    /** Whether this website or app should be separated; the default is both. */
+    private val pacedAt: (String) -> Boolean = { true },
+) {
+    /** Duration in milliseconds. */
+    data class Limits(
+        /** The interval range between the second time and the first time. */
+        val firstGapMs: LongRange = 8_000L..20_000L,
+        /** Each time you do it again, add the upper and lower limits (lower limit, upper limit). */
+        val perActionMs: Pair<Long, Long> = 500L to 1_000L,
+        /** The upper limit of the interval. */
+        val maxGapMs: Long = 30_000L,
+        /** The time window is "Most recently done." */
+        val windowMs: Long = 30 * 60_000L,
+    )
+
+    private class Done(val site: String, val atMs: Long, val gapMs: Long)
+
+    private val done = ArrayDeque<Done>()
+
+    /** Rhythmic (not [Off]). */
+    val paced: Boolean get() = random != null
+
+    /** How long to wait before doing the next external action on [site]: the remaining time if there is not enough time since the last time, otherwise 0. */
+    @Synchronized
+    fun waitBefore(site: String, nowMs: Long): Long {
+        if (random == null || !pacedAt(site)) return 0
+        prune(nowMs)
+        val last = done.lastOrNull { it.site == site } ?: return 0
+        return (last.gapMs - (nowMs - last.atMs)).coerceIn(0, limits.maxGapMs)
+    }
+
+    /** Performed an external action on [site]: click on how many times it has been done in this window to determine at least how long it will take until the next time. */
+    @Synchronized
+    fun noteDone(site: String, nowMs: Long) {
+        if (random == null || !pacedAt(site)) return
+        prune(nowMs)
+        val count = done.count { it.site == site } + 1
+        done.addLast(Done(site, nowMs, gapAfter(count)))
+    }
+
+    /** The interval between doing [n] times (n ≥ 1) and the next time. */
+    private fun gapAfter(n: Int): Long {
+        val r = random ?: return 0
+        val extra = (n - 1).toLong()
+        val lo = (limits.firstGapMs.first + extra * limits.perActionMs.first).coerceAtMost(limits.maxGapMs)
+        val hi = (limits.firstGapMs.last + extra * limits.perActionMs.second).coerceAtMost(limits.maxGapMs)
+        return if (lo >= hi) hi else r.nextLong(lo, hi + 1)
+    }
+
+    private fun prune(nowMs: Long) {
+        while (done.isNotEmpty() && nowMs - done.first().atMs > limits.windowMs) done.removeFirst()
+    }
+
+    companion object {
+        /** Never wait. */
+        val Off = OutwardPacing(null)
+
+        /** Like the rhythm of processing one by one; [random] can be replaced with a fixed seed (test). */
+        fun human(random: Random = Random.Default, limits: Limits = Limits(), pacedAt: (String) -> Boolean = { true }) =
+            OutwardPacing(random, limits, pacedAt)
+
+        /**Which website or app does a screen belong to: the web page ([web] is true) presses the registrable domain name, and the mobile phone presses the package name. */
+        fun siteOf(packageName: String?, web: Boolean): String? {
+            val p = packageName?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
+            return if (web) UrlHost.registrable(p) ?: p else p
+        }
+    }
+}

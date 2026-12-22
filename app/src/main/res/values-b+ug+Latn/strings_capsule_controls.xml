@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="capsule_edge_reveal">Kapsulni körsitish</string>
-    <string name="capsule_hide_at_edge">Girwekke chaplashqanda aptomatik yoshurush</string>
-    <string name="capsule_hide_fullscreen">Pütün ëkran halitide kapsulni yoshurush</string>
-    <string name="capsule_tile_label">Muka kapsuli</string>
-    <string name="capsule_tile_enabled">Tëz tengshekke qoshushqa yol qoyush</string>
-    <string name="capsule_tile_setup">Mukani ëchip, tëlëfon meshghulatini tengshep bolghandin këyin leylime kapsulni ishliting.</string>
-    <string name="pip_size_smaller">Körünüshni kichiklitish</string>
-    <string name="pip_size_larger">Körünüshni chongaytish</string>
-    <string name="pip_size_reset">Köngüldiki chongluqqa qayturush</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="capsule_edge_reveal">Show capsules</string>
+    <string name="capsule_hide_at_edge">Auto-hiding Paste</string>
+    <string name="capsule_hide_fullscreen">Hide capsules on fullscreen</string>
+    <string name="capsule_tile_label">ULTRON-PRO capsule</string>
+    <string name="capsule_tile_enabled">Allows addition to shortcut settings</string>
+    <string name="capsule_tile_setup">Please open ULTRON-PRO and use the suspension capsule after you have set up your mobile phone.</string>
+    <string name="pip_size_smaller">Zoom Out</string>
+    <string name="pip_size_larger">Zoom in</string>
+    <string name="pip_size_reset">Restore Default Size</string>
 </resources>

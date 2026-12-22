@@ -1,84 +1,84 @@
-# 设计：多段引用并批注（annotated quote）
+# Design: multiple quotes and annotations (annotated quote)
 
 ## Context
 
-现状：
+Status:
 
-- 「引用」只能引整条消息：`ChatUi.quote: QuoteMessage.Quote?`（单条），左滑/长按菜单触发，输入框上方挂一条小条，随下一句话发出。
-- 格式（`QuoteMessage.compose`）：`> [Quoting your earlier reply]` + 每行 `> ` 的引文 + 空行 + 用户的话，最多 1000 字，**原样存进 userText**（不加字段、不碰缓存）。
-- 「选择文字」已有：长按 → 选择文字 → 系统选区（`SelectionContainer`），选完只能复制。
+- The Quoted can only be quoted as a whole: `ChatUi.quote: QuoteMessage.Quote?` (single), left slide / long-on-menu, a small bar above the box, and sent with the following sentence.
+- Format (`QuoteMessage.compose`): `> [Quoting your earlier reply]` + `> ` per line + empty line + user with maximum 1000 words, ** as it is in userText** (without fields, without caches).
+- "Selection text" already exists: long click select text selection system (`SelectionContainer`), only copying is possible.
 
-本设计把「选择文字」和「引用」接起来，并把「单条引用」扩成「多段 + 批注」，守住「纯文本、不加字段、不动缓存」这条。
+This design combines "select text" and "quote" and expands "single references" to "multiparts + notes" to "pure text, unfielded, unmoved caches".
 
-## 决策
+## Decision
 
-### D1 数据模型（core）
+### D1 data model (core)
 
 ```kotlin
-// QuoteMessage.kt 内
-data class AnnotatedQuote(val text: String, val note: String = "")   // note 空 = 纯引用
+// Within QuoteMessage.kt
+data class AnnotatedQuote(val text: String, val note: String = "")   // note Empty = Pure Reference
 data class Quotes(val from: From, val items: List<AnnotatedQuote>)
 ```
 
-- 所有片段来自同一条消息，`from` 共享（Mika / You）。
-- 旧类型 `Quote(from, text)` 保留，仅用于旧格式解析兼容；新写入统一走 `Quotes`（单条 = `Quotes(from, [AnnotatedQuote(text)])`）。
+- All fragments are from the same message, shared `from` (ULTRON-PRO/You).
+- The old type `Quote(from, text)` is reserved and is only used for parsing compatibility with the old format; new writing uses `Quotes` (single = `Quotes(from, [AnnotatedQuote(text)])`).
 
-### D2 消息格式（编号块，向后兼容）
+### D2 message format (numbered block, backward compatible)
 
 ```
 > [Quoting your earlier reply]
-> 1. 明天上午有小雨……
->    批注：这里的“明天”指哪天？
-> 2. 建议带伞，午后转晴。
->    批注：
-> 3. 阵风五级，注意收衣服。
+> 1. Tomorrow morning there's a rain..
+> Note: "Tomorrow" here is the day?
+> 2. recommends an umbrella and a clear turn of afternoon.
+> Notes:
+> 3. Flow Level 5, take care of your clothes.
 
-（用户补充的自由文本）
+(User's additional free text)
 ```
 
-规则：
+Rules:
 
-- 表头不变（沿用 `From.header`，模型靠它识别「下面是引文 + 批注」）。
-- 每段一行 `> N. ` 开头接引文；引文内含换行时，续行仍以 `> ` 前缀（与现有单段一致）。
-- 批注单独一行 `>    批注：…`，**批注为空则整行省略**（例中第 2 段留空 → 不写批注行）。
-- 结尾空一行后接用户自由文本（同现有 `compose` 的 quote + words 结构）。
-- 引文总量沿用 `MAX_CHARS = 1000`，clip 逻辑复用，按累计长度截断；单段引文 ≤ 500 字、单条批注 ≤ 200 字（实现时可调）。
+- The table header is unchanged (following `From.header`, where the model identifies "the quote + comment below").
+- One line per paragraph `> N. ` begins with a citation; when the citation contains a line break, the continuation lines are still prefixed with `> ` (consistent with the existing single paragraph).
+- A single line for notes `>    Comment:...`，**Note to empty and row omitted**(First in the example) 2 Leave the paragraph empty. → Do not write an comment line.
+- End with an empty line followed by user free text (same as the existing quote + words structure of `compose`).
+- The total number of citations follows `MAX_CHARS = 1000`, clip logic is multiplexed, and truncated according to the cumulative length; a single citation is ≤ 500 words, a single comment is ≤ 200 words (adjustable during implementation).
 
-精确标记（`1.`、`批注：`）由单测钉死：`compose → parse → 原对象` 往返一致。`parse` 须同时：
+Precision Tags (Perfect Marks)`1.`、`Notes:`# I'm going to die by a single test:`compose → parse → Object` Round trip.`parse` At the same time, it is necessary to:
 
-- 兼容旧单段格式（无编号 → 视为一条无批注的引用）；
-- 拆出「用户自由文本」时把编号和批注行一并剥掉，标题/纯文本派生照旧干净。
+- Compatible with the old single paragraph format (unnumbered → treated as a reference without annotation);
+- The numbering and the comment line are removed when unreading the "user free text" and the original title / is always clean.
 
-### D3 状态与发送（app）
+### D3 status and sending (app)
 
-- `ChatUi.quote` 类型从 `Quote?` 改为 `Quotes?`（待发列表），随会话草稿保留（同现在）。
-- 追加 / 删除 / 改批注三个动作，落 `ChatSendOps`（现有 `quote()` 的职责扩展）。
-- 发送时 `QuoteMessage.compose(quotes, words)` 拼成一条，存 `Turn.userText`；新任务 / 插话 / 回答的发送路径不变。
-- 列表为空且无输入 → 不发送（同现在「只有引用没写话时不发」）。
+- `ChatUi.quote` type changed from `Quote?` to `Quotes?` (to-be-listed), retained with session drafts (same as now).
+- Three actions to add/delete/modify comments are added to `ChatSendOps` (extension of responsibilities of existing `quote()`).
+- When sending, `QuoteMessage.compose(quotes, words)` is combined into one line and saved as `Turn.userText`; the sending path of new tasks/interruptions/answers remains unchanged.
+- List is empty and uninputed Do not send (and now "only when quoted and not written").
 
-### D4 选区入口（自定义选区工具栏）
+### D4 selection entrance (customized selection toolbar)
 
-- 「选择文字」模式下（`selecting == key`），为消息提供 `LocalTextToolbar`，在系统选区工具栏里加一个「引用并批注」动作（保留复制 / 全选）。
-- 动作读取：消息的 `from` 与全文 `text` 已由 `MessageTarget` 持有；选中范围由工具栏状态里的 `TextRange` 得到 → 切片得到选中文字 → `AnnotatedQuote(选中文字, note = "")` 追加进列表 → 退出选择模式。
-- **入口（已由 spike 定）**：不用自定义选区工具栏——Compose 1.7.6 的 `TextToolbar.showMenu` 只给 `Rect` 和复制/粘贴等回调，不给选中范围。改为：在「选择文字」模式下，读 `LocalSelectionRegistrar.current.subselections` + `Selection.toTextRange()` 得到选中范围，用 `MessageTarget.text` 切片出选中文字，选区旁浮动一个「引用并批注」按钮，点按追加进列表并退出选择模式。
+- Under " Select Text " mode (`selecting == key`), provide `LocalTextToolbar` for messages, add a " Reference and Comment " action to the System Selection Toolbar (reserved copy of / all).
+- Action Read: Message `from` and the full text `text` By `MessageTarget` holding;selections by toolbar status `TextRange` Got it. → Slice selected text → `AnnotatedQuote(Selected Text, note = "")` Append List → Exits the selection mode.
+- ** portal (decided by spike) **: `TextToolbar.showMenu` does not use custom selection toolbar - Compose 1.7.6 only to give `Rect` and copy / paste, without selection. Amend to read `LocalSelectionRegistrar.current.subselections` + `Selection.toTextRange()` in the "Selection Text" mode, select text with `MessageTarget.text` slices, and a "reference and comment" button moves by the constituency, press the add-on list and exit the selection mode.
 
-### D5 输入区 UI
+### D5 input area UI
 
-- 输入框上方：待发列表（每条：片段摘要最多 2 行 + 批注输入框 + ✕）；下方照旧输入自由文本。
-- 单条且无批注时，视觉退化成现在的「一条小条」（左蓝线 + ✕），不新增第二套 UI。
-- 批注输入框为单行，超长滚动；条目过多时列表可滚动。
+- Above the input box: To-be-published list (each: maximum 2 lines of snippet summary + comment input box + ✕); enter free text as usual below.
+- When single and unnoted, the visual deterioration is now the "one little strip" (left Blue Line + ✕), without adding a second UI.
+- The comment input box is a single line with super long scrolling; the list can be scrolled when there are too many entries.
 
-### D6 非目标 / 反目标
+### D6 non-target / anti-target
 
-- 非目标（v1）：跨多条消息选段；拖拽排序；编辑引文原文；带图 / 附件引用；批注富文本。
-- 反目标：不加存储字段、不动历史与提示词缓存；不破坏旧对话里已存的单条引用文本的显示与解析；不新增与现有单条引用并行的第二套引用 UI。
+- Non-target (v1): Select segments across multiple messages; drag and drop to sort; edit original citations; cite with figures/attachments; annotate rich text.
+- Anti-goals: No storage fields, immutable history, and prompt word caching are added; no destruction of the display and parsing of existing single quotation text in old conversations; no addition of a second set of quotation UI in parallel with the existing single quotation.
 
-## 与既有 PR 的关系
+## Relationship to existing PR
 
-#1436（左滑整条引用）与本特性是**同一个功能**，不再单独立项：它的左滑手势就是本特性「引用整条」的快捷入口，其代码基础（`MessageMenuHost` 持有 `quote` 回调、`QuoteSwipe` 手势）直接作为本特性的地基采用。实施时以 #1436 的分支为起点（或把它的改动并入本特性分支），**不再单独合并 #1436**，把它当成本特性的一部分一起做完、一起测。
+#1436 (left slide whole article reference) is the same function of ** as this feature, **, which is no longer a separate item: its left slide is the shortcut to the characteristic "reference whole article" and its code base (`MessageMenuHost` holds `quote` echo, `QuoteSwipe` gesture) is directly used as the foundation for this characteristic. The branch of #1436 is used as the starting point (or the modification of #1436) and ** is no longer a single combination of #1436**, which is done and measured as part of the cost feature.
 
-## 待实现者定
+## To be determined by those who implement it
 
-- 单段引文 / 批注的具体长度上限（上文给了初值）；
-- 列表条目过多时的折叠策略；
-- D4 spike 确认后，选区工具栏的具体实现路径与落库范围。
+- The specific maximum length of a single citation/annotation (the initial value is given above);
+- Folding strategy when there are too many list entries;
+- After D4 spike is confirmed, the specific implementation path and drop-in range of the selection toolbar will be revealed.

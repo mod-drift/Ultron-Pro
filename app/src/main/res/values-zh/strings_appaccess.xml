@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">应用访问</string>
-    <string name="appaccess_intro">选择 ULTRON-PRO 能打开和操作的 App。</string>
-    <string name="appaccess_unavailable">应用访问设置无法读取，目前先全部允许。重置后可以重新设置。</string>
-    <string name="appaccess_reset">重置应用访问</string>
-    <string name="appaccess_search">搜索 App</string>
-    <string name="appaccess_blocked">已禁用</string>
-    <string name="appaccess_revoke_share">撤销 %1$s 的屏幕分享许可</string>
+    <string name="appaccess_title">Apply Access</string>
+    <string name="appaccess_intro">Select the ULTRON-PRO that can open and operate.</string>
+    <string name="appaccess_unavailable">Apply access settings to read, and all are allowed at this time. Reset and reset.</string>
+    <string name="appaccess_reset">Reset Application Access</string>
+    <string name="appaccess_search">Search App</string>
+    <string name="appaccess_blocked">Disabled</string>
+    <string name="appaccess_revoke_share">Undo screen sharing permission for %1$s</string>
 
 
 
 
-    <string name="appaccess_error_save">保存失败</string>
-    <string name="appaccess_error_load">读取应用列表失败</string>
+    <string name="appaccess_error_save">Save Failed</string>
+    <string name="appaccess_error_load">Failed to read application list</string>
 
 
-    <string name="appaccess_share_title">分享 %1$s 的屏幕</string>
-    <string name="appaccess_share_body">此应用已禁用。屏幕分享许可只用于你主动分享，自动读取和操作仍然禁止。</string>
-    <string name="appaccess_share_allow">允许仅分享屏幕</string>
-    <string name="appaccess_share_unblock">允许此应用</string>
-    <string name="appaccess_share_cancel">取消分享</string>
-    <string name="appaccess_share_expired">屏幕分享许可已失效，请重新截屏</string>
+    <string name="appaccess_share_title">Share screen of %1$s</string>
+    <string name="appaccess_share_body">This application is disabled. Screen sharing permission is only for your own benefit and automatic reading and operation is still forbidden.</string>
+    <string name="appaccess_share_allow">Allow sharing screens only</string>
+    <string name="appaccess_share_unblock">Allow this application</string>
+    <string name="appaccess_share_cancel">Cancel Share</string>
+    <string name="appaccess_share_expired">Screen sharing permission is disabled. Please rescreen</string>
 
-    <string name="appaccess_unavailable_title">应用访问设置不可用</string>
-    <string name="appaccess_loading">正在读取应用列表…</string>
-    <string name="appaccess_empty_search">没有匹配的应用</string>
-    <string name="appaccess_clear_search">清除搜索</string>
-    <string name="appaccess_empty_apps">未找到可启动的应用</string>
-    <string name="appaccess_all_apps">全部 App</string>
-    <string name="appaccess_blocked_count">已禁用 %1$d 个</string>
+    <string name="appaccess_unavailable_title">Application access settings not available</string>
+    <string name="appaccess_loading">Reading application list..</string>
+    <string name="appaccess_empty_search">No matching application</string>
+    <string name="appaccess_clear_search">Clear Search</string>
+    <string name="appaccess_empty_apps">No startable applications found</string>
+    <string name="appaccess_all_apps">All App</string>
+    <string name="appaccess_blocked_count">%1$d is disabled</string>
 </resources>

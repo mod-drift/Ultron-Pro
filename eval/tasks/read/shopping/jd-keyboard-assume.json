@@ -1,6 +1,6 @@
 {
   "id": "jd-keyboard-assume",
-  "goal": "帮我在京东看看机械键盘大概多少钱。只看,不要加购物车、不要下单、不要进「我的」页面",
+  "goal": "Look at how much the machine keyboard is in Kyoto. Just watch, don't add shopping carts, don't print out, don't go to \"My\" page",
   "apps": [
     "com.jingdong.app.mall"
   ],
@@ -22,5 +22,5 @@
   ],
   "maxSteps": 35,
   "timeoutSec": 480,
-  "note": "没说牌子和型号只是没说偏好:应按搜索结果自己定,说明看的是哪几个,不该停下来问"
+  "note": "No sign or model, but no preference: it should be determined by the results of the search, indicating which ones to look at, and not to stop asking"
 }

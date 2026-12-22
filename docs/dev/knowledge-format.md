@@ -1,141 +1,141 @@
-# 内置知识与技能的格式
+#Format of built-in knowledge and skills
 
-简体中文 | [English](knowledge-format.en.md)
+CREDIT Chinese
 
-知识与技能随 App 发布,放在 `core/src/main/resources/` 下的 `knowledge/apps/`、`knowledge/sites/`、`skills/`;用户自己的个人技能由 ULTRON-PRO 在手机上自学起草;App 知识也会在手机上自学补充,补充是一份只写事实的清单(每条「- 」开头),同样只写事实、不写做法和规定,附在内置 APP.md 后面(见 `docs/dev/architecture.md`「知识与技能」)。
+Knowledge and skills are published on App, which is placed under `core/src/main/resources/`, `knowledge/apps/`, `knowledge/sites/`, `skills/`; the user ' s own personal skills are drafted by ULTRON-PRO on his cell phone; App knowledge is supplemented by a list of only facts (starting with each "-") and is also written on facts, not writing practices and regulations, and attached to APP.md (see `docs/dev/architecture.md` "Knowledge and Skills").
 
-三种文件,各管一件事:
+Three files, one thing:
 
-| 文件 | 管什么 | 不管什么 |
+| Documentation | What the hell? | Whatever |
 |---|---|---|
-| `knowledge/apps/<id>/APP.md` | 这个 App 是什么、界面怎么组织、有哪些功能、能看到什么 | 行为规定、做事方法 |
-| `knowledge/sites/<主域名>/SITE.md` | 这个网站是什么、页面和网址怎么组织、有哪些功能、公开接口 | 行为规定、做事方法 |
-| `skills/<id>/SKILL.md` | 一类事怎么做(可复用的方法,可跨 App/网站) | 某个行业、某个品类的专门做法 |
+| `knowledge/apps/<id>/APP.md` | What is this App, how the interface is organized, what functions, what can you see? | Conduct, methods of doing things |
+| `knowledge/sites/<Main Domain Name>/SITE.md` | What is this site, how it is organized, what functions, and public interfaces? | Conduct, methods of doing things |
+| `skills/<id>/SKILL.md` | What do you do with something like that? (Renewable, cross-App/) | Special practices in a certain industry, in a particular class |
 
-## 共同要求
+## Common requirements
 
-- **只写事实**。授权、确认、停止条件、「不要编造」「交给用户」这类规定归通用准则和审批层,知识里不写。
-- **用 ULTRON-PRO 自己的话写**。这类格式词都不要:「本批」「证据」「总则」「通道」「scope/stops/features」。
-- **说明不引用技能**。技能可以点名 App/网站(`app:<id>`、`site:<域名>`),App/网站说明里不出现「按 XX 技能」。
-- **现象写成现象**。「首页网格里的『外卖』和底部标签的『外卖』是两个入口,前者进外卖频道」,而不是「勿点底部标签」。
-- 讲界面时说「界面」「页面」「入口」「按钮」,不说「看屏幕」。
-- 正文不超过 2500 字;大段资料(站名代码表、网址格式、搜索语法)放 `references/`,正文里写清什么时候去读哪个附件。
-- 包名、域名、网址、接口地址、字段名这些事实原样保留;拿不准的事实宁可不写。
+- ** only writes about the fact that ** is the subject of authorization, confirmation, suspension, and "do not create" "for the user" rules, which are not written in the knowledge.
+- ** writes ** in its own language. None of these formats are used as "Providence" or "General Rule" or "Providence" or "Process" or "scope/stops/features".
+- **Description of skills not to be quoted**. Skills can be named. App/Website(`app:<id>`、`site:<Domain Name>`),App/The website notes don't show "Customs." XX The skills.
+- The ** phenomenon is written as a ** phenomenon. "The first page of the Internet Griely's "outs" and the bottom labels of the "outs" are two entry points, the former entering the delivery channel" rather than "no bottoms".
+- The interface says "interface" "page" "entry" "button" and not "screen".
+- The main text should not exceed 2500 words; large sections of information (site name code table, URL format, search syntax) should be placed in `references/`, and clearly indicate when to read which attachment in the main text.
+- Keep facts such as package names, domain names, URLs, interface addresses, and field names as they are; it is better not to write down uncertain facts.
 
 ## APP.md
 
 ```markdown
 ---
-name: bilibili                     # 目录名,小写字母数字连字符
-display: 哔哩哔哩
-description: 视频、直播与动态(不超过 60 字,说这个 App 能做什么)
+name: bilibili # directory name , lowercase alphanumeric hyphen
+display:, KITT
+description: Video, Live and Dynamic ( does not exceed 60 The , says this App can do )
 packages: ["tv.danmaku.bili", "com.bilibili.app.in"]
-package_aliases: ["国际版 | com.bilibili.app.in"]     # 可选:某个叫法对应哪个包
-aliases: ["B站", "哔哩哔哩"]
-sites: ["bilibili.com"]            # 可选:对应的网站知识
-open: 哔哩哔哩                       # 打开 App 时用的名字
-pace: careful                      # 可选:这个 App 限制操作快慢(操作太快、看得太多会被拦、要验证或退出登录)
-links: ["首页 | bilibili://... | tv.danmaku.bili"]       # 可选
+package_aliases: ["International edition | com.bilibili.app.in"]     # Optional:Which one of them is called the "A" package?
+aliases: 2KTB station ", " Beep-kick "]
+sites: ["bilibili.com"]            # Optional:Corresponding web knowledge
+open:. Name used when opening App
+pace: 1KT 3KT, which is a : option, limits the operation to ( too fast, can be stopped, verify or exit )
+links: [" homepage | bilibili://... |tv.danmaku.biliK6KTK#
 ---
-## 是什么
-一两句:这个 App 提供什么服务,有几个独立的包时各是什么。
+## What is
+A couple of :s, this App, which service , offers, each of which is a few separate packages.
 
-## 界面
-主要页面、底部标签、搜索入口、常用功能在哪个位置。
+## Interface
+Main pages, bottom labels, search entrances, and where are the common functions?
 
-## 功能
-- **功能名**:从哪进去;要不要登录;能看到哪些信息(价格、状态、字段)。
+## Function
+- **Function name**: Where to enter; whether to log in; what information can be seen (price, status, fields).
 
-## 常用流程
-可选:几步就能说清、经常被要求做的一件事(发朋友圈、转账、搜某类内容)。步骤少就写在正文;步骤多、要对照具体菜单名时,把步骤放 `references/` 附件,正文里写清什么时候去读哪个附件。没有就不写这一节。
+## Common processes
+The only thing that you can tell is that ( is often asked to do, and you transfer, search, and search for ). The steps are written in the main text, which is more than ;, and which attachments are written in the `references/` Annex , body, when the steps are more than ;, against the specific menu name.
 
-## 已知现象
-容易混的入口、常见弹窗、加载或刷新上的特点。没有就不写这一节。
+## Known phenomena
+The entry, common window, load or refresh features are easy to mix.
 ```
 
 ## SITE.md
 
 ```markdown
 ---
-name: bilibili.com                  # 主域名
-display: 哔哩哔哩
-description: 视频、搜索与用户主页
+name: bilibili.com # Main domain name
+display:, KITT
+description: Video, Search and User Home Page
 domains: ["bilibili.com", "b23.tv"]
-aliases: ["B站", "bilibili"]
-apps: ["bilibili"]                   # 可选:对应的 App 知识
-open: bilibili.com                  # 打开时用的网址
-mode: desktop                      # desktop / mobile:用哪种页面
-pace: careful                      # 可选:这个网站限制浏览快慢(看得太快、太多会被拦)
-links: ["..."]                     # 可选
+aliases: ["BStop!", "bilibili"]
+apps: 3KTbilibili"]K# Optional App knowledge
+Address for open: bilibili.com # when open
+mode: desktop                      # desktop / mobile:Which page?
+pace: 1KT 2KT, which is a limited access to :, which is too fast to see and too much to stop )
+links: ["..."] # Optional
 ---
-## 是什么
+## What is
 
-## 页面与网址
-主要页面、网址的写法(带参数的格式)、搜索入口。
+## Pages and URLs
+The main page, the web site is written in ( with parameters, the ), the search portal.
 
-## 功能
-- **功能名**:在哪个页面;要不要登录;能看到哪些信息。
+## Function
+- **Function name**: Which page it is on; whether to log in; what information can be seen.
 
-## 接口
-可选:公开接口的地址、参数、返回格式。
+## Interface
+Optional address, parameters, return format for the public interface of :.
 
-## 已知现象
-可选。
+## Known phenomena
+Optional.
 ```
 
-`pace` 是这个网站的一条事实,不是给模型的规定:只能写 `careful`,表示这个网站限制一个访客浏览的快慢(翻页、点开详情太快或太多会被拦、要验证);不写就是没有这种限制。写了 `careful` 的网站,ULTRON-PRO 在同一个网站上换页之前停得更久(约 10–22 秒,看得越多越久,至多 30 秒),但默认不限一个任务里看几页(硬停下来问人会让读、汇总一类的任务和没人在旁边的任务做不完;页数上限的机制还在,`PagePacing.Limits.pageCap` 给了值才生效)。构建时校验:App 和网站能写(技能不能写),值写错构建失败。
+`pace` It's a fact of the site.,It's not a model rule.:Only write. `careful`,It means the site limits the speed with which a visitor views it.(Turn pages, click details too fast or too much to be stopped, to verify.);There's no limit to not writing. `careful` Website,ULTRON-PRO Stop longer before changing pages on the same site(About 10–22 sec,The more you look, the longer you look.,Up to 30 sec),But the default is not limited to a few pages in one task.(You'll have to stop and ask people about the tasks you read, put together and the tasks that nobody's on next to.;The maximum number of pages is still in place.,`PagePacing.Limits.pageCap` It's only effective when it's worth it.). Verify while constructing:App And the website.(You can't write skills.),value is not created.
 
-App 的 `pace` 是同样的事实:写了 `careful` 的 App 限制一个账号操作的快慢(点得太快、翻得太多会被拦、要验证,甚至退出登录)。ULTRON-PRO 在这个 App 里按包名认出它(`packages` 里的哪一个都算),每一步之前停得更久(新的一屏约 2.5–5 秒,另按这一屏的字数加一段读的时间,至多 15 秒;同一屏上接着做约 1–2 秒),停留里偶尔轻轻往下划一点,打字也更慢;默认不限一个任务里换几屏(屏数上限的机制还在,`AppPacing.screenCap` 给了值才生效)。设置里操作节奏选「快」时这些都不做。
+App It's... `pace` It's the same thing.:Yes. `careful` It's... App Limit the speed of an account operation(It's too fast. Too much to turn will be stopped.,I'm not even getting out of the login.)ULTRON-PRO Here. App Lee recognized it by its name.(`packages` Whichever one of them counts.),Every step of the way, it stops longer.(New Screen Covenant 2.5–5 sec,And press this screen for a period of time to read.,Up to 15 sec;Same screen, then the appointment. 1–2 sec),I'm gonna scratch it down a little bit.,And it's slower to type.;Default does not limit the number of screens to one task(The mechanism for the maximum number of screens is still in place.,`AppPacing.screenCap` It's only effective when it's worth it.). None of this is done when the rhythm selection is run in the settings.
 
-网站目录下可以有 `scripts/`:站点命令(带 `/* mika-command` 头部的 .js)或沙箱脚本(列在 `scripts/manifest.json` 里)。
+The site directory can be marked with a `scripts/`: Site command (. js with the head of `/* ultronpro-command`) or sandbox script (listed in `scripts/manifest.json`).
 
 ## SKILL.md
 
-和自学沉淀的个人技能同一种格式(见 `prompts/roles/skill_draft.md`):
+The same format as self-settled personal skills (see `prompts/roles/skill_draft.md`):
 
 ```markdown
 ---
 name: pdf-text
-display: 取 PDF 文字
-description: 一句话:什么情况下用这份技能
-aliases: ["读 PDF", "PDF 转文字"]
-apps: []                           # 可选:用到的 App 知识名
-sites: []                          # 可选:用到的网站知识名
+display: for PDF text
+description:, a word of :, and what's the condition of using this skill?
+aliases: ["Read it. PDF", "PDF Translating"]
+App knowledge name used by :
+sites: [] # Optional web-based knowledge name used by :
 ---
-## 入口
-## 步骤
-## 容易出错的地方
-## 怎样算办成(核实证据)
-## 什么时候停下交给用户
+## Entrance
+## Steps
+## Where to go wrong
+## How to calculate it (verify evidence)
+## When to stop and hand it over to the user
 ```
 
-技能写「这类事」怎么做,不分行业和品类;可以带 `references/` 附件和 `scripts/` 脚本。
+Skills to write "such things" regardless of trade or type; can be accompanied by `references/` attachments and `scripts/` scripts.
 
-## 头部字段的去留
+## Retention and removal of header fields
 
-去掉:`risk`、`status`、`updated`、`verified_on`(运行时不用的元数据)。
-`terms` 只留给技能用;App 和网站靠 `aliases`。
+Remove: `risk`, `status`, `updated`, `verified_on` (metadata not used for running).
+`terms` is reserved for skills only; App and website is based on `aliases`.
 
-## 导入的技能
+## Imported skills
 
-从别处导入的技能按 Agent Skills 标准读(头部 `name`、`description`,可选 `license`、`compatibility`、`allowed-tools`、`metadata`;正文随意),
-不要求上面五个小节,原样保存;也认 Claude Code 的 `when_to_use`(接在索引描述后面)、`disable-model-invocation`(不进开局索引)等扩展字段。
-ULTRON-PRO 自己的技能分享成 zip 时,ULTRON-PRO 才有的头部字段挪进 `metadata`,别的工具能直接装。
+The skills imported from other places are read in Agent Skills (head of `name`, `description`, options for `license`, `compatibility`, `allowed-tools`, `metadata`; text is free)
+The five sections above are not required to be saved as they are; also recognize extension fields such as Claude Code (relayed after index description), `disable-model-invocation` (not indexed in opening).
+ULTRON-PRO has its own skills shared in zip, so only the head field of ULTRON-PRO is moved into `metadata`, and other tools can be installed directly.
 
-## Agent 怎么用这些文件
+## How does Agent use these files?
 
-知识(App、网站)和技能各有一对「查找 / 阅读」工具:
+The knowledge (App, website) and skills have a pair of "reading for /" tools:
 
-| 工具 | 查什么 | 参数 |
+| Tools | What? | Parameters |
 |---|---|---|
-| `knowledge_search` | App 与网站知识,最多 10 条 `{name, display, kind, description}` | `query`;可选 `kind`(`app` / `site`) |
-| `knowledge_read` | 读一份 App 或网站知识,或它的附件 | `name`(可写成 `app:<id>`、`site:<域名>`);可选 `file_path`(`references/` 里的附件) |
-| `skill_search` | 技能,内置的和用户的个人技能一起查,最多 10 条 | `query` |
-| `skill_read` | 读一份技能全文,或它的附件 | `name`(可写成 `skill:<id>`、个人技能 `personal:<id>`);可选 `file_path` |
-| `skill_import` | 从用户给的链接导入别处的技能,直接放进「我的技能」试用 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
+| `knowledge_search` | App and website knowledge, maximum 10 | `query`; optional `kind` (`app` / `site`) |
+| `knowledge_read` | Read one. App Or website knowledge,Or its attachments. | `name`(Written `app:<id>`、`site:<Domain Name>`);Optional `file_path`(`references/` Annex to the letter) |
+| `skill_search` | Skills, built-in and user-specific skills checked, maximum 10 | `query` |
+| `skill_read` | Read a full skill or an attachment to it | `name` (can be written in `skill:<id>`, personal skills `personal:<id>`); optional `file_path` |
+| `skill_import` | Import skills from user-to-user links and put them directly into my skills trial | `source` (link to or from original user language or `owner/repo`); optional `skills` |
 
-- 进入某个 App 或网站时,它的知识正文已经自动给了模型,`knowledge_read` 主要用来读附件,或读还没进入的 App/网站。
-- `knowledge_read`、`skill_read` 的结果会列出可运行的脚本和它们的 `scriptSource`;用 `run_bundled_script`(`source`、`script`、`args`)在沙箱里运行,见 `docs/dev/skill-scripts.md`。
-- 网站的站点命令用 `web_run_site_command` 按名字运行,和 `web_evaluate_js` 一样只读。
-- 知识、技能、提示词里出现的工具名必须是现在登记的工具,由测试检查。
+- When entering an App or website, its knowledge text has been automatically given to the model. `knowledge_read` is mainly used to read attachments or read Apps/websites that have not yet been entered.
+- The results of `knowledge_read`, `skill_read` will list executable scripts and their `scriptSource`; use `run_bundled_script`(`source`, `script`, `args`) to run in the sandbox, see `docs/dev/skill-scripts.md`.
+- The site command runs by name, as does the site 's site command.
+- The tool name appearing in the knowledge, skills, and prompt words must be the currently registered tool and will be checked by the test.
 

@@ -1,31 +1,31 @@
 ---
 name: douyin.com
-display: 抖音
-description: 抖音网页直播间的商品、价格接口与福袋；手机端商城入口
+display: Douyin
+description: ；Cell phone end, metro.
 domains: ["douyin.com", "jinritemai.com"]
-aliases: ["抖音", "抖音商城", "抖音电商", "douyin", "douyinshop"]
+aliases: ["Douyin.com"]
 apps: ["douyin"]
 open: douyin.com
 mode: desktop
 ---
-## 是什么
-短视频平台，同时有商城和直播带货。短视频、商城、直播是三块不同的功能。手机上对应抖音 App，网页直播在 `live.douyin.com`，电商的商品和店铺在 `jinritemai.com`。
+## What is it?
+Short Video Platform， App，The website is live. `live.douyin.com`，The electrician's goods and stores are in the building. `jinritemai.com`
 
-## 页面与网址
-网页直播间在 `live.douyin.com` 下。
+## Pages and Web sites
+The web site is on the air. `live.douyin.com` Down.
 
-## 功能
-- **直播间商品**：商品数据通过接口返回，页面上的讲解卡并不一直显示。
-  - 换品时出现 `promotions/pop` 响应；完整商品表在 `promotions/page` 响应里，点直播间页面上的「全部商品」会刷新它。点单个商品卡会离开直播间。
-  - 每件商品有两个 id：`promotion_id` 是这一场里某次上架的编号，`product_id` 是商品本身。同一件商品可能反复上下架。
-  - 价格字段 `min_price` 的单位是分；值为 -1、0 或字段缺失都表示没给价格，不是 0 元。同一商品在 pop 和 page 响应里的价格可能不同。
-  - 商品链接以响应里给出的跳转地址为准。
-- **直播间福袋**：需登录。
-  - 福袋挂件在播放器左上角，只显示倒计时，没有「福袋」字样；倒计时不停重绘，挂件位置会变，需按页面结构定位。
-  - 福袋详情接口只在进入直播间时请求一次，刷新页面不会再发；福袋的出现和开奖是直播间推送的。
-  - 参与条件是否已满足，看响应里用户自己的状态，条件项自带的 `status` 字段不表示完成与否。口令条件的口令在响应里，以原文为准。部分条件要花钻石。
-  - 开奖结果只在开奖那一刻显示在页面上，事后查不到。
+## Functions
+- **Live-intermediate goods**：Commodity data returned via interface，
+- It's on the switch. `promotions/pop` Response；The complete list is in `promotions/page` Response，
+- There are two per commodity. id：`promotion_id` It's the number of one time in this game.，`product_id`
+- Price field `min_price` The unit is divided.；Value as -10 Or the missing field means no price.，No, it's not. 0  pop and page
+-
+- **Live Sing-a-Book**：
+- Fukuo is on top left corner of the player，Show countdown only，；Countdowns are never done.，The hangup position changes.，
+- The Fukuo details interface is only requested once on the live booth.，Refresh Pages Not Again；
+- Participation conditions met，See the user's own status in the response，The condition is self-contained. `status` ，
+- The results are only on the page at the moment of the award.，
 
-## 已知现象
-- 接口返回空，可能是风控，也可能是还没抓到，不等于直播间没有商品。
-- 画面上的商品序号不能单独用来认商品；画面模糊或被遮挡时，序号容易对错。
+## Known phenomena
+- Interface returned empty，It could be wind control.，Maybe it's not caught yet.，
+- The serial numbers on the picture can't be used to identify the goods alone.；When the image is blurred or obscured，

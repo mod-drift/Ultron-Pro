@@ -1,0 +1,58 @@
+package com.wangzan101.ultronpro.mcp
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * The current network is known to the "Tailscale" subprocess: Anjo 11 cannot read the list of cards (netlink stopped) or /etc/resolv.conf.
+ * Here, the network card, address and DNS of the default network are read from the system and spelled into JSON recognized by the child process; if the default network or its address changes, submit it again.
+ */
+internal class TailscaleNetwork(context: Context, private val changed: (String) -> Unit) {
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private var callback: ConnectivityManager.NetworkCallback? = null
+    @Volatile private var last: String? = null
+
+    /** The current network (the network card is empty when there is no network, the child process can still start, wait for the network to connect again). */
+    fun current(): String = describe(connectivity.activeNetwork?.let { connectivity.getLinkProperties(it) })
+
+    @Synchronized fun start() {
+        if (callback != null) return
+        val observer = object : ConnectivityManager.NetworkCallback() {
+            override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) = report(describe(lp))
+            override fun onLost(network: Network) = report(describe(null))
+        }
+        runCatching { connectivity.registerDefaultNetworkCallback(observer); callback = observer }
+    }
+
+    private fun report(net: String) {
+        if (net == last) return
+        last = net
+        changed(net)
+    }
+
+    @Synchronized fun stop() {
+        callback?.let { runCatching { connectivity.unregisterNetworkCallback(it) } }
+        callback = null; last = null
+    }
+
+    companion object {
+        fun describe(lp: LinkProperties?): String {
+            val name = lp?.interfaceName
+            val addrs = lp?.linkAddresses.orEmpty().mapNotNull { a -> a.address.hostAddress?.substringBefore('%')?.let { "$it/${a.prefixLength}" } }
+            return buildJsonObject {
+                put("ifaces", if (name == null) JsonArray(emptyList()) else buildJsonArray {
+                    add(buildJsonObject { put("name", name); put("addrs", JsonArray(addrs.map(::JsonPrimitive))) })
+                })
+                put("default", name.orEmpty())
+                put("dns", JsonArray(lp?.dnsServers.orEmpty().mapNotNull { it.hostAddress?.let(::JsonPrimitive) }))
+            }.toString()
+        }
+    }
+}

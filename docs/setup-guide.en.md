@@ -1,6 +1,6 @@
 # Setting up phone control, step by step
 
-[简体中文](setup-guide.md) | English
+[CREDIT Chinese](setup-guide.md) | English
 
 This guide walks you through "Set up phone control" in ULTRON-PRO. No technical knowledge needed; just follow along. It takes about 3 to 5 minutes.
 
@@ -20,7 +20,7 @@ This guide walks you through "Set up phone control" in ULTRON-PRO. No technical 
 - If you tapped "Not now" back then, that's fine: open ULTRON-PRO's Settings and tap the notice in the status card at the top, or go to Settings › Phone control and tap "Wireless debugging" under "Connection" to pair.
 - If a task needs your phone before you've set it up, a line appears in the chat; tap "Open Settings".
 
-When ULTRON-PRO recognizes this phone's system settings, you only turn on accessibility and ULTRON-PRO taps through the rest; see "[Turn on accessibility first, then ULTRON-PRO taps for you](#turn-on-accessibility-first-then-mika-taps-for-you)" below. Otherwise, or if you choose to set up manually, the wizard is a numbered checklist of six steps that you do yourself. **Each step ticks itself off when it's done**: ULTRON-PRO checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to ULTRON-PRO.
+When ULTRON-PRO recognizes this phone's system settings, you only turn on accessibility and ULTRON-PRO taps through the rest; see "[Turn on accessibility first, then ULTRON-PRO taps for you](#turn-on-accessibility-first-then-ultronpro-taps-for-you)" below. Otherwise, or if you choose to set up manually, the wizard is a numbered checklist of six steps that you do yourself. **Each step ticks itself off when it's done**: ULTRON-PRO checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to ULTRON-PRO.
 
 Some phones can't report these switches, or report them wrong: you've turned a setting on but ULTRON-PRO stays on that step. Then tap "It’s on, next" under the step to carry on; the wizard never locks you in. What counts in the end is pairing and connecting: once ULTRON-PRO connects, setup is done. You can also tap any ticked step to go back and redo it.
 
@@ -222,10 +222,10 @@ If wireless pairing doesn't work (some vendor ROMs have no working "Wireless deb
 3. On the computer, run (if more than one device is connected, add `-s <serial>` after each `adb`):
 
 ```
-adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
+adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.ultronpro/files/usb-start.sh
 ```
 
-4. After you see `Mika helper starting...`, the phone shows "Allow USB debugging?" once more: **tick "Always allow" and tap "Allow"**. This is ULTRON-PRO asking, on the phone itself, for permission to start the helper by itself later.
+4. After you see `ULTRON-PRO helper starting...`, the phone shows "Allow USB debugging?" once more: **tick "Always allow" and tap "Allow"**. This is ULTRON-PRO asking, on the phone itself, for permission to start the helper by itself later.
 5. Go back to ULTRON-PRO and check that "Phone control" shows ready.
 
 The `adb tcpip 5555` at the start of the command makes the phone open a local adb port that stays open until the next restart. Once you've allowed it in step 4, **until the phone restarts, ULTRON-PRO restarts the helper through that port by itself if it stops or after a ULTRON-PRO update, with no cable**. The port is only for ULTRON-PRO's own use on the phone; the computer doesn't need to reach the phone over the network. What matters is that the command runs as adb's shell user, not that it comes from a computer: if the phone already has another channel that runs adb shell commands, running the same script through it works too.
@@ -237,7 +237,7 @@ Good to know:
 - **Run it again after a phone restart.** A restart closes the local port and the helper is gone. Without wireless pairing ULTRON-PRO can't start it by itself, so it shows "Phone helper stopped", and "Set up phone control" shows this command with a "Copy" button instead of sending you to look for Wireless debugging. After a restart, open ULTRON-PRO once (it prepares a fresh start file), then plug in and run the same command.
 - If the phone has a working "Wireless debugging", pairing once (steps 4 and 5) lets ULTRON-PRO reconnect by itself after restarts, with no computer. Phones without it need the command after every restart.
 - After starting this way, steps 4 and 5 show as "Skipped" in the wizard, and ULTRON-PRO doesn't ask you to turn on Wireless debugging while the helper is connected.
-- If it says `Mika helper did not start` or `is not running`, open ULTRON-PRO once, then run the same command again.
+- If it says `ULTRON-PRO helper did not start` or `is not running`, open ULTRON-PRO once, then run the same command again.
 - If you didn't tap "Allow" in step 4, or `adb tcpip` in the command didn't succeed, the helper still starts, just without the self-restart above: if it stops, plug in and run the command again.
 - The start file holds a one-time code only while the helper isn't connected, and the code stops working once used; while the helper is connected, the file only says it's already running.
 

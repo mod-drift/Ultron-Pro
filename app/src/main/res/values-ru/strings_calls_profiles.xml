@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_voice_service">Служба голоса в реальном времени</string>
-    <string name="calls_voice_profiles_intro">Сохраняйте несколько конфигураций голоса в реальном времени. Для входящих и исходящих вызовов используется конфигурация по умолчанию, но для отдельного вызова можно выбрать другую.</string>
-    <string name="calls_voice_selected">Текущая конфигурация по умолчанию</string>
-    <string name="calls_voice_status_untested">Требуется проверка соединения</string>
-    <string name="calls_voice_status_tested">Соединение проверено</string>
-    <string name="calls_voice_select">Сделать конфигурацией по умолчанию</string>
-    <string name="calls_voice_delete">Удалить конфигурацию</string>
-    <string name="calls_voice_delete_confirm">Удалить %1$s и сохранённые на устройстве учётные данные? Записи вызовов останутся.</string>
-    <string name="calls_voice_test">Проверить соединение</string>
-    <string name="calls_voice_testing">Проверка…</string>
-    <string name="calls_voice_add">Добавить конфигурацию голоса</string>
-    <string name="calls_voice_edit">Изменить конфигурацию голоса</string>
-    <string name="calls_voice_name">Название конфигурации</string>
-    <string name="calls_voice_endpoint">Адрес endpoint (wss)</string>
-    <string name="calls_voice_model">Диалоговая модель реального времени</string>
-    <string name="calls_voice_default_name">Голос по умолчанию</string>
-    <string name="calls_voice_protocol">Интегрированный голосовой сервис: распознавание, диалог и синтез речи выполняются одной службой.</string>
-    <string name="calls_voice_credentials_keep">Оставьте пустым, чтобы сохранить учётные данные. Новые учётные данные заменят прежние и потребуют повторной проверки.</string>
+    <string name="calls_voice_service">Real-time voice services</string>
+    <string name="calls_voice_profiles_intro">You can save multiple real-time voice profiles. Listen and dial the default to use the same set, and you can choose between one call and one call.</string>
+    <string name="calls_voice_selected">Current Default Configuration</string>
+    <string name="calls_voice_status_untested">To be tested for connection</string>
+    <string name="calls_voice_status_tested">Connection tested</string>
+    <string name="calls_voice_select">Set as Default</string>
+    <string name="calls_voice_delete">Remove Configuration</string>
+    <string name="calls_voice_delete_confirm">Do you want to delete "%1$s" and the proof to keep it on this machine? The already available call log will not be deleted.</string>
+    <string name="calls_voice_test">Test Connection</string>
+    <string name="calls_voice_testing">Testing..</string>
+    <string name="calls_voice_add">Add Real-Time Voice Configuration</string>
+    <string name="calls_voice_edit">Edit Real-Time Voice Configuration</string>
+    <string name="calls_voice_name">Configure Name</string>
+    <string name="calls_voice_endpoint">Interface Address (wss)</string>
+    <string name="calls_voice_model">Real-time dialogue model</string>
+    <string name="calls_voice_default_name">Default Real-Time Voice</string>
+    <string name="calls_voice_protocol">Integrated real-time voice: Recognition, dialogue and sound are done by the same service.</string>
+    <string name="calls_voice_credentials_keep">Leave blanks and keep the supporting documents; fill in new certificates replaces the original values and requires retesting the connection.</string>
 </resources>

@@ -22,6 +22,6 @@ Reply with one line of JSON and nothing else:
 reason: one short sentence, in the user's language, naming what is missing;
 empty for done.
 
-例:「告诉我这个视频的标题」,回复「视频不存在,拿不到标题」是 not_possible;
-「有没有叫小王的联系人」,回复「没有,通讯录搜索显示无结果」是 done;
-「前三条热搜的发布者」,回复只给了两条是 partial。
+The answer to this video, "The video does not exist, it cannot be taken" is not_possible
+"Is there a contact named Wang?", reply "No, the address book shows no results" is done;
+"The first three hot search publishers" and only two of the responses were given to partial.

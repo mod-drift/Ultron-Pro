@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>服务商详情页</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Servicer ' s Details Page</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,93 +44,93 @@ td,th{padding:9px 14px;text-align:left;border-bottom:.5px solid rgba(0,0,0,.07);
 th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </style></head><body>
 
-<h1>服务商详情页（简化版）</h1>
-<p class="lead">先想清楚：点进一家服务商，通常只为两件事——<b>看它有哪些模型、给模型安排用途</b>，偶尔<b>换一下 Key</b>。<br>
-所以页面只留这三样：<b>Key、模型、删除</b>。地址、备注、多把 Key、每日预算平时用不着，收进「更多设置」。<br>
-「已连接」不单独占一行：能连上就不用说，连不上才在 Key 下面显示红色的一行。</p>
+<h1>Service provider ' s details page (simplified version)</h1>
+<p class="lead">Just think about it: you get into a service, usually for two things<b>Look what models it has</b>Sometimes<b>Change the Key</b>。<br>
+So there are only three pages left:<b>Key, Model, Delete</b>. Address, notes, more Key, daily budget, and more "sets"<br>
+"Conconnected" does not take a single line: it does not add up, it does not add up to show a red line below Key.</p>
 
 <section>
-<h2>一、现在 vs 简化后</h2>
+<h2>I. NOW vs SLUTTING</h2>
 <div class="pair">
 
 <div class="col">
-<div class="cap">现在（真机）</div>
-<div class="capsub">6 块：连接、Key 池、预算、模型、测试、删除</div>
+<div class="cap">Now</div>
+<div class="capsub">6 block: Connect, Key pool, budget, model, test, delete</div>
 <div class="phone">
  <div class="status"></div>
  <div class="top"><span class="back">‹</span>DeepSeek</div>
  <div class="pg">
-  <div class="lab">连接</div>
+  <div class="lab">Connection</div>
   <div class="card">
-   <div class="row"><div class="tx tt">状态</div><span class="val">已连接</span></div>
-   <div class="row"><div class="tx tt">地址</div><span class="val">api.deepseek.co…</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx tt">账号备注</div><span class="val">未设置</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Status</div><span class="val">Connected</span></div>
+   <div class="row"><div class="tx tt">Address</div><span class="val">api.deepseek.co…</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Account Remarks</div><span class="val">Not set</span><span class="chev">›</span></div>
   </div>
-  <div class="lab">API Key 池 · 1 个 Key<span class="act">显示 Key</span></div>
+  <div class="lab">API Key pool 1 Key<span class="act">Show Key</span></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="tt">Key 1</div><div class="sub">sk-576b…971d</div></div><span class="val">生效中</span></div>
-   <div class="row"><div class="tx"><div class="tt">添加 API Key</div><div class="sub">再添加一个 Key 到轮换池</div></div><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="tt">Key 1</div><div class="sub">sk-576b…971d</div></div><span class="val">In force</span></div>
+   <div class="row"><div class="tx"><div class="tt">Add API Key</div><div class="sub">Add a Key to the rotation pool</div></div><span class="chev">›</span></div>
   </div>
-  <div class="foot">再添加几个 Key，就能自动故障转移轮换。</div>
+  <div class="foot">Add a few Keys to automatically fail to rotate.</div>
   <div class="gap"></div>
-  <div class="card"><div class="row"><div class="tx"><div class="tt">服务商每日 Token 预算</div><div class="sub">不限制</div></div></div></div>
-  <div class="lab">模型<span class="act">↻</span></div>
+  <div class="card"><div class="row"><div class="tx"><div class="tt">Servicer 's daily Token budget</div><div class="sub">Unlimited</div></div></div></div>
+  <div class="lab">Model<span class="act">↻</span></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">工具调用</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="pill">主模型 轻量模型</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">工具调用</span><span class="t">看图</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
-   <div class="row"><div class="tx tt">模型名</div><span class="val" style="color:#B5B5BB">例如 deepseek-chat</span><span class="val">使用</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">Tool Call</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="pill">Main model Light model</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">Tool Call</span><span class="t">Look at the map</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Model Name</div><span class="val" style="color:#B5B5BB">Like deepseek-chat</span><span class="val">Use</span></div>
   </div>
-  <div class="foot">点按一个模型，选择它的用途。</div>
-  <div class="btnline">测试 deepseek-v4-pro</div>
+  <div class="foot">Point by model, select its use.</div>
+  <div class="btnline">Test deepseek-v4-pro</div>
   <div class="gap"></div>
-  <div class="card"><div class="row"><span class="bad" style="font-size:14px">删除这个服务商</span></div></div>
+  <div class="card"><div class="row"><span class="bad" style="font-size:14px">Delete this server</span></div></div>
  </div>
 </div>
 </div>
 
 <div class="col">
-<div class="cap">简化后</div>
-<div class="capsub">3 块：Key、模型、更多设置。删除放在最下面</div>
+<div class="cap">Simplified</div>
+<div class="capsub">3 block: Key, model, more settings. Delete at the bottom</div>
 <div class="phone">
  <div class="status"></div>
  <div class="top"><span class="back">‹</span>DeepSeek</div>
  <div class="pg">
   <div class="gap"></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="tt">API Key</div><div class="sub mono" style="color:#8A8B93;font-size:11.5px">sk-576b…971d</div></div><span class="val" style="color:#1C1C1E">更换</span></div>
+   <div class="row"><div class="tx"><div class="tt">API Key</div><div class="sub mono" style="color:#8A8B93;font-size:11.5px">sk-576b…971d</div></div><span class="val" style="color:#1C1C1E">Replacement</span></div>
   </div>
-  <div class="lab">模型<span class="act">↻</span></div>
+  <div class="lab">Model<span class="act">↻</span></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">工具调用</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="pill">主模型 轻量模型</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">工具调用</span><span class="t">看图</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">Tool Call</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="pill">Main model Light model</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">Tool Call</span><span class="t">Look at the map</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
   </div>
-  <div class="foot">点一个模型，选它用来做什么。</div>
+  <div class="foot">Click a model, choose what it's for.</div>
   <div class="gap"></div>
   <div class="card">
-   <div class="row"><div class="tx tt">更多设置</div><span class="val">地址、备注、预算</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">More Settings</div><span class="val">Address, remarks, budget</span><span class="chev">›</span></div>
   </div>
   <div class="gap"></div>
-  <div class="card"><div class="row"><span class="bad" style="font-size:14px">删除这个服务商</span></div></div>
+  <div class="card"><div class="row"><span class="bad" style="font-size:14px">Delete this server</span></div></div>
  </div>
 </div>
 </div>
 
 <div class="col">
-<div class="cap">连不上时</div>
-<div class="capsub">只有出问题时才显示状态，红色的一行写明原因</div>
+<div class="cap">I can't get to the time</div>
+<div class="capsub">Only when there's a problem is the state. Red line says why</div>
 <div class="phone">
  <div class="status"></div>
  <div class="top"><span class="back">‹</span>DeepSeek</div>
  <div class="pg">
   <div class="gap"></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="tt">API Key</div><div class="sub mono" style="color:#8A8B93;font-size:11.5px">sk-576b…971d</div></div><span class="val" style="color:#1C1C1E">更换</span></div>
+   <div class="row"><div class="tx"><div class="tt">API Key</div><div class="sub mono" style="color:#8A8B93;font-size:11.5px">sk-576b…971d</div></div><span class="val" style="color:#1C1C1E">Replacement</span></div>
   </div>
-  <div class="badline">连不上：API Key 无效（401）。换一把 Key 试试。</div>
-  <div class="lab">模型<span class="act">↻</span></div>
+  <div class="badline">Not linked: API KK1KT is invalid (401). Try Key instead.</div>
+  <div class="lab">Model<span class="act">↻</span></div>
   <div class="card">
-   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">工具调用</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="pill">主模型 轻量模型</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">工具调用</span><span class="t">看图</span><span class="t">推理</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-v4-pro</div><div class="tags"><span class="t">Tool Call</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="pill">Main model Light model</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx"><div class="mono">deepseek-flash</div><div class="tags"><span class="t">Tool Call</span><span class="t">Look at the map</span><span class="t">Inference</span><span class="t">1M</span></div></div><span class="chev">›</span></div>
   </div>
  </div>
 </div>
@@ -140,46 +140,46 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </section>
 
 <section>
-<h2>二、点进去的两处</h2>
+<h2>Two, two points in</h2>
 <div class="pair">
 
 <div class="col">
-<div class="cap">更多设置</div>
-<div class="capsub">平时用不着的都在这里，一行一项，点了弹出原来的编辑框</div>
+<div class="cap">More Settings</div>
+<div class="capsub">The usual ones are here, one line at a time, and they click the original edit box</div>
 <div class="phone" style="height:430px">
  <div class="status"></div>
- <div class="top"><span class="back">‹</span>更多设置</div>
+ <div class="top"><span class="back">‹</span>More Settings</div>
  <div class="pg">
   <div class="gap"></div>
   <div class="card">
-   <div class="row"><div class="tx tt">接口地址</div><span class="val">api.deepseek.com</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx tt">账号备注</div><span class="val">未设置</span><span class="chev">›</span></div>
-   <div class="row"><div class="tx tt">每日 Token 预算</div><span class="val">不限制</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Interface Address</div><span class="val">api.deepseek.com</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Account Remarks</div><span class="val">Not set</span><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Token budget per day</div><span class="val">Unlimited</span><span class="chev">›</span></div>
   </div>
-  <div class="lab">备用 Key</div>
+  <div class="lab">Backup for Key</div>
   <div class="card">
-   <div class="row"><div class="tx tt">添加备用 Key</div><span class="chev">›</span></div>
+   <div class="row"><div class="tx tt">Add backup Key</div><span class="chev">›</span></div>
   </div>
-  <div class="foot">主 Key 被拒或用完时，自动换备用 Key。</div>
+  <div class="foot">The main Key is automatically replaced with a backup for Key when rejected or used out.</div>
  </div>
 </div>
 </div>
 
 <div class="col">
-<div class="cap">点模型 →「用作」</div>
-<div class="capsub">「测试」从页底挪到这里：给哪个模型安排了用途，就在它这里测</div>
+<div class="cap">Point model, "used"</div>
+<div class="capsub">The test was moved from the bottom of the page to here: to which model was programmed, and it was measured here</div>
 <div class="phone" style="height:430px">
  <div class="status"></div>
  <div class="top"><span class="back">‹</span>DeepSeek</div>
  <div class="scrim"></div>
  <div class="sheet">
   <div class="grab"></div>
-  <div style="padding:0 16px 8px"><div class="mono" style="font-size:13px">deepseek-v4-pro</div><div class="sub">DeepSeek · 用作</div></div>
-  <div class="row"><span class="radio on"></span><div class="tx"><div class="tt">主模型</div><div class="sub">正在用</div></div></div>
-  <div class="row"><span class="radio"></span><div class="tx"><div class="tt">看图模型</div><div class="sub">读屏时看截图</div></div></div>
-  <div class="row"><span class="radio on"></span><div class="tx"><div class="tt">轻量模型</div><div class="sub">正在用</div></div></div>
-  <div class="row"><div class="tx tt">测试这个模型</div><span class="chev">›</span></div>
-  <div class="row"><div class="tx tt" style="color:#8A8B93">取消</div></div>
+  <div style="padding:0 16px 8px"><div class="mono" style="font-size:13px">deepseek-v4-pro</div><div class="sub">DeepSeek</div></div>
+  <div class="row"><span class="radio on"></span><div class="tx"><div class="tt">Main Model</div><div class="sub">Useable</div></div></div>
+  <div class="row"><span class="radio"></span><div class="tx"><div class="tt">Look at the pattern</div><div class="sub">Check screenshots</div></div></div>
+  <div class="row"><span class="radio on"></span><div class="tx"><div class="tt">Lightweight Model</div><div class="sub">Useable</div></div></div>
+  <div class="row"><div class="tx tt">Test this model</div><span class="chev">›</span></div>
+  <div class="row"><div class="tx tt" style="color:#8A8B93">Cancel</div></div>
  </div>
 </div>
 </div>
@@ -188,15 +188,15 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </section>
 
 <section>
-<h2>三、改了什么</h2>
+<h2>What have you changed?</h2>
 <table>
-<tr><th style="width:150px">原来</th><th>去哪了</th></tr>
-<tr><td>状态 · 已连接</td><td>不再单独占一行；连不上时在 Key 下面显示红色的一行</td></tr>
-<tr><td>地址、账号备注</td><td>放进「更多设置」</td></tr>
-<tr><td>API Key 池</td><td>主页只留一把 Key 加「更换」（现在没有入口能换 Key）；多把 Key 改叫「备用 Key」，放进「更多设置」</td></tr>
-<tr><td>每日 Token 预算</td><td>放进「更多设置」</td></tr>
-<tr><td>手填模型名</td><td>只在一个模型都没列出来时显示；平时在「查看全部」页里</td></tr>
-<tr><td>页底「测试 xxx」</td><td>挪进那个模型的「用作」面板，确认弹窗不变</td></tr>
+<tr><th style="width:150px">I see</th><th>Where?</th></tr>
+<tr><td>Status . Connected</td><td>No longer single line; unconnected displays red line below Key</td></tr>
+<tr><td>Address, account note</td><td>Put in More Settings</td></tr>
+<tr><td>API Key pool</td><td>Only one Key plus "Replace" (there is no access to change Key); and change the name of Key to "Reserve Key" and insert "More Settings"</td></tr>
+<tr><td>Token budget per day</td><td>Put in More Settings</td></tr>
+<tr><td>Hand-filled model name</td><td>Only when a model is not listed; normally in "See All" pages</td></tr>
+<tr><td>On the bottom of the page, "test xxx."</td><td>Move into the model's "use" panel to confirm that the bullet window is unchanged</td></tr>
 </table>
 </section>
 </body></html>

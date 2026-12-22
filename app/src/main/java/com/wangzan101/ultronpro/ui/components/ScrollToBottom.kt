@@ -1,0 +1,131 @@
+package com.wangzan101.ultronpro.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.wangzan101.ultronpro.R
+import com.wangzan101.ultronpro.ui.theme.UltronProIcons
+import com.wangzan101.ultronpro.ui.theme.UltronProMotion
+import com.wangzan101.ultronpro.ui.theme.UltronProSize
+import com.wangzan101.ultronpro.ui.theme.UltronProTheme
+import dev.chrisbanes.haze.HazeState
+
+/**
+ * List of the round sand-brush glass "back to the bottom" buttons that emerge after slipping out of the end.
+ */
+@Composable
+fun ScrollToBottomButton(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    haze: HazeState? = null,
+    reduceMotion: Boolean = UltronProTheme.reduceMotion,
+    buttonSize: Dp = UltronProSize.IconButton,
+    iconSize: Dp = 20.dp,
+    tag: String = "scroll-to-bottom",
+) {
+    val c = UltronProTheme.colors
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) fadeIn(tween(150)) else fadeIn(tween(180)) + scaleIn(tween(180, easing = UltronProMotion.Decelerate), initialScale = 0.85f),
+        exit = if (reduceMotion) fadeOut(tween(120)) else fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+    ) {
+        val label = stringResource(R.string.chat_scroll_to_bottom)
+        GlassSurface(
+            modifier = Modifier.size(buttonSize).testTag(tag),
+            haze = haze,
+            shape = CircleShape,
+        ) {
+            Box(
+                Modifier.fillMaxSize().clip(CircleShape)
+                    .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(UltronProIcons.Down, label, Modifier.size(iconSize), tint = c.ink)
+            }
+        }
+    }
+}
+
+private const val END_OFFSET = 1_000_000
+private const val PRE_JUMP_ITEM_GAP = 25
+private const val PRE_JUMP_KEEP_ITEMS = 10
+private const val APPROACH_RATE = 8.5f
+private const val RAMP_SECONDS = 0.07f
+
+/**
+ * Continuous smooth scrolling back to the real end of the list:
+ * Without going through the "first stop at the top of the last, then double-rolling the bottom" segment, the whole journey will accelerate and slow down the bottom edge in the same frame cycle.
+ */
+internal suspend fun scrollListToBottom(listState: LazyListState, density: Density, reduceMotion: Boolean) {
+    val initialLayout = listState.layoutInfo
+    val initialEnd = initialLayout.totalItemsCount - 1
+    if (initialEnd < 0 || !listState.canScrollForward) return
+    if (reduceMotion) {
+        listState.scrollToItem(initialEnd, END_OFFSET)
+        return
+    }
+    val lastVisibleIndex = initialLayout.visibleItemsInfo.lastOrNull()?.index ?: 0
+    // Only one-time jumps to a close place when the distance is particularly remote (over 25 bars) to avoid a long history rolling for several seconds; normal flip-through slides the entire journey.
+    if (initialEnd - lastVisibleIndex > PRE_JUMP_ITEM_GAP) {
+        listState.scrollToItem((initialEnd - PRE_JUMP_KEEP_ITEMS).coerceAtLeast(0))
+    }
+    val minSpeedPx = with(density) { 420.dp.toPx() }
+    val maxSpeedPx = with(density) { 9000.dp.toPx() }
+    listState.scroll {
+        var lastNanos = withFrameNanos { it }
+        var elapsed = 0f
+        while (listState.canScrollForward) {
+            val now = withFrameNanos { it }
+            val dt = ((now - lastNanos) / 1e9f).coerceIn(0.001f, 0.05f)
+            lastNanos = now
+            elapsed += dt
+            val layout = listState.layoutInfo
+            val end = layout.totalItemsCount - 1
+            if (end < 0) break
+            val viewportBottom = layout.viewportEndOffset - layout.afterContentPadding
+            val tail = layout.visibleItemsInfo.firstOrNull { it.index == end }
+            val targetRemaining = if (tail != null) {
+                (tail.offset + tail.size - viewportBottom).toFloat().coerceAtLeast(0f)
+            } else {
+                val items = layout.visibleItemsInfo
+                val lastVisible = items.lastOrNull()
+                val avgSize = if (items.isEmpty()) 200f else items.sumOf { it.size }.toFloat() / items.size
+                val hiddenTail = lastVisible?.let { (it.offset + it.size - viewportBottom).coerceAtLeast(0) } ?: 0
+                val remainingItems = (end - (lastVisible?.index ?: 0)).coerceAtLeast(1)
+                (hiddenTail + remainingItems * avgSize).coerceAtLeast((viewportBottom - layout.viewportStartOffset) * 0.5f)
+            }
+            if (tail != null && targetRemaining <= 0.5f) {
+                if (targetRemaining > 0f) scrollBy(targetRemaining)
+                break
+            }
+            val ramp = (elapsed / RAMP_SECONDS).coerceIn(0.12f, 1f)
+            val speed = (targetRemaining * APPROACH_RATE).coerceIn(minSpeedPx, maxSpeedPx) * ramp
+            val step = (speed * dt).coerceAtMost(targetRemaining)
+            val consumed = scrollBy(step)
+            if (consumed <= 0.1f && !listState.canScrollForward) break
+        }
+    }
+}

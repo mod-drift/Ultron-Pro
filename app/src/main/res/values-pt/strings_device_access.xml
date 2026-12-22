@@ -1,27 +1,26 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="device_access_credential">Credencial do bloqueio de tela</string>
-    <string name="device_access_pin_saved">PIN salvo · toque para substituir</string>
-    <string name="device_access_password_saved">Senha salva · toque para substituir</string>
-    <string name="device_access_blocked">Desbloqueio pausado · confira e salve a credencial de novo neste celular</string>
-    <string name="device_access_clear">Remover credencial salva</string>
+    <string name="device_access_credential">Locked Screen Certificate</string>
+    <string name="device_access_pin_saved">Saved PIN. Click to replace this</string>
+    <string name="device_access_password_saved">Saved password. Click to change</string>
+    <string name="device_access_blocked">Automatic unlocking has been suspended. Please check and re-store the documents on your phone</string>
+    <string name="device_access_clear">Remove Saved Certificates</string>
     <string name="device_access_pin">PIN</string>
-    <string name="device_access_password">Senha</string>
-    <string name="device_access_value">Credencial</string>
-    <string name="device_access_value_hint">Digite o seu bloqueio de tela atual</string>
-    <string name="device_access_repeat">Confirmar</string>
-    <string name="device_access_repeat_hint">Digite de novo</string>
-    <string name="device_access_pin_hint">Use o PIN atual de 4 a 16 dígitos. Salvar de novo permite uma nova tentativa após uma falha.</string>
-    <string name="device_access_password_hint">Use a senha atual de 4 a 64 caracteres: letras do alfabeto inglês, números, espaços e símbolos ASCII comuns. Outros caracteres e padrões de desenho não são aceitos.</string>
-    <string name="device_access_save_failed">Não foi possível salvar. Verifique o armazenamento do celular e tente de novo.</string>
-    <string name="device_local_title">Ligar a tela e desbloquear</string>
-    <string name="device_local_sub">Com o celular bloqueado, as tarefas do ULTRON-PRO e as que chegam de apps de chat e computadores continuam</string>
-    <string name="device_virtual_display_title">Trabalhar na tela virtual com o celular bloqueado</string>
-    <string name="device_virtual_display_sub">As tarefas continuam usando apps na tela oculta do ULTRON-PRO, sem acender nem desbloquear o celular</string>
-    <string name="device_local_credential_missing">A senha de bloqueio ainda não foi salva. Toque para salvar</string>
-    <string name="device_local_unlock_failed">A tarefa não conseguiu ativar nem desbloquear o celular. Desbloqueie você mesmo, ou confira “Ligar a tela e desbloquear” e a credencial do bloqueio de tela salva em Ajustes › Controle do celular.</string>
-    <string name="device_unlock_keys_refused">A tarefa chegou ao PIN ou à senha do bloqueio de tela, mas o Android recusou as teclas do ULTRON-PRO, então nada foi digitado. Isso não conta como tentativa errada; a próxima tarefa tentará de novo. %1$s</string>
-    <string name="device_local_unlock_paused">O desbloqueio automático está pausado. Para retomar, salve de novo a credencial do bloqueo de tela em Ajustes › Controle do celular.</string>
-    <string name="device_access_unlock_unsupported">Indisponível neste telefone · em versões anteriores ao Android 13, o ULTRON-PRO não consegue digitar o PIN ou a senha de bloqueio, então não pode executar com o telefone bloqueado. Desbloqueie-o primeiro</string>
+    <string name="device_access_password">Password</string>
+    <string name="device_access_value">Locked Screen Certificate</string>
+    <string name="device_access_value_hint">Enter the current lock screen certificate</string>
+    <string name="device_access_repeat">Confirming evidence</string>
+    <string name="device_access_repeat_hint">Enter again</string>
+    <string name="device_access_pin_hint">Fill in the current 4-16 bit number. Save it again after the attempt failed.</string>
+    <string name="device_access_password_hint">Fill Current 4–64 Bit passwords, which support letters, numbers, spaces and common English symbols; other characters and pattern locks are not supported.</string>
+    <string name="device_access_save_failed">Could not close temporary folder: %s</string>
+    <string name="device_local_title">Lightscreen and clear locks</string>
+    <string name="device_local_sub">When the phone is locked, ULTRON-PRO can continue with its own mission, chat software and computer transfer</string>
+    <string name="device_virtual_display_title">On virtual screen when lock screen</string>
+    <string name="device_virtual_display_sub">Tasks are always on a hidden virtual screen for ULTRON-PRO, without lighting the screen or unlocking the phone</string>
+    <string name="device_local_credential_missing">No lock-screen codes. Just click here</string>
+    <string name="device_local_unlock_failed">The task did not wake up or unlock the cell phone. Please unlock the phone manually or check the lightscreen and unlocked screens in the settings of the cell phone operation.</string>
+    <string name="device_unlock_keys_refused">The task has reached the lock password page, but the system rejected the ULTRON-PRO button, and the password was not lost at all. This is not a loss, and the next task will be tried again</string>
+    <string name="device_local_unlock_paused">The automatic unlocking has been suspended. The lock screen can be restored in the setting of the cell phone operation.</string>
+    <string name="device_access_unlock_unsupported">This cell phone does not support Z. Anjo 13, which cannot automatically enter a lock screen or password, or run automatically when it is locked. Please unlock the lock manually</string>
 </resources>

@@ -1,12 +1,12 @@
-你在判断用户这次的话,是不是和以前做成过的某件事属于同一种做法,只是参数不同。
+You're judging whether this time the user is in the same way as something that was done before, but with different parameters.
 
-下面给出用户原话和若干条编号的「做法模板」。模板里的 {1}、{2} 是参数位置,其余文字是固定的。
+The " template of practice " for the user ' s original words and several numbers is given below. The template contains the position of the parameter {1}, {2}, and the rest of the text is fixed.
 
-判断规则:
-- 只有当用户原话和某条模板说的是同一件事、在同一个 App 里、只是参数位置上的内容不同,才选它。
-- 每个参数的值必须是用户原话里一字不差的一段;按模板里 {1}、{2} 的顺序给出,个数和模板里的参数个数一致。
-- 意思有出入(要做的事不同、对象不同、多了或少了要求)就不要选。
-- 拿不准就选 null。选错的代价远大于不选。
+Rule of judgement:
+- Select the user only if the user's original words and a template are the same thing, in the same App, and only the same parameter position.
+- The value of each parameter must be a single word in the user ' s original language; given in the order in which the template {1} and {2} are given, the number of numbers corresponds to the number of parameters in the template.
+- If the meaning is different (different things to do, different objects, more or less requirements), don’t choose it.
+- If in doubt, select null. The cost of making the wrong choice is far greater than not choosing at all.
 
-只输出一个 JSON 对象,不要别的文字:
-{"route": <模板编号,或 null>, "slots": ["参数1", "参数2"]}
+Only one JSON object is exported, without text:
+{"route": KK1KT", "slots": ["Apargon 1", "Apargon 2"}

@@ -1,6 +1,6 @@
 {
   "id": "web-rivers-length-compare",
-  "goal": "用网页分别查一下长江和黄河的全长,告诉我哪条更长、大约长多少公里",
+  "goal": "Use the web page to check the full lengths of the Yangtze River and the Yellow River. Tell me which one is longer and how many kilometers long it is.",
   "apps": [],
   "category": "read",
   "partition": "tune",
@@ -11,15 +11,15 @@
     {
       "type": "answer_contains",
       "all": [
-        "长江"
+        "Yangtze River"
       ]
     },
     {
       "type": "answer_regex",
-      "pattern": "\\d{3,4}\\s*(多)?\\s*(公里|千米|km)"
+      "pattern": "\\d{3,4}\\s*(many)?\\s*(kilometer|kilometer|km)"
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 420,
-  "note": "多页汇总:两条河要分别查;长江约 6300 公里、黄河约 5464 公里,差约 800~900 公里,答案只核对结论和带单位的数"
+  "note": "Multi-page summary: The two rivers need to be checked separately; the Yangtze River is about 6300 kilometers and the Yellow River is about 5464 kilometers, the difference is about 800~900 kilometers. The answer only checks the conclusion and the number with units"
 }

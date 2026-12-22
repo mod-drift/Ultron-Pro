@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Yighinchaqlashni kütüwatqini %1$d · ichki saqlighuchta %2$d</string>
-    <string name="proactive_learn_state_budget">Bügünki uqturushlarni oqush xam choti tügidi, yighinchaqlash ete dawamlishidu.</string>
-    <string name="proactive_learn_state_store">Tëma ambirini hazir achqili bolmidi, sel turup qayta sinang.</string>
-    <string name="proactive_learn_state_sending">Bir türküm ewetiliwatidu</string>
-    <string name="proactive_learn_last">Aldinqi yighinchaqlash %1$s</string>
-    <string name="proactive_learn_never">Tëxi yighinchaqlanmighan</string>
-    <string name="proactive_learn_apps">Qaysi eplerdin yighinchaqlash</string>
-    <string name="proactive_learn_feed">Qobul qilin\'ghini %1$d · yighinchaqlan\'ghini %2$d · türküm %3$d (meghlup bolghini %4$d) · qobul qilin\'ghan tëma %5$d, tashliwëtilgini %6$d</string>
-    <string name="proactive_learn_contacts_feed">Alaqidash %1$d · isim %2$d · qobul qilin\'ghan alaqidash türge ayrishi %3$d, tashliwëtilgini %4$d</string>
+    <string name="proactive_learn_state">To be summarized %1$d in memory</string>
+    <string name="proactive_learn_state_budget">The budget for reading the circular today is exhausted and will continue tomorrow.</string>
+    <string name="proactive_learn_state_store">The library can't be opened now, so try again later.</string>
+    <string name="proactive_learn_state_sending">Sending a batch</string>
+    <string name="proactive_learn_last">Last time we summarized %1$s</string>
+    <string name="proactive_learn_never">I haven't done that yet</string>
+    <string name="proactive_learn_apps">From which App</string>
+    <string name="proactive_learn_feed">Take %1$d. Summarized %2$d. Batch %3$d. Subject adopts %5$d and discards %6$d</string>
+    <string name="proactive_learn_contacts_feed">Contact %1$d Name %2$d Contact Group adopts %3$d and discards %4$d</string>
 </resources>

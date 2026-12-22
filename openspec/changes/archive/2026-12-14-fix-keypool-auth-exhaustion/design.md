@@ -1,30 +1,30 @@
 ## Context
 
-#747（未发版）引入密钥池：`KeyPoolManager` 按 429 限流冷却（`markRateLimited`，默认 60 秒后自动解冻）与 401/403 永久耗尽（`markExhausted`）区分两类失败。模型侧 `GeminiModel` / `OpenAiCompatModel` 在 429/401/403 三种状态回调 `onRateLimit(key, retryAfterMs)` 并就地换下一个 key 重试一次；`ProviderStore.buildModel` 把回调接到 `KeyPoolManager.shared.markRateLimited`——三种状态一律冷却。
+#747 (unreleased version) introduces key pool: `KeyPoolManager` distinguishes two types of failures according to 429 current limit cooling (`markRateLimited`, automatically defrosted after 60 seconds by default) and 401/403 permanent exhaustion (`markExhausted`). On the model side, `GeminiModel` / `OpenAiCompatModel` calls back `onRateLimit(key, retryAfterMs)` in three states of 429/401/403 and changes the next key on the spot and tries again; `ProviderStore.buildModel` connects the callback to `KeyPoolManager.shared.markRateLimited` - all three states are cooled down.
 
-`markExhausted` 因此成为死代码（仅测试调用）。失效 key 60 秒复活 → 轮询选中 → 401 → 再冷却，循环不止。回调缺 HTTP 状态参数，接线处无法分流。
+`markExhausted` is therefore a dead code (testing call only). The keyK2KT is not valid. → Round select →401 → cools and loops more than that. Turn back missing HTTP state parameters, the interface cannot be diverted.
 
-kkkaqi 的开放 PR #758 把模型内"换 key 重试"重构成 `requestWithKeyRotation`，但回调仍是两参、仍全量 `markRateLimited`——本缺口未被认领。本变更基于 main 独立实现；若 #758 先合入，rebase 时把状态参数带进其新helper即可（改动点同源，机械合并）。
+The open kkkaqi #KK1KT #KK2KT retrys the model "for key" to form `requestWithKeyRotation`, but the echo is still two chorus, still full volume `markRateLimited` - this gap is not recognized. The change is based on main; if #758 joins first, rebase can bring the state parameters into its new helper (change points and sources, mechanical integration).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 401/403 的 key 在池中被标记 `Exhausted`，不再自动复活；429 行为不变。
-- 回调携带 HTTP 状态码，命名如实（`onKeyRejected`）。
-- `:core` 与 `:app` 单测覆盖：429→冷却、401/403→耗尽、单 key 401 仍如实抛错。
+- 401/403 keys are marked `Exhausted` in the pool and are no longer automatically resurrected; 429 behavior remains unchanged.
+- The callback carries the HTTP status code and is named appropriately (`onKeyRejected`).
+- `:core` and `:app` single test coverage: 429→cooling, 401/403→exhaustion, single key 401 still throws errors as expected.
 
 **Non-Goals:**
-- 不改轮询/解冻/重注册策略（kkkaqi #757 在做）。
-- 不改模型内换 key 重试的结构（kkkaqi #758 在做）。
-- 不给 429 加"配额耗尽也永久化"的猜测分类——Retry-After 语义保持现状。
+- Do not change the polling/unfreezing/re-registration strategy (working on kkkaqi #757).
+- Do not change the structure of key replacement retry in the model (kkkaqi #758 is working on it).
+- Do not add the guess classification of "permanent even if quota is exhausted" to 429 - Retry-After semantics maintain the status quo.
 
 ## Decisions
 
-1. **回调加 `status: Int` 并改名 `onKeyRejected`**——#747 未发版，无兼容负担；原名 `onRateLimit` 对 401/403 是误导。
-2. **分流放在 `ProviderStore` 接线处**（429 → `markRateLimited`，401/403 → `markExhausted`），模型侧只如实上报状态，不做策略——保持 `:core` 模型类与池策略解耦，`KeyPoolManagerTest` 已有的 401→耗尽用例即此契约。
-3. **`Exhausted` 的复活路径维持现状**（重存配置时 key 文本不变则状态保留）：与 #757"重注册保留状态"的方向一致；全部 key 耗尽时 `activeApiKey` 落回第一个 key 如实报错，行为与单坏 key 一致。
+1. ** is re-posted and renamed `onKeyRejected`** -#747 is unpublished and not subject to compatible burden; the original name `onRateLimit` is misleading to 401/403.
+2. ** is split in `ProviderStore` (429 → `markRateLimited`, 401/403 → `markExhausted`) at the `ProviderStore` connection, with the model side only reporting to the state and not policy - keeping the `:core` model type and pool policy decoupling, as is the contract for `KeyPoolManagerTest` already used.
+3. The recovery path for **`Exhausted` maintains the current status of ** (kickText is maintained when re-assembly configurations are re-established): in the same direction as #757 "Re-registered Reservations"; all keys fall back to the first key if exhausted, and act as if it was a bad key.
 
 ## Risks / Trade-offs
 
-- **与 #758 的文本冲突**：同一批函数，若其先合入需小 rebase；改动小、方向正交（他重构重试结构，本变更只改回调签名与接线），冲突可机械解决。
-- **个别网关偶发 401**（鉴权后端抖动）会把 key 永久标记：与 `KeyPoolManager` 自己的文档语义（"401 Unauthorized / Invalid Key → permanently Exhausted"）一致，用户重存 key 或重进设置可重置；换来失效 key 不再每分钟毒化轮询，净收益为正。
+- **Text conflict with #758**: If the same batch of functions are merged first, a small rebase is required; the changes are small and the direction is orthogonal (he refactored the retry structure, this change only changes the callback signature and wiring), and the conflict can be resolved mechanically.
+- **Individual gateways are occasional 401**(Assisting backend shaking) key Permanent Tag: with `KeyPoolManager` Use your own document syntax (in %1)"401 Unauthorized / Invalid Key → permanently Exhausted") Unanimously, re-store key or re-engineer settings to replace; replace with invalid key The net gain is positive, as the toxic round is no longer being poisoned.

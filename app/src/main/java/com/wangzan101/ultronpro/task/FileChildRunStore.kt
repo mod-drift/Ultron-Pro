@@ -1,0 +1,44 @@
+package com.wangzan101.ultronpro.task
+
+import com.wangzan101.ultronpro.core.run.ChildPhase
+import com.wangzan101.ultronpro.core.run.ChildRecord
+import com.wangzan101.ultronpro.core.run.ChildRunStore
+import com.wangzan101.ultronpro.core.workspace.AtomicFiles
+import java.io.File
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+
+/** Independent ledger of sub-runs; when restarting, the sub-run in progress becomes unknown and will never be automatically re-run or delivered to the user individually. */
+class FileChildRunStore(
+    private val file: File,
+    /** The maximum number of sub-runs that have ended; all those in progress are retained. */
+    private val maxEnded: Int = LEDGER_MAX_ENDED,
+) : ChildRunStore {
+    private val records = linkedMapOf<String, ChildRecord>()
+
+    init {
+        if (file.isFile) runCatching { Json.decodeFromString<List<ChildRecord>>(file.readText()) }.onSuccess { loaded ->
+            loaded.forEach { records[it.id] = if (it.phase == ChildPhase.Running) it.copy(phase = ChildPhase.Unknown) else it }
+            if (loaded.any { it.phase == ChildPhase.Running }) persist()
+        }.onFailure { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt) }
+    }
+
+    @Synchronized override fun save(record: ChildRecord) {
+        //Write to the disk first and then change the memory (same as running the ledger and delivering the ledger): when the write fails, the memory is still consistent with the disk
+        val next = LinkedHashMap(records).apply { put(record.id, record) }
+        // In progress, not lost; accounts will not grow with the use of the nearest account
+        val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase != ChildPhase.Running }
+        persist(retained.values.toList())
+        records.clear()
+        records.putAll(retained)
+    }
+    @Synchronized override fun get(id: String) = records[id]
+    @Synchronized override fun all() = records.values.toList()
+
+    private fun persist(all: List<ChildRecord> = records.values.toList()) {
+        file.parentFile?.mkdirs()
+        val ok = AtomicFiles.write(file, Json.encodeToString(all), durable = true, move = AtomicFiles.Move.Rename)
+        check(ok) { "child run store rename failed" }
+    }
+}

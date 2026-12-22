@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>手机操作：去掉「一键全部授权」，连上内置助手就自动授好；开屏广告开关挪到任务运行</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Mobile: Remove "All Authorizations with One Key" and automatically fix it with an inline assistant; move the open ad switch to task running</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -34,28 +34,28 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>手机操作：去掉「一键全部授权」，连上内置助手就自动授好</h1>
-<p class="lead">Mika 读短信、联系人这类数据前，本来就会先经内置助手补授权，所以按钮是多余的；它还像状态又像按钮，点了没反馈，内置助手没连上时白点。改后这页只回答两件事：Mika 能不能操作这台手机，能不能直接读手机数据。内置助手一连上就在后台把权限一次补齐，界面写的就是真的。「自动跳过开屏广告」挪到「任务运行 › 操作时」。按手机 dp 画，红圈对应下面的问题编号，黄底是改了的地方。</p>
+<h1>Cell phone operations: Remove "all authorization" and automatically release it with the built-in assistant</h1>
+<p class="lead">ULTRON-PRO has been given a supplementary permission before reading text messages, contact data, so the button is redundant; it is like a state button, without feedback, and the embedded assistant is not connected to the white dot. The next page answers only two things: can ULTRON-PRO operate this phone, can it read the data directly? The inner assistant is attached to the backstage to complete the permissions once and the interface is true. The "Autoject Opens" is moved to "Application Operation". Press dp, the red circle is the number below, the yellow bottom is the changed area.</p>
 
-<h2>手机操作页</h2>
+<h2>Cellular Operating Page</h2>
 <div class="row" id="page"></div>
 
-<h2>任务运行 › 操作时（接收挪过来的开关）</h2>
+<h2>Task Run, Zilong, while operating (receiving transferred switches)</h2>
 <div class="row" id="work"></div>
 
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Question — Reformation</h4>
 <ol>
-<li><b>「一键全部授权」像状态又像按钮</b>：标题是动作，右边是状态，点了没有「授权中」、做完也不说结果。→ 去掉按钮。内置助手连上时，Mika 在后台一次补齐；平时用到某类数据时照旧先补再读（现在就这样）。</li>
-<li><b>说明里的「这些数据」看不到是哪些</b>。→ 行的副标题直接写「短信、通话记录、联系人等 11 项」。说明脚注去掉。</li>
-<li><b>内置助手没连上时点了白点</b>，缺几项时还标成橙色，好像坏了。→ 状态只跟内置助手走：连着写「可以直接读」；没连时副标题写「先连上内置助手，才能直接读」，点了去内置助手页；这台手机本来没有的那类（比如健康）不数、不提，不算出问题。</li>
-<li><b>三组 4 行，「操作时」一组只有一个开关</b>。→「自动跳过开屏广告」是 Mika 操作手机时的行为，和常亮、静音、关动画同类，挪到「任务运行 › 操作时」；这页剩两组。</li>
+<li><b>"All authorized by one key" is like a state and a button</b>: Title is action, state is right, no "authorization" is ordered, no results is done, no results is done. → Remove the button. ULTRON-PRO is filled in backstage when the inner assistant is attached; read it back to the usual time when some kind of data is used (now).</li>
+<li><b>The "data" in the note doesn't see what</b>. The subtitles of the line are "SMS, call records, contact, etc." and then "11." The footnotes are deleted.</li>
+<li><b>The in-house assistant didn't get a little bit of the time</b>It's only a "go read" with a "go read" line; "go read with the "go read" linehead without a "go read" line; and click on the "go read" page; the type that this phone does not have (e.g. health) is not counted, not mentioned, and not a problem.</li>
+<li><b>3 4 lines, only one switch in "operated" group</b>. → "Auto-jump-open-screen ad" is the same behaviour of ULTRON-PRO when operating mobile phones as constant, silent, and animations, moving to "At Task Run-A-Turn Operation"; there are two remaining groups.</li>
 </ol>
-<h4>不变的</h4>
+<h4>No change</h4>
 <ul>
-<li>无障碍、内置助手两行和现在一样；内置助手页不动。</li>
-<li>授不上的权限照旧不影响原来的用法：Mika 打开对应的 App 去做。</li>
-<li>从设置搜索「开屏广告」「手机数据」照旧能定位到。</li>
+<li>Accessibility, internal assistant, two lines as at present; internal assistant page remains intact.</li>
+<li>Unable to grant permission without prejudice to the original usage: ULTRON-PRO opens the corresponding App to do it.</li>
+<li>The search for "open-screen ad" "cell phone data" is based on the usual pattern.</li>
 </ul>
 </div>
 
@@ -83,39 +83,39 @@ const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${b
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
 const statusRows=(ready)=>[
-  r('hand','无障碍服务',{value:'已开启'}),
-  r('link','内置助手',{sub:ready?'无线调试':null,value:ready?'已就绪':'未连接',tone:ready?'':'bad',chev:true}),
+  r('hand','Accessibility',{value:'Open'}),
+  r('link','Internal Assistant',{sub:ready?'Wireless debugging':null,value:ready?'Ready':'Not connected',tone:ready?'':'bad',chev:true}),
 ];
-const before=lab('状态')+card(statusRows(true))
- +lab('手机数据')+rel(pin(1,18)+pin(2,70),card([r('shield','一键全部授权',{value:'已全部授权',tone:'ok'})],'授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。'))
- +lab('操作时')+rel(pin(4,18),card([r('phone','自动跳过开屏广告',{right:sw(true)})]));
-const beforeMissing=lab('状态')+card(statusRows(false))
- +lab('手机数据')+rel(pin(3,26),card([r('shield','一键全部授权',{sub:'没授权：短信、通话记录、联系人',value:'8/11',tone:'warn'})],'授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。'))
- +lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})]);
+const before=lab('Status')+card(statusRows(true))
+ +lab('Mobile phone data')+rel(pin(1,18)+pin(2,70),card([r('shield','One-click all authorization',{value:'All authorized',tone:'ok'})],'After authorization, ULTRON-PRO will directly read and write these data; if not authorized, it will still be done through the interface of each App.'))
+ +lab('during operation')+rel(pin(4,18),card([r('phone','Automatically skip open-screen ads',{right:sw(true)})]));
+const beforeMissing=lab('Status')+card(statusRows(false))
+ +lab('Mobile phone data')+rel(pin(3,26),card([r('shield','Authorize all with one click',{sub:'No authorization: text messages, call records, contacts',value:'8/11',tone:'warn'})],'After authorization, ULTRON-PRO will directly read and write these data; if not authorized, it will still be done through the interface of each App.'))
+ +lab('during operation')+card([r('phone','Automatically skip opening screen ads',{right:sw(true)})]);
 
-const DATA='短信、通话记录、联系人等 11 项';
-const after=lab('Mika 怎么操作手机')+card(statusRows(true))
- +lab('手机数据')+card([r('data','手机数据',{sub:DATA,value:'可以直接读',hl:true})]);
-const afterOff=lab('Mika 怎么操作手机')+card(statusRows(false))
- +lab('手机数据')+card([r('data','手机数据',{sub:'先连上内置助手，才能直接读',chev:true,hl:true})]);
-const afterLack=lab('Mika 怎么操作手机')+card(statusRows(true))
- +lab('手机数据')+card([r('data','手机数据',{sub:'短信、通话记录、联系人等 10 项',value:'可以直接读',hl:true})]);
+const DATA='Text messages, call records, contacts, 11 items';
+const after=lab('How does ULTRON-PRO operate the phone?')+card(statusRows(true))
+ +lab('Mobile phone data')+card([r('data','Mobile phone data',{sub:DATA,value:'Can be read directly',hl:true})]);
+const afterOff=lab('How does ULTRON-PRO operate the phone?')+card(statusRows(false))
+ +lab('Mobile phone data')+card([r('data','Mobile phone data',{sub:'Connect to the built-in assistant first before reading directly',chev:true,hl:true})]);
+const afterLack=lab('How does ULTRON-PRO operate the phone?')+card(statusRows(true))
+ +lab('Mobile phone data')+card([r('data','Mobile phone data',{sub:'SMS, call records, contacts, etc. 10 items',value:'Can be read directly',hl:true})]);
 
 document.getElementById('page').innerHTML=
- col('现在 · 都授好了','按钮和状态挤在一行，点了没反应',phone('手机操作',before))
- +col('现在 · 内置助手没连','点了白点；缺的几项标成橙色',phone('手机操作',beforeMissing))
- +col('改后 · 内置助手连着','两组；权限在后台已补齐',phone('手机操作',after))
- +col('改后 · 内置助手没连','写清要先连，点了去内置助手页',phone('手机操作',afterOff))
- +col('改后 · 这台手机没有健康数据','只数这台手机有的，没有的不提',phone('手机操作',afterLack));
+ col('Now, it\'s all set','Buttons and state are in line, no response',phone('Cellular Operations',before))
+ +col('Now the built-in assistant is not connected','The white dot is clicked; the missing items are marked in orange',phone('Mobile phone operation',beforeMissing))
+ +col('After modification, the built-in assistant is connected','Two groups; permissions have been completed in the background',phone('Mobile phone operation',after))
+ +col('After modification, the built-in assistant is not connected', 'Write clearly and connect first, click to go to the built-in assistant page', phone('Mobile phone operation', afterOff))
+ +col('Changed... this phone has no health data','Just count the phone. No mention',phone('Cellular Operations',afterLack));
 
 document.getElementById('work').innerHTML=
- col('任务运行 › 操作时','开屏广告开关接在「直接操作小画面」后面',phone('任务运行',lab('操作时')+card([
-   r('sun','屏幕保持常亮',{right:sw(true)}),
-   r('mute','被操作的 App 静音',{right:sw(true)}),
-   r('spark','关掉系统动画',{sub:'整台手机生效，做完还原',right:sw(false)}),
-   r('touch','直接操作小画面',{sub:'在对话里的小窗上点、滑',right:sw(true)}),
-   r('skip','自动跳过开屏广告',{right:sw(true),hl:true}),
-   r('phone','同时操作手机',{value:'− 2 个 +'}),
+ col('Task Runners When Operating','Opens the ad switch to the "Pilot-Pilot" side',phone('Task Run',lab('On Operations')+card([
+   r('sun','Keep the screen bright',{right:sw(true)}),
+   r('mute','An operated App Mute',{right:sw(true)}),
+   r('spark','Turn off the system animation',{sub:'The whole phone is in effect',right:sw(false)}),
+   r('touch','Directly handle small images',{sub:'Slip on the little window in the conversation',right:sw(true)}),
+   r('skip','Automatically skips the open screen ad',{right:sw(true),hl:true}),
+   r('phone','Operating your cell phone simultaneously',{value:'-2 plus'}),
  ])));
 </script>
 </body></html>

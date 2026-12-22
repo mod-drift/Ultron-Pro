@@ -32,7 +32,7 @@ class ReleaseTest(unittest.TestCase):
     def test_parse_badging_and_certs(self):
         badging = "package: name='com.ultronpro.app' versionCode='56' versionName='0.1.55' platformBuildVersionName='16'"
         self.assertEqual(release.parse_badging(badging), {"package": "com.ultronpro.app", "code": 56, "name": "0.1.55"})
-        certs = "Signer #1 certificate DN: CN=Mika\nSigner #1 certificate SHA-256 digest: " + "a" * 64 + "\n"
+        certs = "Signer #1 certificate DN: CN=ULTRON-PRO\nSigner #1 certificate SHA-256 digest: " + "a" * 64 + "\n"
         self.assertEqual(release.parse_certs(certs), ["a" * 64])
 
     def test_read_properties_skips_comments_and_keeps_equals_in_values(self):

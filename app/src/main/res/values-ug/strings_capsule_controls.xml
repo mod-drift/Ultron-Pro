@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="capsule_edge_reveal">كاپسۇلنى كۆرسىتىش</string>
-    <string name="capsule_hide_at_edge">گىرۋەككە چاپلاشقاندا ئاپتوماتىك يوشۇرۇش</string>
-    <string name="capsule_hide_fullscreen">پۈتۈن ئېكران ھالىتىدە كاپسۇلنى يوشۇرۇش</string>
-    <string name="capsule_tile_label">مۇكا كاپسۇلى</string>
-    <string name="capsule_tile_enabled">تېز تەڭشەككە قوشۇشقا يول قويۇش</string>
-    <string name="capsule_tile_setup">مۇكانى ئېچىپ، تېلېفون مەشغۇلاتىنى تەڭشەپ بولغاندىن كېيىن لەيلىمە كاپسۇلنى ئىشلىتىڭ.</string>
-    <string name="pip_size_smaller">كۆرۈنۈشنى كىچىكلىتىش</string>
-    <string name="pip_size_larger">كۆرۈنۈشنى چوڭايتىش</string>
-    <string name="pip_size_reset">كۆڭۈلدىكى چوڭلۇققا قايتۇرۇش</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="capsule_edge_reveal">Show capsules</string>
+    <string name="capsule_hide_at_edge">Auto-hiding Paste</string>
+    <string name="capsule_hide_fullscreen">Hide capsules on fullscreen</string>
+    <string name="capsule_tile_label">ULTRON-PRO capsule</string>
+    <string name="capsule_tile_enabled">Allows addition to shortcut settings</string>
+    <string name="capsule_tile_setup">Please open ULTRON-PRO and use the suspension capsule after you have set up your mobile phone.</string>
+    <string name="pip_size_smaller">Zoom Out</string>
+    <string name="pip_size_larger">Zoom in</string>
+    <string name="pip_size_reset">Restore Default Size</string>
 </resources>

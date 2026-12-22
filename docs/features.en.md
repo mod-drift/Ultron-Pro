@@ -1,6 +1,6 @@
 # What ULTRON-PRO can do, in detail
 
-[简体中文](features.md) | English
+[CREDIT Chinese](features.md) | English
 
 Tell ULTRON-PRO what you want in one sentence, and it gets it done on your phone. This page has the details behind each item under "What it can do" in the [README](../README.md).
 
@@ -45,7 +45,7 @@ Without opening an app, ULTRON-PRO reads and writes SMS (verification codes incl
 
 - Opens any website in the background and operates the page with real clicks and keyboard input. Pages open in desktop mode by default.
 - Reads the page text as well as the data the page itself receives; supports downloads and uploads.
-- Logins persist. You can browse yourself from "Browser" (浏览器) in the side drawer, and sites you log into there are available to ULTRON-PRO too.
+- Logins persist. You can browse yourself from "Browser" (browser) in the side drawer, and sites you log into there are available to ULTRON-PRO too.
 - Paces itself: consecutive page loads on the same site are spaced out, longer on sites that limit browsing speed. It recognizes anti-bot block pages and hands them to you instead of forcing through.
 
 ## ULTRON-PRO's own pages
@@ -128,7 +128,7 @@ Open the call record to review, edit, save and copy the draft. It is saved with 
 
 ## Autonomous / Ask
 
-- By default ULTRON-PRO is **Autonomous**: it just finishes the job, without checking first even before paying, placing calls, or uninstalling or clearing app data. Turn off "Autonomous mode" under "While working" in Settings › Phone control for **Ask**: then only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are still done directly. See [Autonomous and Ask](modes.en.md).
+- By default ULTRON-PRO uses **Ask**: ordinary screen actions run as usual; payments, calls, outward sends, deletions, uninstalling or clearing app data, and permission changes ask you first. Turn on "Autonomous mode" under "While working" in Settings › Phone control to stop asking step by step for ordinary screen actions; mandatory approvals still ask you first. See [Autonomous and Ask](modes.en.md).
 
 ## Memory
 
@@ -189,15 +189,15 @@ The apps and websites that already have usage knowledge are listed in the collap
 ## Everything is traceable
 
 - Answers list their sources (pages read, screenshots), and every task has a step-by-step record you can review.
-- Each task ends with a one-line summary: total time, model round trips, tokens used, and time to first feedback. "Token usage" (Token 用量) in Settings breaks usage down by day, provider and model.
+- Each task ends with a one-line summary: total time, model round trips, tokens used, and time to first feedback. "Token usage" in Settings breaks usage down by day, provider and model.
 
 ## Linux sandbox
 
-- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and hand results to you in the conversation (long material as a document, with the key points in the reply); save one to your phone's Download/Mika folder when you want it there.
+- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and hand results to you in the conversation (long material as a document, with the key points in the reply); save one to your phone's Download/ULTRON-PRO folder when you want it there.
 - To share PDFs, documents, audio clips, images or other files, select ULTRON-PRO in the Android share sheet. The files appear in a chat draft where you can add a message before sending. You can share up to 9 files at a time, up to 200 MiB each.
 - Sidebar › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
 - Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Runtime" tap a workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as ULTRON-PRO's scripts; ULTRON-PRO cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
-- Online by default; turn off "Allow scripts to go online" (允许脚本联网) under Settings › Advanced › "Runtime" (运行环境) if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device"; photos and files can't be attached in chat, but the "＋" beside the composer is still there for model, Teach ULTRON-PRO, skills, saved tasks and clipboard.
+- Online by default; turn off "Allow scripts to go online" under Settings › Advanced › "Runtime" if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device"; photos and files can't be attached in chat, but the "+" beside the composer is still there for model, Teach ULTRON-PRO, skills, saved tasks and clipboard.
 - When it is online these commands also use **Settings › Advanced › Network proxy** (the same proxy ULTRON-PRO uses for model calls, updates and the in-app browser; see [Models and sign-in](models.en.md#network-proxy)).
 - The same page shows how much space the sandbox uses and lets you clear a conversation's workspace files; conversations with a running task are skipped.
 
@@ -213,7 +213,7 @@ Computer AI tools can use **CLI + Skill or MCP** to hand ULTRON-PRO tasks, check
 Connect the phone to your computer with a USB cable, turn on USB debugging on the phone (don't change other switches in Developer options unless the agent asks you to: some can erase the phone), and send this sentence to an AI agent on the computer that can run commands:
 
 ```
-Follow https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.en.md to install ULTRON-PRO on the Android phone connected over USB.
+Follow https://github.com/mod-drift/Ultron-Pro/blob/main/docs/install-with-agent.en.md to install ULTRON-PRO on the Android phone connected over USB.
 ```
 
 It checks the phone, downloads and installs ULTRON-PRO, turns on the permissions it needs, and stops to tell you whenever something needs a tap on the phone. You enter your API key in ULTRON-PRO yourself; it never goes through the agent. If you also ask for computer access, the agent configures the access method you choose. The steps are in [Installing ULTRON-PRO with an AI agent](install-with-agent.en.md).
@@ -228,7 +228,7 @@ It checks the phone, downloads and installs ULTRON-PRO, turns on the permissions
 | Linux sandbox | arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device" |
 | Model | A model that supports tool calling, configured through a provider API, a local service or account sign-in; see [Models and sign-in](models.en.md) |
 
-Phone app control needs wireless debugging paired once in the "Set up phone control" (设置手机操作) wizard (or the phone helper started from a computer over USB); every step is in the [phone control setup guide](setup-guide.en.md). You don't need to turn on accessibility by hand: once pairing succeeds, ULTRON-PRO turns it on by itself. For apps installed from GitHub rather than an app store, Android often blocks turning accessibility on manually ("Restricted setting"), and letting ULTRON-PRO do it avoids that.
+Phone app control needs wireless debugging paired once in the "Set up phone control" (Setup Cellular Operation) wizard (or the phone helper started from a computer over USB); every step is in the [phone control setup guide](setup-guide.en.md). You don't need to turn on accessibility by hand: once pairing succeeds, ULTRON-PRO turns it on by itself. For apps installed from GitHub rather than an app store, Android often blocks turning accessibility on manually ("Restricted setting"), and letting ULTRON-PRO do it avoids that.
 
 ## Try it
 

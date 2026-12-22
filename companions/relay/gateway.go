@@ -19,8 +19,8 @@ const maxBody = 1 << 20
 
 // Both ends must speak a common tunnel protocol; a phone offering neither version is refused before upgrade.
 // v3 adds the OAuth paths (oauthPath) and Accept-Language; a v2 phone still works for /mcp and /api/v1.
-const subprotocol = "mika-relay.v3"
-const subprotocolV2 = "mika-relay.v2"
+const subprotocol = "ultronpro-relay.v3"
+const subprotocolV2 = "ultronpro-relay.v2"
 
 type frame struct {
 	Type    string            `json:"type"`
@@ -384,7 +384,7 @@ func safeHeaders(h map[string]string) bool {
 }
 
 // Values are opaque to the gateway. Authentication and Origin policy belong to the phone.
-var requestHeaders = map[string]bool{"authorization": true, "origin": true, "x-mika-client": true, "content-type": true, "accept": true, "mcp-protocol-version": true, "mcp-method": true, "mcp-name": true, "mcp-session-id": true, "last-event-id": true}
+var requestHeaders = map[string]bool{"authorization": true, "origin": true, "x-ultronpro-client": true, "content-type": true, "accept": true, "mcp-protocol-version": true, "mcp-method": true, "mcp-name": true, "mcp-session-id": true, "last-event-id": true}
 
 // v3 phones also take the browser's language, for the consent page. A v2 phone closes the tunnel on unknown headers.
 var requestHeadersV3 = map[string]bool{"accept-language": true}

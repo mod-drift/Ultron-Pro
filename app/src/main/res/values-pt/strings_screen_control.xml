@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="screen_control_hint">ULTRON-PRO controla · Toque para assumir</string>
-    <string name="screen_control_wait">Aguardando a conclusão da ação atual…</string>
-    <string name="screen_control_active">Você controla · Toque para devolver</string>
-    <string name="screen_control_failed">O controle está indisponível ou a tela mudou. Tente novamente.</string>
-    <string name="screen_control_resume">Continuar ULTRON-PRO</string>
-    <string name="screen_control_start">Assumir controle</string>
-    <string name="screen_control_text">Texto para o campo selecionado</string>
-    <string name="screen_control_send_text">Inserir texto</string>
-    <string name="screen_resize_panes">Ajustar painéis</string>
+    <string name="screen_control_hint">ULTRON-PRO operation . Click to take over</string>
+    <string name="screen_control_wait">Waiting for the end of the current action..</string>
+    <string name="screen_control_active">You're on the move. Click back</string>
+    <string name="screen_control_failed">Can not operate for a time or the image has changed. Please try again.</string>
+    <string name="screen_control_resume">Go on, ULTRON-PRO</string>
+    <string name="screen_control_start">I'll handle it</string>
+    <string name="screen_control_text">Enter to the selected input box</string>
+    <string name="screen_control_send_text">Enter Text</string>
+    <string name="screen_resize_panes">Adjust the width of the column</string>
 </resources>

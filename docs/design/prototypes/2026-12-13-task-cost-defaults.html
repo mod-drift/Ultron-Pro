@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>去掉 Token 预算和费用开关</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Remove the Token budget and cost switches</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,8 +44,8 @@ table{border-collapse:collapse;font-size:13px;margin-top:6px;background:#fff;bor
 td,th{padding:9px 14px;text-align:left;border-bottom:.5px solid rgba(0,0,0,.07);vertical-align:top;line-height:1.55}
 th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </style></head><body>
-<h1>去掉「每个任务的 Token 预算」和「显示任务费用」</h1>
-<p class="lead">这两项问的都是用户答不出、也不必回答的问题。预算：一个任务该花多少 Token 谁心里都没数，填小了任务会断在半路（消息打了一半、表单填了一半），防止跑飞已经有 Mika 定的步数上限。费用：看不看是用户自己去看的事，不该先开一个开关「允许看」，而且只有 DeepSeek 官方 API 算得出来。<br>改后：预算整个删掉；费用的开关删掉，算得出时自动写在任务详情的「更多详情」里，算不出就不写。灰虚线是要去掉的，红虚线是改后的样子。</p>
+<h1>Remove "Token budget for each mission" and "show mission costs"</h1>
+<p class="lead">Both questions are asked by the user. Budget: How much does a mission cost? Token? No one knows, fills it in, breaks it halfway. (The message is half-written, the form is half-filled) and there is already a ULTRON-PRO maximum. Cost: Not looking at what the user sees, it should not open a switch "permissively" and only DeepSeek official API.<br>The budget is completely deleted; the cost switch is removed, and the "more details" are automatically written in the details of the mission, and it is not counted as not. The grey lines are going to be dropped, the red lines are changed.</p>
 
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></symbol>
@@ -56,89 +56,89 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </defs></svg>
 
 <section>
-<h2>1. 设置 › 模型：第一张卡回到两行</h2>
-<p class="notes">服务商、Token 用量留下；预算和费用开关去掉。花了多少 Token 照旧在 Token 用量页看。</p>
+<h2>1. Sets the t-shirt model: the first card goes back to two lines</h2>
+<p class="notes">The service provider, Token, left the amount; budget and cost switches were removed. How much Token was spent on Token page.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>模型</div><div class="pg">
+<div class="col"><div class="cap">Now</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Model</div><div class="pg">
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">服务商</div></div><span class="val">1 家</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#chart"/></svg><div class="tx"><div class="tt">Token 用量</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Service provider</div></div><span class="val">1 home</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#chart"/></svg><div class="tx"><div class="tt">Token Usage</div></div><span class="chev">›</span></div>
 <div class="gone" style="border-radius:0">
-<div class="row"><svg class="ic"><use href="#data"/></svg><div class="tx"><div class="tt">每个任务的 Token 预算</div></div><span class="val">不限制</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">显示任务费用</div></div><span class="sw off"></span></div>
+<div class="row"><svg class="ic"><use href="#data"/></svg><div class="tx"><div class="tt">Token budget per mission</div></div><span class="val">Unlimited</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">Show task costs</div></div><span class="sw off"></span></div>
 </div>
 </div>
 <div class="gap"></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">主模型</div><div class="sub">deepseek-v4-pro · DeepSeek</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">看图模型</div><div class="sub">只靠文字读屏</div></div><span class="val">不用</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">Main Model</div><div class="sub">deepseek-v4-pro · DeepSeek</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">Look at the pattern</div><div class="sub">Text-only Screen Read</div></div><span class="val">No, I'm fine</span><span class="chev">›</span></div>
 </div>
 </div></div></div>
-<div class="col"><div class="cap">改后</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>模型</div><div class="pg">
+<div class="col"><div class="cap">Changed</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Model</div><div class="pg">
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">服务商</div></div><span class="val">1 家</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#chart"/></svg><div class="tx"><div class="tt">Token 用量</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Service provider</div></div><span class="val">1 home</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#chart"/></svg><div class="tx"><div class="tt">Token Usage</div></div><span class="chev">›</span></div>
 </div>
 <div class="gap"></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">主模型</div><div class="sub">deepseek-v4-pro · DeepSeek</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">看图模型</div><div class="sub">只靠文字读屏</div></div><span class="val">不用</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">Main Model</div><div class="sub">deepseek-v4-pro · DeepSeek</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#eye"/></svg><div class="tx"><div class="tt">Look at the pattern</div><div class="sub">Text-only Screen Read</div></div><span class="val">No, I'm fine</span><span class="chev">›</span></div>
 </div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>2. 任务详情 › 更多详情：费用自动出现，预算一行去掉</h2>
-<p class="notes">现在要先在设置里打开开关，这里才有「费用」；设过预算的才有「Token 预算」。改后费用算得出就写（目前是 DeepSeek 官方 API），算不出（别的服务商）这一行不出现；预算行不再有。对话里本来就不显示费用，不变。</p>
+<h2>2. Mission details More details: automatic cost, budget line removed</h2>
+<p class="notes">It is now necessary to open the switch in the settings; there is a "cost" here; it is a "Token budget" that is budgeted. The cost is calculated as it is (currently DeepSeek official API), and it does not appear; the budget line no longer exists. The dialogue does not show costs, and it does not change.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在（开了费用开关、设了预算）</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>任务详情</div><div class="pg">
+<div class="col"><div class="cap">Now</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Task Details</div><div class="pg">
 <div class="card">
-<div class="row"><div class="tx"><div class="tt">更多详情</div></div><span class="val">收起</span><span class="chev">›</span></div>
-<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 万</span></div>
-<div class="row"><div class="tx"><div class="tt">费用</div></div><span class="val">约 ¥0.21</span></div>
-<div class="row"><div class="tx"><div class="tt">步数</div></div><span class="val">14 / 60</span></div>
-<div class="row gone" style="border-radius:0"><div class="tx"><div class="tt">Token 预算</div></div><span class="val">12.3 万 / 50 万</span></div>
-<div class="row"><div class="tx"><div class="tt">模型调用</div></div><span class="val">15 次</span></div>
+<div class="row"><div class="tx"><div class="tt">More details</div></div><span class="val">Put it away</span><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 10,000</span></div>
+<div class="row"><div class="tx"><div class="tt">Costs</div></div><span class="val">0.21</span></div>
+<div class="row"><div class="tx"><div class="tt">Number of steps</div></div><span class="val">14 / 60</span></div>
+<div class="row gone" style="border-radius:0"><div class="tx"><div class="tt">Token budget</div></div><span class="val">12.3 £/2KT £1 million</span></div>
+<div class="row"><div class="tx"><div class="tt">Model Call</div></div><span class="val">15 times</span></div>
 </div>
 </div></div></div>
-<div class="col"><div class="cap">改后 · DeepSeek 官方 API</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>任务详情</div><div class="pg">
+<div class="col"><div class="cap">Changed. DeepSeek Official API</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Task Details</div><div class="pg">
 <div class="card">
-<div class="row"><div class="tx"><div class="tt">更多详情</div></div><span class="val">收起</span><span class="chev">›</span></div>
-<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 万</span></div>
-<div class="row hl" style="border-radius:0"><div class="tx"><div class="tt">费用</div></div><span class="val">约 ¥0.21</span></div>
-<div class="row"><div class="tx"><div class="tt">步数</div></div><span class="val">14 / 60</span></div>
-<div class="row"><div class="tx"><div class="tt">模型调用</div></div><span class="val">15 次</span></div>
+<div class="row"><div class="tx"><div class="tt">More details</div></div><span class="val">Put it away</span><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 10,000</span></div>
+<div class="row hl" style="border-radius:0"><div class="tx"><div class="tt">Costs</div></div><span class="val">0.21</span></div>
+<div class="row"><div class="tx"><div class="tt">Number of steps</div></div><span class="val">14 / 60</span></div>
+<div class="row"><div class="tx"><div class="tt">Model Call</div></div><span class="val">15 times</span></div>
 </div>
 </div></div></div>
-<div class="col"><div class="cap">改后 · 其他服务商</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>任务详情</div><div class="pg">
+<div class="col"><div class="cap">Changed • Other service providers</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Task Details</div><div class="pg">
 <div class="card">
-<div class="row"><div class="tx"><div class="tt">更多详情</div></div><span class="val">收起</span><span class="chev">›</span></div>
-<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 万</span></div>
-<div class="row"><div class="tx"><div class="tt">步数</div></div><span class="val">14 / 60</span></div>
-<div class="row"><div class="tx"><div class="tt">模型调用</div></div><span class="val">15 次</span></div>
+<div class="row"><div class="tx"><div class="tt">More details</div></div><span class="val">Put it away</span><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Token</div></div><span class="val">12.3 10,000</span></div>
+<div class="row"><div class="tx"><div class="tt">Number of steps</div></div><span class="val">14 / 60</span></div>
+<div class="row"><div class="tx"><div class="tt">Model Call</div></div><span class="val">15 times</span></div>
 </div>
-<p class="foot">算不出价格就不写费用，也不写「暂不可估」。</p>
+<p class="foot">It is not possible to calculate the price without writing the cost or writing "impossible for now".</p>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>3. 改动范围</h2>
+<h2>3. Scope of change</h2>
 <table>
-<tr><th>地方</th><th>改成</th></tr>
-<tr><td>设置 › 模型</td><td>去掉「每个任务的 Token 预算」「显示任务费用」两行和预算弹窗</td></tr>
-<tr><td>做任务时</td><td>不再按预算中止任务；以前设过预算的，升级后也不再限制。失控仍由 Mika 定的步数上限兜住</td></tr>
-<tr><td>任务详情 › 更多详情</td><td>去掉「Token 预算」一行；「费用」不看开关，算得出就写</td></tr>
-<tr><td>价格怎么拿</td><td>和现在一样：用 DeepSeek 官方 API 时，任务结束读一次官方价目表（一小时内读过就不再读），读不到就不写费用。别的服务商不发这个请求</td></tr>
-<tr><td>设置搜索</td><td>搜「Token 预算」「费用」不再有这两项</td></tr>
-<tr><td>旧的运行记录</td><td>照旧能打开；里面存的预算不再显示</td></tr>
-<tr><td>文档</td><td>模型文档里「打开显示任务费用」那段改成「在任务详情里看」</td></tr>
+<tr><th>Local</th><th>Replace with</th></tr>
+<tr><td>Setup Zippo Model</td><td>Remove the "Token budget for each mission" "shows the cost of the mission" line and the budget bullet window</td></tr>
+<tr><td>On a mission</td><td>No longer suspending the mandate as budgeted; no longer limited when previously budgeted, nor upgraded. Out of control is still covered by the ULTRON-PRO step ceiling</td></tr>
+<tr><td>More details</td><td>Remove the "Token budget" line; "cost" does not look at switches, and it does</td></tr>
+<tr><td>How do you get the price?</td><td>As is now the case: When using an official DeepSeek, the official price list (not read in an hour) is read once at the end of the mission. If you cannot read it, you will not write</td></tr>
+<tr><td>Set Search</td><td>Searching for Token budget "cost" no longer has these two</td></tr>
+<tr><td>Old run record</td><td>Opens as usual; budgets stored in are no longer shown</td></tr>
+<tr><td>Document</td><td>The "opens the task cost" section in the model document to read "see in the details of the task."</td></tr>
 </table>
 </section>
 </body></html>

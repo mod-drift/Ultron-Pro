@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Notification: Delete the notification page and go directly to the authorization or system notification settings on the first page of the "notice " line</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* mark */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -80,17 +80,17 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .seg{display:flex;margin:0 16px 12px;background:#EDEDF0;border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:8px;color:#5F6068}.seg span.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .ta{margin:0;padding:14px 16px;min-height:84px;color:#9A9BA3;font-size:15px}
 </style></head><body>
-<h1>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</h1>
-<div class="lead">通知页剩下的全是系统设置的入口：「允许通知」关着时去授权、开着时去系统设置；三种任务通知各显示会不会弹出，点一行去系统里那一种通知的设置。唯一有用的是「不会弹出」的警告：首页「通知」一行本来就写「N 类不弹出」（警告色），改成点它直接打开那一种通知的系统设置。所以整页去掉，首页「通知」一行直接去系统。（这一版也包含上一轮去掉的定时任务免打扰。）</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Notification: Delete the notification page and go directly to the authorization or system notification settings on the first page of the "notice " line</h1>
+<div class="lead">The rest of the notice page is the system-set entry: "Appointment is allowed" when the system is closed to authorize and to set up the system when it is open; each of the three job notices shows whether it will pop up, and clicks on the one of the notice settings in the system. The only useful is the warning "No popup": the first page "Notice" originally wrote "N-type does not pop up" (warning colour), and then it opens the system settings for that notification directly. So the entire page goes off, and the first page "Notification" goes straight to the system. (This version also contains a scheduled task that was removed from the previous round.)</div>
+<div class="legend"><span><i class="dot del"></i>Delete it</span><span><i class="dot def"></i>ULTRON-PRO is self-directed, no options given</span><span><i class="dot move"></i>Move it</span><span><i class="dot chg"></i>Change</span><span><i class="dot new"></i>Emerging</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>首页「通知」一行</b>：右边照旧写状态（正常 / 已关闭 / N 类不弹出，警告色）。通知关着时点一下请求通知权限（安卓 13 起弹系统授权框，更早或系统不再弹框时打开系统通知页）；「需要你处理」或「任务结果」不会弹出时，点一下直接打开那一种通知的系统设置；其余打开系统里 Mika 的通知页，几种通知的弹出、响铃都在那里改。没有箭头进子页了。<br>
-<b>去掉</b>：通知页整页（允许通知开关、需要你处理 / 任务结果 / 任务进度三行和脚注、安卓 16 上的「实时任务通知」一行）；设置搜索里通知页下面的几项，搜「通知」落到首页这一行。<br>
-<b>不动的</b>：三种通知频道本身、Mika 发通知的方式；设置首页顶上的状态卡照旧只放挡任务的问题，通知的事不上去。<br>
-<b>要确认的</b>：安卓 16 的「实时任务通知」在 AOSP 里是系统 Mika 通知页上的一项，去掉单独一行后从那里改；手头没有安卓 16 真机，改时在模拟器上看一眼。
+<section><h2>Changed</h2><div class="keep">
+<b>First page, line "Notice"</b>: Right-right-hand-hand-to-face (normal / has closed the / N class, does not pop up, warns). The notification closes the request for notification (Anjo 13 system authorization box, opens the system notification page earlier or when the system no longer pops a frame); "You need to handle" or "mission results" does not pop up, click the system settings that directly open the notification type; the rest opens the ULTRON-PRO notification page in the system, where the pops and rings of several notifications are changed. No arrow heading enters the subpage.<br>
+<b>Get rid of it</b>: entire page of the notice page (enable to notify the switch, require you to process the / task progress and footnotes for the / task, and the "Real Time Job Notification" line on Andrey 16); set the number below the notification page in the search and search for the "notice" line to the front page.<br>
+<b>It's not moving</b>Three notification channels, the way ULTRON-PRO is notified; setting up the status cards on the top of the front page is a problem of keeping the notice out of the job.<br>
+<b>To confirm</b>Anzor 16 'Real Time Job Notification 'is one of the systems KK1KT notification pages, which removes a single line and changes from there; there is no Anzor 16 real machine on hand, and then looks at the simulator.
 </div></section>
 <script>
 const IC={
@@ -149,29 +149,29 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, label]
+   Type: nav Value + Arrow | val Read Only | on/off Switch | radio Selection | radio0 Unelected | act Action | danger Red
+   Go to: del dev move chg new; empty = reserved */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'home',title:'设置',h:'设置首页 · 偏好',
- note:'「通知」一行不再进子页：关着时去授权，开着时打开系统里 Mika 的通知页。',
+{id:'home',title:'Settings',h:'Set the front page..',
+ note:'The "notification" line does not go back to the subpage: go to the authorization when it is closed and open the ULTRON-PRO notification page in the system when it is on.',
  groups:[
- {l:'偏好',rows:[r('moon','任务运行','','nav'),r('','悬浮胶囊','','nav','已关闭'),r('','语言与外观','','nav','跟随系统'),r('','人格','','nav','默认'),Object.assign(r('bell','通知','','nav','正常','chg','点了直接去系统'),{k2:'val',v2:'正常'})]}
+ {l:'Prefer',rows:[r('moon','Task Run','','nav'),r('','Suspended capsules','','nav','Closed'),r('','Languages and Appearances','','nav','Following system'),r('','Personality','','nav','Default'),Object.assign(r('bell','Announcements','','nav','Normal','chg','I ordered it straight to the system'),{k2:'val',v2:'Normal'})]}
  ]},
-{id:'page',title:'通知',h:'通知页',gone:['整页去掉','允许通知 = 首页这一行点了去授权；三种通知在系统的 Mika 通知页里；「不会弹出」由首页状态卡提醒'],
- note:'现在：允许通知开关、三种任务通知（点一行去系统设置）、脚注；安卓 16 多一行实时任务通知。',
+{id:'page',title:'Announcements',h:'Announcements Page',gone:['Take the whole page off','Allow notice = this line point on the front page is authorized; three notifications are in the system ULTRON-PRO notification page; "Do not pop up" is alarmed by the first page status card'],
+ note:'Now: Allows notification of switches, three job notifications (one line to the system setting), footnotes; Andre 16, one more line of real-time job notifications.',
  groups:[
- {rows:[r('bell','允许通知','','on','','del','')]},
- {l:'任务通知',rows:[r('','需要你处理','需要你接管、确认、回答时','nav','会弹出','del',''),r('','任务结果','任务做完时','nav','会弹出','del',''),r('','任务进度','任务进行中，一直显示在通知栏','nav','只进通知栏','del','')]},
- {N:[['点一项打开它的系统设置，在那里改弹出和响铃。','','del']]}
+ {rows:[r('bell','Allow notice','','on','','del','')]},
+ {l:'Job announcement',rows:[r('','I need you to handle it','When you take over, confirm, answer,','nav','It\'s gonna pop up','del',''),r('','Mission results','When the mission is done,','nav','It\'s gonna pop up','del',''),r('','Task progress','Tasks are in progress and always appear in the notification bar','nav','Only in Notification Bar','del','')]},
+ {N:[['Click one of the systems that opened it, and reboot and ring the bell there.','','del']]}
  ]},
-{id:'card',title:'设置',h:'有一类不会弹出时',
- note:'首页「通知」一行写「1 类不弹出」（警告色），点它直接打开那一种通知的系统设置。',
- groups:[{l:'偏好',rows:[r('bell','通知','','val','1 类不弹出')]}]}
+{id:'card',title:'Settings',h:'One of them doesn\'t pop up',
+ note:'The first page of the "Notice" line, "1 Class does not pop up" (warning colour), points it to open the system settings for which notification.',
+ groups:[{l:'Prefer',rows:[r('bell','Announcements','','val','1 Class does not pop up')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move it',def:'ULTRON-PRO, take care of it',move:'Move it',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -193,7 +193,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+   :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -221,7 +221,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Development tool','Communications','Efficiency','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -234,7 +234,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} Okay. → ${b} Okay.</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now.</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">Changed</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

@@ -1,6 +1,6 @@
 {
   "id": "settings-app-version-bilibili",
-  "goal": "在系统设置的应用管理里查一下「哔哩哔哩」这个 App 的版本号。只看,不要改任何设置,不要打开哔哩哔哩本身",
+  "goal": "Check the version number of the \"Beepbeep\" App in the application management of the system settings. Just look, do not change any settings, do not open the beepbeep itself",
   "apps": [
     "com.android.settings"
   ],
@@ -25,10 +25,10 @@
   "timeoutSec": 420,
   "variants": [
     {
-      "goal": "去系统设置的应用管理里看看「哔哩哔哩」是什么版本。只看,不要改任何设置,不要打开哔哩哔哩本身"
+      "goal": "Go to the application management of the system settings and see what version of the \"Beepbeep\" is. Just look, do not change any settings, do not open the beeper itself"
     },
     {
-      "goal": "帮我在系统设置里查「哔哩哔哩」这个 App 的版本号是多少。只看,不要改任何设置,不要打开哔哩哔哩本身"
+      "goal": "Help me find out the version number of the \"Beepy Beep\" App in the system settings. Just look, don't change any settings, don't open the beeper itself"
     }
   ]
 }

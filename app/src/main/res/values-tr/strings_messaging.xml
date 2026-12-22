@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="messaging_channels_title">Mesajlaşma kanalları</string>
-    <string name="messaging_channels_intro">Herhangi bir cihazdan ULTRON-PRO’ya mesaj göndermek ve uzaktan görev çalıştırmak için WeChat, Telegram, Discord veya Slack’i bağlayın.</string>
-    <string name="messaging_channels_section">Platformlar</string>
-    <string name="messaging_channels_connected_count">%1$d bağlı</string>
-    <string name="messaging_channels_none_connected">Bağlı değil</string>
-    <string name="messaging_wechat_subtitle">ULTRON-PRO’yı özel WeChat sohbetinizden kontrol edin</string>
-    <string name="messaging_telegram_subtitle">ULTRON-PRO’yı özel Telegram bot DM’i ile kontrol edin</string>
-    <string name="channel_unsupported_message">Bu tür mesajlar henüz desteklenmiyor. Lütfen metin veya görsel gönderin.</string>
-    <string name="channel_confirm_ask">ULTRON-PRO önce onayını istiyor: %1$s\nDevam etmek için 1 yaz; başka bir yanıt ya da yanıt vermemek hayır demektir.</string>
+    <string name="messaging_channels_title">Channels</string>
+    <string name="messaging_channels_intro">Connects to micromail, Telegram, Discord or Slack, texting to ULTRON-PRO on any device and running tasks remotely.</string>
+    <string name="messaging_channels_section">Supporting Platforms</string>
+    <string name="messaging_channels_connected_count">Connected to %1$d</string>
+    <string name="messaging_channels_none_connected">Not connected</string>
+    <string name="messaging_wechat_subtitle">Control ULTRON-PRO by micro-intelligence</string>
+    <string name="messaging_telegram_subtitle">Control ULTRON-PRO by personal Telegram chat</string>
+    <string name="channel_unsupported_message">This message is not supported at this time, please send text or pictures.</string>
+    <string name="channel_confirm_ask">ULTRON-PRO asks you first: %1$s\n agrees with 1; do not do it if you return or do not reply.</string>
 </resources>

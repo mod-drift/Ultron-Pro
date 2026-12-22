@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>侧边栏：长按拖动排序</title>
-<!-- 一条列表,「全部功能」那一行是分界线:上面的在侧边栏,下面的收在全部功能里。长按抬起、拖动排序,拖过分界线就放进 / 拿出侧边栏。尺寸 1:1 按 dp。 -->
+<title>Sidebar: Long by drag</title>
+<!-- A list of " All functions " lines is the dividing line: the upper sidebars are placed in the whole function. The long-lifting, drag-ordering is followed by the drag-and-drop-out line, which is placed in the / to take out the sidebar. Size 1:1 to press dp. -->
 <style>
 :root{--tile:#F2F2F4;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--page:#E4E4E9;--ok:#1F9D55}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -80,43 +80,43 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>侧边栏：长按拖动排序</h1>
-  <p class="lead">功能入口是一条列表，「全部功能」那一行是分界线：线上面的显示在侧边栏，线下面的收在「全部功能」里。长按任意一行，它会抬起来，拖到哪里就排在哪里；拖过分界线，就是放进或拿出侧边栏。没有菜单，也没有编辑模式。按手机上的 dp 画，1 像素等于 1dp。</p>
+  <h1>Sidebar: Long by drag</h1>
+  <p class="lead">The functional entry is a list, and the line "All functionality" is a line of dividing lines: the line above is shown on the sidebar and the line below is enclosed in the "all functionality". The long line is followed by any line, it lifts up and drags down to the sidebar; the drag is over-stretched, by putting it in or taking out the sidebar. There is no menu, nor is there any editing mode. Press dp on the mobile phone, 1 pixels equals 1dp.</p>
 
   <div class="hero">
     <div class="col"><div class="phone"><div class="scr" id="live"></div></div></div>
     <div class="side">
-      <div class="btns"><button class="btn" id="play">▶ 自动演示</button><button class="btn ghost" id="reset">重置</button></div>
-      <p style="margin-bottom:8px">右边这台可以直接用鼠标操作，按住一行不放约 0.4 秒，它抬起来后就能拖：</p>
+      <div class="btns"><button class="btn" id="play">▶ Autodemonstration</button><button class="btn ghost" id="reset">Reset</button></div>
+      <p style="margin-bottom:8px">This right one can be operated with the mouse, press a line of undisclosed 0.4 seconds, and then it can be pulled:</p>
       <ol>
-        <li><b>排序</b>：在上面那组里拖上拖下，其他行会让出位置。</li>
-        <li><b>放进侧边栏</b>：点开「全部功能」，长按里面的一行，拖到分界线上面松手。（长按上面那组的任意一行时，「全部功能」也会自动展开，方便拖下去。）</li>
-        <li><b>拿出侧边栏</b>：把上面的某一行拖到分界线下面松手。</li>
-        <li>松手后，「全部功能」回到你长按之前的状态，原来收着就重新收起。</li>
-        <li>不按住、轻点一下，就是打开那个功能；轻点「全部功能」是展开或收起。</li>
+        <li><b>Sort</b>: Drag up and down in the group above, the other rows will be given a place.</li>
+        <li><b>Put it in the sidebar</b>: Click "All functionality" to drag a line inside and toss it off the line. (When you click any line above, "all functionality" will also automatically be extended to ease the drag.)</li>
+        <li><b>Take out the sidebar</b>: Drag a row above to the line below the dividing line.</li>
+        <li>When you let go, the "all functionality" returns to your old state and it was put back together.</li>
+        <li>If you don't hold it down, you turn it on; if you don't, you turn it on, you turn it down.</li>
       </ol>
-      <p style="margin-top:10px">拖动的时候，「全部功能」那一行变成一条细分界线，左边写「↑ 在侧边栏显示」，右边写「收在全部功能里 ↓」，告诉你拖到哪边会怎样。松手后变回「全部功能」。</p>
+      <p style="margin-top:10px">When you drag, the line "All functionality" becomes a line of division, with the left writing "Cybers on the sidebar" and the right writing "Cyper on the whole function" and "Cyper on the whole function" and telling you which to drag to. Release and then turn back to "All functionality".</p>
     </div>
   </div>
 
-  <h2>一步一步</h2>
+  <h2>One step at a time</h2>
   <div class="row" id="frames"></div>
 
   <div class="notes">
-    <h3>规则</h3>
+    <h3>Rule</h3>
     <ul>
-      <li><b>一条列表、一条分界线</b>：上面的功能按你排的顺序显示在侧边栏，个数不限；下面的收在「全部功能」里，点一下展开或收起。所有功能都在上面时，平时不显示「全部功能」这一行，只有拖动时才出现，好让你把功能拖下去。</li>
-      <li><b>长按约 0.4 秒抬起</b>：手机轻震一下，这一行浮起来，带阴影、微微放大；每一行右边出现一个拖动把手 ≡，表示现在可以排序。手指没按够时间就开始滑，算是滚动侧边栏，不会抬起。</li>
-      <li><b>拖动</b>：抬起的那一行跟着手指走，其他行顺滑地让出位置。拖到侧边栏边缘时，列表会自动滚动。</li>
-      <li><b>松手</b>：落到当前位置，阴影收回。不弹提示，列表本身就说明了结果。</li>
-      <li>新加的功能出现在「全部功能」的最后，没有红点，也没有「新」字。</li>
+      <li><b>A list, a dividing line</b>: The functions above are shown in the order you row in the sidebar, and the numbers are unlimited; the following are placed in the "All functionality" and then click and close. All functions are above, without the "All function" line, only drag and drag, so you can drag down the function.</li>
+      <li><b>Raised by 0.4 seconds long</b>The mobile phone is a little shaking, the line floats, shadows, micro-micro-enrichment; a drag handle appears on the right of each row, indicating that it can be sorted now. The finger starts to slide before pressing enough time. It's a rolling sidebar, and it doesn't lift up.</li>
+      <li><b>Drag</b>: The line that lifts the finger, the other rows slip. When you drag to the edge of the sidebar, the list is automatically scrolled.</li>
+      <li><b>Let go!</b>: Drop to the current position, and the shadows are recovered. Without a hint, the list itself indicates the result.</li>
+      <li>The added function appears at the end of the "full functionality" without red dots and without the word "new".</li>
     </ul>
-    <h3>安卓上怎么做</h3>
+    <h3>What does the Andre do?</h3>
     <ul>
-      <li>侧边栏的功能区是一个可排序的列表（Compose 里用长按后拖动的手势，开源的 Reorderable 库就能做），列表里的分界线也是普通一项，只是不能被拖。</li>
-      <li>只存一个偏好：一个有顺序的列表，分界线以上的是侧边栏里的功能，并且按这个顺序显示。另存「全部功能」是展开还是收起。</li>
-      <li>长按抬起时震一下（安卓自带的长按震动）。用屏幕阅读器的人拖不了，所以每一行的无障碍操作里加「上移」「下移」「放到侧边栏 / 从侧边栏移走」，保证他们也能做同样的事。</li>
-      <li>13 种语言新增：全部功能、在侧边栏显示、收在全部功能里，加上那几个无障碍操作的说法。</li>
+      <li>The function area of the sidebar is a sorted list (Compose It's a long, slow-down gesture. Open source. Reorderable The library can do it), and the dividing line in the list is the normal one, but it cannot be dragged.</li>
+      <li>Only one preference is left: a list of sequenced functions in the sidebar above the dividing line, and in that order. Save the "all functions" to expand or close.</li>
+      <li>The long press the lift and shake it. The person who uses the screen reader cannot drag it, so the "up and down" "show" in each line of accessibility "shows" "tkökt" to the sidebar, which ensures that they can do the same.</li>
+      <li>13 language added: full functionality, displaying in sidebars, inclusion in all functionality, and the words of accessibility.</li>
     </ul>
   </div>
 </div>
@@ -137,26 +137,26 @@ const P={
  plus:'<path d="M12 5.5v13M5.5 12h13"/>', chev:'<path d="M9.5 6l6 6-6 6"/>', grip:'<path d="M5 9h14M5 15h14"/>',
 };
 const ic=n=>`<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
-const F={saved:['star','常用任务'],plans:['clock','定时任务'],files:['folder','文件'],browser:['globe','浏览器'],mini:['cube','小应用'],calls:['phone','AI 电话'],memory:['book','记忆与技能'],teach:['hand','教 Mika']};
+const F={saved:['star','Common Tasks'],plans:['clock','Time job'],files:['folder','Documentation'],browser:['globe','Browser'],mini:['cube','Small applications'],calls:['phone','AI telephone'],memory:['book','Memory and skills'],teach:['hand','ULTRON-PRO']};
 const DIV='|', H=48;
 const START=['saved','plans','files',DIV,'browser','mini','calls','memory','teach'];
-const chats=[['不算远，大概三四公里','3:55'],['不算远，大概两三公里','3:50'],['张江路100号住址','3:48'],['短信验证码读取测试','3:18'],['查看手机电量','0:16'],['查看设置各项状态','昨天'],['屏幕亮度调整','昨天'],['查看电池电量','昨天'],['每日八点天气查询计划','昨天'],['明早6点查手机电量','昨天'],['周报整理','周一'],['机票比价','周一'],['给妈妈订花','周一'],['旅行清单','上周']];
+const chats=[['It\'s not far. It\'s about three or four kilometers','3:55'],['It\'s not far. It\'s about two or three kilometers','3:50'],['100 Zhang Jiang Road','3:48'],['Text-validation code reading test','3:18'],['Check cell phone battery','0:16'],['View Settings Status','Yesterday'],['Screen Brightness Adjustment','Yesterday'],['View battery capacity','Yesterday'],['The 8 o\'clock weather query plan','Yesterday'],['Check the cell phone at 6:00 tomorrow morning','Yesterday'],['Weekly Reports','Monday'],['Air ticket versus price','Monday'],['Order flowers for Mom','Monday'],['Travel manifest','Last week']];
 const sbar=()=>`<div class="sbar"><span>05:02</span><span class="st"><i style="width:3px;height:6px"></i><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><span style="font-size:12.5px;margin-left:4px">5G</span><i style="width:22px;height:11px;border-radius:3px"></i></span></div>`;
 
-/* 一台手机 = 一个 Phone 对象。state: {order, open, drag:{k,y}|null} */
+/* A mobile phone = a Phone object. state: {order, open, drag:{k,y}|null} */
 function Phone(el,state,{interactive=false}={}){
   this.el=el;this.s=state;
   el.innerHTML=`<div class="main"></div><div class="drawer">${sbar()}
-    <div class="top"><div class="sf">${ic('search')}<span>搜索对话</span></div><div class="ib">${ic('compose')}</div></div>
+    <div class="top"><div class="sf">${ic('search')}<span>2K search dialogue </span></div><div class="ib">${ic('compose')}</div></div>KTK
     <div class="scroll"><div class="nav"></div>
-      <div class="sec"><span>项目</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>最近</span></div>
+      <div class="sec"><span>Item</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>Most recently</span></div>
       ${chats.map(([a,b])=>`<div class="li">${a}<span>${b}</span></div>`).join('')}</div>
-    <div class="foot"><div class="g">${ic('gear')}</div>设置<span class="s">一切就绪</span></div></div>`;
+    <div class="foot"><div class="g">${ic('gear')}</div>Settings<span class="s">Everything's ready.</span></div></div>`;
   this.nav=el.querySelector('.nav');
   this.rows={};
   for(const k of START){
     const r=document.createElement('div');r.className='nr'+(k===DIV?' div':'');r.dataset.k=k;
-    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>全部功能</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ 在侧边栏显示</span><i></i><span>收在全部功能里 ↓</span></span>`
+    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>All Functions</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ Show in Sidebar</span><i></i><span>Put it in all of them. ↓</span></span>`
                        :`${ic(F[k][0])}<span>${F[k][1]}</span><svg class="i grip" viewBox="0 0 24 24">${P.grip}</svg>`;
     this.nav.appendChild(r);this.rows[k]=r;
   }
@@ -181,7 +181,7 @@ Phone.prototype.layout=function(){
   this.nav.style.height=pos*H+'px';
   this.nav.classList.toggle('dragging',!!s.drag);
 };
-Phone.prototype.slotOf=function(k){ // 可见行里的位置
+Phone.prototype.slotOf=function(k){ // Visible Line Position
   const s=this.s,o=s.order,d=o.indexOf(DIV);let pos=0;
   for(let i=0;i<o.length;i++){const kk=o[i];const vis=i<d||i===d||(i>d&&(s.open||s.drag));if(kk===k)return pos;if(vis)pos++;}return pos;
 };
@@ -222,7 +222,7 @@ Phone.prototype.bind=function(){
     });
     const end=()=>{
       if(timer){clearTimeout(timer);timer=null;
-        if(k===DIV){me.s.open=!me.s.open;me.layout();} else me.toast(`打开「${F[k][1]}」`);}
+        if(k===DIV){me.s.open=!me.s.open;me.layout();} else me.toast(`Open "${F[k][1]}"`);}
       if(dragging){dragging=false;me.drop();}
     };
     r.addEventListener('pointerup',e=>{ if(k===DIV&&!dragging&&!timer&&Math.abs(e.clientY-startY)<8){me.s.open=!me.s.open;me.layout();return;} end();});
@@ -231,7 +231,7 @@ Phone.prototype.bind=function(){
   });
 };
 
-/* 可操作的那台 + 自动演示 */
+/* The operable one + automatic demonstration */
 let live;
 function makeLive(){live=new Phone(document.getElementById('live'),{order:[...START],open:false,drag:null},{interactive:true});}
 makeLive();
@@ -252,22 +252,22 @@ async function dragDemo(k,toSlot){
 }
 document.getElementById('play').onclick=async()=>{
   if(live.busy)return;makeLive();live.busy=true;await sleep(500);
-  await dragDemo('calls',1);           // 收着的「AI 电话」拖到第二个
+  await dragDemo('calls',1);           // The AI phone was dragged to the second
   await sleep(700);
-  await dragDemo('files',3);           // 「文件」拖到分界线下面
+  await dragDemo('files',3);           // "File" to drag below the line of separation
   await sleep(700);
-  await dragDemo('saved',2);           // 上面那组里排序
+  await dragDemo('saved',2);           // Sort in the top group
   live.busy=false;
 };
 
-/* 一步一步:静态画面 */
+/* step by step: static picture */
 const FR=[
- ['① 平时','常用的三个在侧边栏，「全部功能」收着。',{order:[...START],open:false,drag:null}],
- ['② 点开「全部功能」，长按「AI 电话」','按住的那一行浮起来，每一行右边出现 ≡，分界线标出上下两边。',{order:[...START],open:true,drag:{k:'calls',y:6*H}}],
- ['③ 往上拖','拖过分界线，其他行往下让位。',{order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:true,drag:{k:'calls',y:1*H+10}}],
- ['④ 松手','「AI 电话」排在第二个；「全部功能」恢复收起。',{order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:false,drag:null}],
- ['⑤ 拿出侧边栏','长按「文件」，拖到分界线下面。',{order:['saved','calls','plans',DIV,'files','browser','mini','memory','teach'],open:true,drag:{k:'files',y:4*H-8}}],
- ['⑥ 结果','侧边栏是常用任务、AI 电话、定时任务。',{order:['saved','calls','plans',DIV,'files','browser','mini','memory','teach'],open:false,drag:null}],
+ ['1 Normal','The three usual sidebars, "all functions" are kept.',{order:[...START],open:false,drag:null}],
+ ['2 click "All functionality" and press "AI phone"','The line that\'s holding up, the right side of each line appears on the right side of the line, the line of division marks up and down.',{order:[...START],open:true,drag:{k:'calls',y:6*H}}],
+ ['Three, pull up','Drag too far, other lines down.',{order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:true,drag:{k:'calls',y:1*H+10}}],
+ ['Four, let go','The AI phone is in second line; "All functionality" is back on.',{order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:false,drag:null}],
+ ['Five, take out the sidebar','Long press "document" and drag it down the line.',{order:['saved','calls','plans',DIV,'files','browser','mini','memory','teach'],open:true,drag:{k:'files',y:4*H-8}}],
+ ['6 Results','The sidebars are commonly used, AI telephones, timed jobs.',{order:['saved','calls','plans',DIV,'files','browser','mini','memory','teach'],open:false,drag:null}],
 ];
 document.getElementById('frames').innerHTML=FR.map((x,i)=>`<div class="col"><div class="cap">${x[0]}</div><div class="sub">${x[1]}</div><div class="phone"><div class="scr" id="fr${i}"></div></div></div>`).join('');
 FR.forEach((x,i)=>{const el=document.getElementById('fr'+i);const p=new Phone(el,x[2]);p.nav.classList.add('no-anim');p.layout();});

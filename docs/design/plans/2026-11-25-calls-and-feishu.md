@@ -34,8 +34,8 @@
 ### Task 1: #803 persistent incoming-call standby recovery
 
 **Files:**
-- Create: `app/src/main/java/com/wangzan101/mika/calls/CallStandbyRecoveryJob.kt`
-- Modify: `CallStandbyOps.kt`, `CallRuntime.kt`, `CallStateOps.kt`, `CallStandbyPolicy.kt`, `CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`, `calls/ui/CallSetupChecklist.kt`, `ui/MainActivity.kt`, `MikaQuit.kt`, `AndroidManifest.xml`
+- Create: `app/src/main/java/com/wangzan101/ultronpro/calls/CallStandbyRecoveryJob.kt`
+- Modify: `CallStandbyOps.kt`, `CallRuntime.kt`, `CallStateOps.kt`, `CallStandbyPolicy.kt`, `CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`, `calls/ui/CallSetupChecklist.kt`, `ui/MainActivity.kt`, `UltronProQuit.kt`, `AndroidManifest.xml`
 - Test: create `CallStandbyRecoveryJobTest.kt`, `calls/ui/CallStandbyNotificationRouteTest.kt`; extend `ManifestProvidersTest.kt`, run existing standby policy/settings tests
 
 **Interfaces:**
@@ -44,16 +44,16 @@
 
 - [ ] **Step 1: Write failing recovery-policy tests.** Cover user-requested exit at/after last open, older exit and low-memory records, temporary capability loss retaining authorization+Job, capability recovery, explicit disable/quit cancellation, reenabled auto-answer not restoring an old grant, stale/null intents, and incoming-only recovery.
 - [ ] **Step 2: Implement the three-state policy.** Keep persistent authorization, persistent recovery intent and temporary resource state distinct. Reconcile registration from authorization/quit/owner-stop only; check notification/background/battery capability immediately before FGS start. Never cancel future recovery merely because this attempt is incapable.
-- [ ] **Step 3: Implement Job/service/manifest boundaries.** Use bounded async `onStartJob`/`jobFinished`, `setPersisted(true)`, `exported=false` and `BIND_JOB_SERVICE`; quit cancels recovery and null-Intent/stale Job recheck all gates. Only user reopen clears quit through existing `MikaQuit.resume` before reconciliation.
+- [ ] **Step 3: Implement Job/service/manifest boundaries.** Use bounded async `onStartJob`/`jobFinished`, `setPersisted(true)`, `exported=false` and `BIND_JOB_SERVICE`; quit cancels recovery and null-Intent/stale Job recheck all gates. Only user reopen clears quit through existing `UltronProQuit.resume` before reconciliation.
 - [ ] **Step 4: Write failing notification-route tests then implement.** Assert one-time checklist opening, no rotation repeat, active call/locked dial precedence and back-stack preservation. Use a unique request code/action and consume/remove the extra in both `onCreate` and `onNewIntent`; do not add a second standby UI state machine.
 - [ ] **Step 5: Verify and review.** Run recovery/policy/settings/manifest unit tests and targeted notification instrumentation. Device acceptance covers reboot/Doze, permission and battery changes, explicit stop, task-manager stop, complete quit/reopen and null-Intent; no old number may auto-dial.
-- [ ] **Step 6: Commit.** Run `git add app && git commit -m 'feat(calls): recover authorized incoming standby' -m 'Co-authored-by: 大作手Gatsby'`.
+- [ ] **Step 6: Commit.** Run `git add app && git commit -m 'feat(calls): recover authorized incoming standby' -m 'Co-authored-by: Big deal.Gatsby'`.
 
 ### Task 2: #811 dial editing, clear undo and history filters
 
 **Files:**
-- Create: `app/src/main/java/com/wangzan101/mika/calls/ui/CallDialNumberEdit.kt`
-- Modify: `CallTaskScreen.kt`, `CallHistorySection.kt`, `app/src/main/java/com/wangzan101/mika/ui/components/PageParts.kt`, all call string resources
+- Create: `app/src/main/java/com/wangzan101/ultronpro/calls/ui/CallDialNumberEdit.kt`
+- Modify: `CallTaskScreen.kt`, `CallHistorySection.kt`, `app/src/main/java/com/wangzan101/ultronpro/ui/components/PageParts.kt`, all call string resources
 - Test: create `CallDialNumberEditTest.kt` and dial/clear Compose tests; extend `CallHistoryClearDeviceTest.kt`
 
 **Interfaces:**
@@ -65,14 +65,14 @@
 - [ ] **Step 3: Write failing clear/review/history tests.** Assert clear invalidates old review, undo requires fresh review, new input invalidates undo, rotation/process restoration cannot revive undo, SIM/history remain unchanged, clear-search preserves status filter and reset restores all records with `cleared==0`.
 - [ ] **Step 4: Implement draft/history interactions.** Keep undo snapshot only in `remember`, restore only while current draft is empty, and close stale review on clear. Clear search resets query/showAll/expanded but not filter; zero-result reset additionally selects ALL without deleting data. Add keypad and all localized resources.
 - [ ] **Step 5: Verify and review.** Run number/resource unit tests, translation checks and targeted Compose instrumentation for selection, emoji, clear/undo/review, rotation and history. Real dial acceptance rechecks number/SIM/locked confirmation.
-- [ ] **Step 6: Commit.** Run `git add app && git commit -m 'feat(calls): complete dial editing and history reset' -m 'Co-authored-by: 大作手Gatsby'`.
+- [ ] **Step 6: Commit.** Run `git add app && git commit -m 'feat(calls): complete dial editing and history reset' -m 'Co-authored-by: Big deal.Gatsby'`.
 
 ### Task 3: #327 Feishu windows on current run architecture
 
 **Files:**
-- Create core protocol in `core/src/main/kotlin/com/wangzan101/mika/core/cap/feishu/`; corresponding tests under `core/src/test/kotlin/com/wangzan101/mika/core/cap/feishu/`
-- Create app runtime in `app/src/main/java/com/wangzan101/mika/feishu/`: channel, runtime, service, window host and `ui/FeishuScreen.kt`
-- Modify: `TaskService.kt`, `TaskRegistry.kt`, `TaskLaunchOps.kt`, `FollowUpQueue.kt`, `TaskQueueOps.kt`, `SteerCoordinator.kt`, `TaskRunControl.kt`, `ResultDelivery.kt`, `TaskNotifications.kt`, `MikaApp.kt`, `MikaQuit.kt`, `BootRestoreReceiver.kt`, settings/resources
+- Create core protocol in `core/src/main/kotlin/com/wangzan101/ultronpro/core/cap/feishu/`; corresponding tests under `core/src/test/kotlin/com/wangzan101/ultronpro/core/cap/feishu/`
+- Create app runtime in `app/src/main/java/com/wangzan101/ultronpro/feishu/`: channel, runtime, service, window host and `ui/FeishuScreen.kt`
+- Modify: `TaskService.kt`, `TaskRegistry.kt`, `TaskLaunchOps.kt`, `FollowUpQueue.kt`, `TaskQueueOps.kt`, `SteerCoordinator.kt`, `TaskRunControl.kt`, `ResultDelivery.kt`, `TaskNotifications.kt`, `UltronProApp.kt`, `UltronProQuit.kt`, `BootRestoreReceiver.kt`, settings/resources
 - Modify: `docs/feishu.md`, `docs/feishu.en.md`; add focused Feishu settings/steering/recovery tests
 
 **Interfaces:**

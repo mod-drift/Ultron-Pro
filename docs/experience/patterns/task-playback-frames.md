@@ -1,7 +1,7 @@
-# 任务回放：从点击到返回，中间详情页仍须可见
+# Task playback: from click to return, the intermediate details page must still be visible
 
-信号：列表上的点击接着是返回，回放却连续显示两次列表；或者点击圈出现在返回后的页面。仅按轮次选择一张图会同时丢失结果画面和标记的来源，批量动作还可能共享轮次。
+Signal: Click on the list then returns, and play back twice; or click circles appear on the page that returns. Select only one image by rotation that loses both the result image and the source of the tag, and batch actions may also share the wheel.
 
-处理：按实际调用编号关联原图、结果图和错误。两张都有就按顺序展示；标记只属于原图。报告证据通过观测和调用编号定位结果截图。元素中心是位置示意，语义滚动只能表示方向。旧记录只有截图时不推断触点。未采集和引用文件已丢失分别处理。
+Process: Link the original map, the result chart and the error by the actual numbering. Both are displayed in order; the tags are only original. The report evidence locates the results by observing and calling the numbering. The centre of the element is a locational indication, and semantic scrolls can only indicate direction. The old records only contain the intercepts without extrapolating the contact points. The uncollected and quoted files are lost and processed separately.
 
-验证范围：原 [PR #348](https://github.com/wangzan101/Mika/pull/348) 在一台手机上复现并验证过详情页、红圈和滑动。拆分后由 `PlaybackTest`、`TaskReportViewModelTest` 和 `TaskPlaybackActionsTest` 检查事件与画面关联；单元测试不能证明某个设备的元素估算位置与真实触点相同。
+Validation range: The original [PR #348](https://github.com/mod-drift/Ultron-Pro/pull/348) reproduces and validates the details page, red circle and slide on a mobile phone. The split is followed by `PlaybackTest`, `TaskReportViewModelTest` and `TaskPlaybackActionsTest` checking the event for image; the unit test does not prove that the element of a device is estimated to be at the same location as the real contact point.

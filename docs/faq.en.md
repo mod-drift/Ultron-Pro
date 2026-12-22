@@ -1,6 +1,6 @@
 # FAQ
 
-[简体中文](faq.md) | English
+[CREDIT Chinese](faq.md) | English
 
 The README keeps only the most common questions; this page has all of them. For specific errors at each step of phone-control setup, see [Troubleshooting](setup-guide.en.md#troubleshooting) in the setup guide.
 
@@ -13,21 +13,21 @@ No. Pairing wireless debugging is only needed to operate phone apps. Chat, the b
 ULTRON-PRO operates apps on a separate background screen. Phone control is available from Android 12, but background work can affect main-screen focus on Android 12–13. From Android 14 the background screen has its own focus and does not interfere with your typing on the main screen, so it is recommended. Web, sandbox and chat also work on Android 10 and 11.
 
 **Not sure whether your phone works?**
-Run Settings › Phone control › Compatibility self-check. It takes about a minute, and you can send the result to us with one tap as a [device report](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
+Run Settings › Phone control › Compatibility self-check. It takes about a minute, and you can send the result to us with one tap as a [device report](https://github.com/mod-drift/Ultron-Pro/issues/new?template=device-report.yml).
 
 **Google Play Protect or Samsung blocks the install ("harmful app", "suspected malicious app") with only an OK button?**
 This is the system blocking apps installed from browsers, messaging apps or file managers; it does not mean ULTRON-PRO contains malicious code. ULTRON-PRO uses sensitive permissions such as accessibility and notification access to operate the phone, and Google's enhanced fraud protection (in some countries and regions) and Samsung's Auto Blocker block sideloaded apps that request them, without an "Install anyway" option. To install:
-- Make sure the APK comes from this repository's [GitHub Releases](https://github.com/wangzan101/Mika/releases).
+- Make sure the APK comes from this repository's [GitHub Releases](https://github.com/mod-drift/Ultron-Pro/releases).
 - Samsung: turn off Settings › Security and privacy › Auto Blocker, install, then turn it back on if you like.
 - Install from a computer: enable USB debugging, connect the phone and run `adb install Ultron-Pro-xxx.apk`. Installs from a computer are outside these blocks (on Samsung, turn off Auto Blocker first, since it also blocks USB commands).
 
 **Where do APK updates come from?**
-Only from this repository's [GitHub Releases](https://github.com/wangzan101/Mika/releases). Each release's notes list what changed. In the app, About › Check for updates can also download and install it directly.
+Only from this repository's [GitHub Releases](https://github.com/mod-drift/Ultron-Pro/releases). Each release's notes list what changed. In the app, About › Check for updates can also download and install it directly.
 
 ## Phone control
 
 **Wireless debugging turned itself off?**
-Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. When needed, ULTRON-PRO turns it on and reconnects (this requires allowing ULTRON-PRO to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" (设置手机操作) wizard in Settings and pair again.
+Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. When needed, ULTRON-PRO turns it on and reconnects (this requires allowing ULTRON-PRO to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" (Setup Cellular Operation) wizard in Settings and pair again.
 
 **Can't find wireless debugging on my phone?**
 Some phone systems leave it out. You can start the phone helper from a computer with adb over a USB cable instead; see [Start it from a computer](setup-guide.en.md#another-way-start-it-from-a-computer-usb-cable) in the setup guide.
@@ -36,7 +36,7 @@ Some phone systems leave it out. You can start the phone helper from a computer 
 The system sometimes stops accessibility services (e.g. after the process is cleaned up). ULTRON-PRO turns it back on by itself; if that fails, the Settings page prompts you to turn it on manually.
 
 **Can scheduled or remote tasks run while the phone is locked?**
-From Android 13 on, yes: keep "Wake and unlock" (亮屏和解锁) on in "Screen off and locked" under Settings › Phone control (设置 › 手机操作) — it is on by default and is the one switch for ULTRON-PRO's own tasks, scheduled tasks, chat-app tasks and tasks from computers — and save your screen lock PIN or password on the same row; ULTRON-PRO wakes and unlocks the phone when a task needs it. On Android 12 the system does not give the background screen "trusted" status and ULTRON-PRO cannot enter a PIN or password on the lock screen, so a phone with a screen lock PIN or password cannot run on its own while locked. The settings page says so and does not let you save a credential that cannot be used; phone steps wait until you unlock, while reminder, web and sandbox steps are not affected. Phones with swipe or no screen lock are not affected. Pattern locks cannot be unlocked automatically on any version yet.
+From Android 13 on, yes: keep "Wake and unlock" (Lightscreen and clear locks.) on in "Screen off and locked" under Settings › Phone control (Settings › Cellular Operations)  it is on by default and is the one switch for ULTRON-PRO's own tasks, scheduled tasks, chat-app tasks and tasks from computers  and save your screen lock PIN or password on the same row; ULTRON-PRO wakes and unlocks the phone when a task needs it. On Android 12 the system does not give the background screen "trusted" status and ULTRON-PRO cannot enter a PIN or password on the lock screen, so a phone with a screen lock PIN or password cannot run on its own while locked. The settings page says so and does not let you save a credential that cannot be used; phone steps wait until you unlock, while reminder, web and sandbox steps are not affected. Phones with swipe or no screen lock are not affected. Pattern locks cannot be unlocked automatically on any version yet.
 
 **Some app screens cannot be read or captured?**
 Some screens (e.g. payment or password entry) block screenshots, so ULTRON-PRO cannot see them and will not try to read text on them. You need to take over on those screens and hand back to ULTRON-PRO when done.

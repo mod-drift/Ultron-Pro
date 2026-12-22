@@ -1,71 +1,71 @@
-# 常见问题
+# FAQ
 
-简体中文 | [English](faq.en.md)
+CREDIT Chinese
 
-README 里只放了最常被问到的几条，这里是完整的问答。手机操作设置中每一步的具体报错，见[设置指南的「遇到问题」](setup-guide.md#遇到问题)。
+Only the most frequently asked items are on README. Here are the full questions and answers.
 
-## 安装与上手
+## Installation and Getting Started
 
-**只想聊天、上网、处理文件，也要配对无线调试吗？**
-不用。配对无线调试只是为了操作手机 App；只聊天、用内置浏览器、在沙箱里处理文件，装好、连上模型就能用，安卓 10、11 也行（沙箱要 arm64 的手机）。
+**I just want to chat, surf the Internet, and process files. Do I also need to pair for wireless debugging? **
+No. The wireless debugging is only for the operation of a mobile phone, App; it is only chatting, using an internal browser, processing files in sandboxes, and it is installed and connected to models. Andre 10, 11 (the sandbox requires a cell phone for arm64).
 
-**为什么推荐安卓 14？旧系统能用吗？**
-ULTRON-PRO 在一块单独的后台屏上操作 App，安卓 12 起可以使用手机操作能力；安卓 12、13 上操作后台屏可能影响主屏焦点。安卓 14 起后台屏有自己的焦点，不会影响你在主屏打字，所以更推荐。只用网页、沙箱和聊天，安卓 10、11 也能用。
+**Why recommend Android 14? Can the old system be used? **
+ULTRON-PRO operates a separate backscreen with a mobile phone operating capability for App, Andre, and an Andre 12, 13, which may affect the main screen focus. Andre 14 has its own focus, does not affect your typing on the main screen, so it is recommended. Andre 10, 11 can also use the web page, sandbox and chat.
 
-**不确定自己的手机行不行？**
-设置 › 手机操作 › 兼容性自检，一分钟跑完，结果可以一键用[设备报告](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)反馈给我们。
+**Not sure if your mobile phone will work? **
+Set up a phone operation, a poignant self-check, run out of one minute, and we can get feedback with a key.
 
-**安装时被 Google Play Protect 或三星拦下，提示「可能有害」「疑似恶意应用」，只有一个「确定」？**
-这是系统对「从网页、聊天软件、文件管理器装的 App」的拦截，不代表 ULTRON-PRO 里有恶意代码。ULTRON-PRO 要用无障碍、通知读取这类敏感权限来操作手机，部分国家和地区的 Google 防诈骗保护，以及三星的「自动拦截」，会直接拦下申请这些权限的侧载 App，而且不给「仍要安装」。可以这样装：
-- 先确认 APK 来自本仓库的 [GitHub Releases](https://github.com/wangzan101/Mika/releases)。
-- 三星：设置 › 安全和隐私 › 自动拦截，关掉后再装，装好可以再打开。
-- 用电脑装：手机开 USB 调试，连上电脑后运行 `adb install Ultron-Pro-xxx.apk`。电脑安装不在这类拦截的范围内（三星需先关掉「自动拦截」，它也会拦 USB 命令）。
+** was stopped by Google 2KT Protect or a Samsung, suggesting "possibly harmful" "suspect malpractice" with only one "sure"? **
+This is the system's interception of "App from a web page, chat software, file manager" and does not mean that there is a malicious code in ULTRON-PRO. ULTRON-PRO to operate mobile phones with access, notice and access to such sensitive access, Google protection in some countries and regions, and "automated interception" in three stars, which will stop the sideloading of App that requests these permissions, without "still installing it"
+- Confirm APK from this warehouse for [GitHub Releases](https://github.com/mod-drift/Ultron-Pro/releases).
+- Samsung: Settings › Security and Privacy › Automatic interception, turn it off and then install it, and you can turn it on again after it is installed.
+- The computer is installed outside the scope of such interception (the Samsung has to turn off the "automatic intercept" first, and it also stops the USB command).
 
-**APK 更新从哪来？**
-只从本仓库的 [GitHub Releases](https://github.com/wangzan101/Mika/releases) 发布。每个版本改了什么，都写在那个版本的发布说明里。App 里「关于 › 检查更新」也能直接下载安装。
+**Where do APK updates come from? **
+Only from the [GitHub Releases](https://github.com/mod-drift/Ultron-Pro/releases) in this repository. Each version is changed and written in the release note for that version. App can also download the installation directly.
 
-## 手机操作
+## Mobile operation
 
-**无线调试自己关掉了？**
-安卓原版在 Wi-Fi 断开、手机重启后会关掉无线调试。需要时 ULTRON-PRO 会自己打开它再连接（要你允许 ULTRON-PRO 修改系统设置）。第一次在某个 Wi-Fi 上，系统会问是否允许，请手动打开一次并勾选「始终允许使用此网络」。如果还是连不上，回到设置里的「设置手机操作」向导重新配对即可。
+**Wireless debugging turned off by itself? **
+The real Android version will turn off wireless debugging when the Wi-Fi is disconnected and the mobile phone is restarted. If necessary, ULTRON-PRO will open it and connect itself (in order to ask you to allow ULTRON-PRO to modify the system setting). For the first time, the system will ask whether to allow it to open manually and tick " always allowed to use the network". If it is still not connected, return to the Setup Cellular Operation wizard in the settings to rematch.
 
-**系统里找不到无线调试？**
-有的手机系统去掉了这一项。可以用一台装了 adb 的电脑，经 USB 数据线启动手机助手，见[设置指南的「用电脑启动」](setup-guide.md#另一种办法用电脑启动usb-数据线)。
+No wireless debugging found in the ** system? **
+Some of the cell phone systems have dropped this one. It's a one-stop. adb Computer, pass USB Data line start cell phone assistant. See you.[Setup the "computer startup" for the guide](setup-guide.md#Another way to start with a computer.usb-Data Line)。
 
-**无障碍服务被关掉了？**
-系统有时会停掉无障碍服务（比如进程被清理后）。ULTRON-PRO 会自己把它重新打开；修不好时设置页会提示你手动打开。
+**Accessibility services have been turned off? **
+The system sometimes shuts down access (e.g., after the process is cleaned up). ULTRON-PRO re-opens it itself; when it's not working, the page is shown to be manually open.
 
-**锁屏时能自动运行定时任务、远程任务吗？**
-安卓 13 起可以：在 设置 › 手机操作 的「熄屏和锁屏时」里打开「亮屏和解锁」（默认打开，ULTRON-PRO 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），在同一行存好锁屏 PIN 或密码，到点 ULTRON-PRO 会亮屏、解锁再操作。安卓 12 上系统不给后台屏「可信」身份，ULTRON-PRO 也没法在锁屏上输入 PIN 或密码，所以设了锁屏密码的手机锁屏时不能自动运行，设置页会直接写明、不让存用不上的凭据；手机步骤会等你手动解锁后再做，提醒、网页、沙箱步骤不受影响。滑动解锁或没设锁屏的手机不受此限。图案锁目前在各版本上都不能自动解锁。
+**Can scheduled tasks and remote tasks be automatically run when the screen is locked? **
+Andre. 13 Here: Settings › Cellular Operations The "blackscreen and lock" is open (by default, the "blackscreen and unlock" is open, and the "blackscreen" is closed.ULTRON-PRO The task is shared between your mission, your time job, your chat software and your computer.) PIN Or the password, to the point. ULTRON-PRO It's gonna lighten the screen, unlock the lock, and then run it. Andre. 12 The system does not give backscreen "trusted" identities, but it does not give them the right to be trusted.ULTRON-PRO I can't even enter it on the lock screen. PIN or password, so the lock-in of a locked-en-coated mobile phone cannot run automatically, and the page is set to make a statement that is not available; the cell phone step is done when you unlock it manually, without prejudice to alarms, web pages, sandbox steps. The slide-off or uncoated cell phone is not subject to this restriction. The pattern lock is not automatically unlocked on any version.
 
-**有的 App 页面读不到、截不到？**
-有些页面（比如付款、输密码）禁止截屏，ULTRON-PRO 看不到画面，也不会去识别上面的字。这类页面需要你接管处理，处理好交还给 ULTRON-PRO。
+**Some App pages cannot be read or intercepted? **
+Some pages (e.g., payments, pass codes) are blocked, and ULTRON-PRO does not see the image and does not recognize the words on it. Such pages need to be handled and returned to ULTRON-PRO.
 
-**用 ULTRON-PRO 操作微信，微信提示安全风险？**
-微信有自己的风控，检测到自动操作时可能提示安全风险，甚至限制登录。用 ULTRON-PRO 操作微信时控制频率，不要短时间里连续做大量操作；日常用的主账号、重要账号谨慎使用。遇到提示先停下自动操作，按微信页面的提示处理。
+**When using ULTRON-PRO to operate WeChat, does WeChat prompt a security risk? **
+The wi-fi has its own wind controls, which may indicate safety risks when detection is done automatically, or even limit access. ULTRON-PRO Controls the frequency when operating micro-mails, without having to do a lot of continuous operations in a short period of time; use the daily primary account number, or the key account number with caution. Stop automatically when you encounter a hint and follow the hint of the micro-mail page.
 
-**AI 电话只有一方听得到？**
-手机自带的通话自动录音、AI 通话助手这类功能会先占住通话音频，ULTRON-PRO 就只能听到或只能说一个方向。关掉它们再试。小米、红米、POCO 手机：在系统「电话」的设置里关掉「通话录音」中的自动录音，以及「小爱通话」（AI 通话助手）。通话后说声音不正常时，AI 电话页顶上的准备清单里会多出「手机通话音频」一步，那一页和疑似单向的通话记录里也有这条提示。
+**Only one side of the AI call can hear it? **
+Automatic recording of cell phone calls,AI The call assistant, which is a voice-based tool, is the first to capture the voice of the call.ULTRON-PRO You can only hear or say one direction. Turn them off and try again. Rice, red rice,POCO Cell phones: Turn off the auto-recording of the "phone recording" and "Call Love" in the system settings.AI The caller said that when the sound is abnormal, the phone calls are not a good idea.AI The list of preparations on top of the telephone page will add "phone calls" to the list, and this is also indicated on that page and on the suspect one-way call log.
 
-## 模型
+## Model
 
-**能用自己电脑或局域网里跑的模型吗？**
-可以，服务商选「自定义」，填局域网地址即可，见[模型与登录](models.md#用自己电脑或局域网里跑的模型)。
+**Can I use the model running on my own computer or LAN? **
+Yes, the service provider chooses "auto-defined" and fills in the local area network address.[Models and Login](models.md#Models running in your own computer or local area network)。
 
-**没有 API Key 能用吗？**
-可以用 ChatGPT（Plus / Pro）、xAI / Grok、OpenRouter 账号登录，见[模型与登录](models.md#用账号登录不用填-key)。
+**Can it be used without API Key? **
+Yes, it is. ChatGPT（Plus / Pro）、xAI / Grok、OpenRouter Account login. See you.[Models and Login](models.md#No account entry required.-key)。
 
-## 电脑上使用
+## Use on computer
 
-**能从电脑上给 ULTRON-PRO 派任务吗？**
-可以，电脑上的 AI 工具通过 CLI + Skill 或 MCP 都行，通常选一种，见[从电脑使用 ULTRON-PRO](computer.md)。
+**Can I assign tasks to ULTRON-PRO from the computer? **
+Yes, the AI tool on the computer is available via CLI+Skill or MCP, usually one of which is available at [Use ULTRON-PRO from computer](computer.md).
 
-## 语言
+## Language
 
-**App 有哪些语言？**
-界面有简体中文、繁體中文、英文和其他多种语言，完整列表在 设置 › 语言与外观 › 语言 里；默认跟随系统语言（系统语言不在其中时用英文），也可以在那里切换。内置的 App、网站知识用中文写成，不影响用别的语言和 ULTRON-PRO 说话。
+**What languages is the App available in? **
+The interface is in a good Chinese, Chinese, English and many other languages, and the full list is in the Setup Language and Appearance Language; the default following system language (in English when not in the system language) can be switched there. The embedded App, website knowledge is written in Chinese, without prejudice to other languages and ULTRON-PRO.
 
-## 隐私
+## Privacy
 
-**我的数据发到哪？**
-没有 ULTRON-PRO 服务器：你的话、屏幕内容只发给你自己配置的模型服务商；API Key 加密保存在手机上，记忆、对话、运行记录只存在本机。详见[免责声明与数据隐私](disclaimer.md)。
+**Where is my data sent? **
+No ULTRON-PRO server: Your words, screen content, are only sent to your configured model service provider; API Key is encrypted on a mobile phone, and memory, conversation, running records only exist. See KK0KL for more details.

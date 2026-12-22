@@ -1,0 +1,348 @@
+package com.wangzan101.ultronpro.core.cap.web
+
+import com.wangzan101.ultronpro.core.net.str
+import com.wangzan101.ultronpro.core.cap.web.cdp.CdpEvaluationException
+import com.wangzan101.ultronpro.core.cap.web.cdp.CdpSession
+import com.wangzan101.ultronpro.core.screen.uistate.ScreenSnapshot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * When reading the screen, add accessibility information to the element table of the page script through the DevTools session, and then pass it to [ElementFusion] for merging.
+ *
+ * How to change the node number: The page script originally keeps the element references according to the number table, and let it hand over the table as it is (one time Runtime.evaluate gets the array object,
+ * Once Runtime.getProperties removes the object reference of each element), and then concurrently replaces DOM.describeNode with backendNodeId.
+ * Do not write tags to the page (do not trigger the page and our own change count), do not take the entire DOM.getDocument (a few MB on a large page),
+ * It does not rely on coordinates to hit (the hit is often the text sub-element in the button, you have to look up further). N describeNodes are issued at the same time, and the round trip only counts as one round.
+ *
+ * After: Page.getFrameTree → Accessibility.getFullAXTree(frameId) for each frame (the cross-source frame and the main document are in the same target, fetched by frame);
+ * There are only candidates in the accessibility tree: DOM.getBoxModel to get the box, DOM.getNodeForLocation to confirm at the top;
+ * Unclickable text and pictures: DOMDebugger.getEventListeners to see if there is a click listener.
+ * The entire process is time-limited [timeoutMs]; if timeout or error occurs, [Outcome.Skipped] will be returned, and the caller will use the result of the page script.
+ */
+class ElementProbe(private val session: CdpSession, private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
+    // The individual ceilings are relaxed: the total time frame is first arrived, the total time limit is given up, rather than a step is taken before the missing data is brought down
+    private val callTimeoutMs = timeoutMs + 1_000
+    sealed interface Outcome {
+        class Fused(val result: ElementFusion.Result, val anchors: Map<String, Anchor>, val stats: String) : Outcome
+        class Skipped(val reason: String) : Outcome
+    }
+
+    /**
+     * There are only elements in the accessibility tree. To find it again before clicking, use: [hits] is the node number of itself and its descendants (hits on these are counted as clicking on it),
+     * [ownerId] is the node number of the frame element (if the frame is given according to the coordinates in the frame, use it to convert).
+     */
+    data class Anchor(val backendId: Int, val hits: Set<Int>, val ownerId: Int?)
+
+    /**
+     * Found position (top viewport CSS pixels): [box] the entire box, ([x], [y]) is the center of the part of the box in the visible range (click it here);
+     * [onTop] Hit detection result, null if not detected.
+     */
+    data class Placed(val box: ElementFusion.Box, val onTop: Boolean?, val x: Double = box.cx, val y: Double = box.cy)
+
+    private class Ref(val objectId: String?, val backendId: Int?, val frameId: String?)
+
+    private class Skip(message: String) : Exception(message)
+
+    /** [refNodes] is an expression that is evaluated in the main environment of the page and returns an array of elements in this number table; [scale] is CSS pixel → view pixel. */
+    suspend fun enrich(page: ScreenSnapshot, refNodes: String, scale: Double): Outcome {
+        val started = System.nanoTime()
+        return try {
+            withTimeout(timeoutMs) { run(page, refNodes, scale, started) }
+        } catch (e: TimeoutCancellationException) {
+            Outcome.Skipped("timeout after ${timeoutMs}ms")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Outcome.Skipped(e.message ?: e.javaClass.simpleName)
+        } finally {
+            withContext(NonCancellable) {
+                withTimeoutOrNull(RELEASE_TIMEOUT_MS) {
+                    runCatching { session.send("Runtime.releaseObjectGroup", buildJsonObject { put("objectGroup", GROUP) }, timeoutMs = RELEASE_TIMEOUT_MS) }
+                }
+            }
+        }
+    }
+
+    private suspend fun run(page: ScreenSnapshot, refNodes: String, scale: Double, started: Long): Outcome = coroutineScope {
+        val frames = async { frameTree() }
+        val mainAx = async { frames.await().firstOrNull()?.let { axTree(it.id) }.orEmpty() }
+        val refs = refs(refNodes, page.elements.size)
+        val tIds = ms(started)
+        val frameList = frames.await()
+        val owners = HashMap<Int, String>()
+        refs.forEach { r -> if (r.backendId != null && r.frameId != null) owners[r.backendId] = r.frameId }
+        // If describeNode does not give a frame number, instead ask its frame element by frame.
+        val known = owners.values.toSet()
+        frameList.drop(1).filter { it.id !in known }.take(MAX_FRAMES).map { f ->
+            async { frameOwner(f.id)?.let { it to f.id } }
+        }.awaitAll().filterNotNull().forEach { (id, f) -> owners[id] = f }
+        val pageIds = refs.map { it.backendId }
+        val base = ElementFusion.Input(page.elements, pageIds, owners, frameList, emptyList(), scale = scale, width = page.width, height = page.height)
+        val wanted = framesToRead(base, frameList)
+        val ax = mainAx.await() + wanted.map { async { axTree(it) } }.awaitAll().flatten()
+        val tAx = ms(started)
+        val withAx = ElementFusion.Input(page.elements, pageIds, owners, frameList, ax, scale = scale, width = page.width, height = page.height)
+        val candidates = ElementFusion.candidates(withAx)
+        val anchors = candidates.mapNotNull { c ->
+            c.node.backendId?.let { it to Anchor(it, ElementFusion.subtreeIds(ax, c.node), c.ownerId) }
+        }.toMap()
+        val placed = candidates.map { c ->
+            async { c.node.backendId?.let { id -> place(anchors.getValue(id), ElementFusion.clip(withAx, c))?.let { id to it } } }
+        }
+        val heard = ElementFusion.listenerProbes(withAx).map { i ->
+            async { refs[i].objectId?.let { o -> if (listens(o)) refs[i].backendId else null } }
+        }
+        val boxes = placed.awaitAll().filterNotNull()
+        val listeners = heard.awaitAll().filterNotNull().toSet()
+        val input = ElementFusion.Input(
+            page.elements, pageIds, owners, frameList, ax,
+            boxes = boxes.associate { it.first to it.second.box },
+            onTop = boxes.mapNotNull { (id, p) -> p.onTop?.let { id to it } }.toMap(),
+            listeners = listeners, scale = scale, width = page.width, height = page.height,
+        )
+        val result = ElementFusion.fuse(input)
+        val refAnchors = result.backendIds.filterKeys { result.origins[it] == ElementFusion.Origin.AX }
+            .mapNotNull { (ref, id) -> anchors[id]?.let { ref to it } }.toMap()
+        val stats = "els=${page.elements.size} matched=${pageIds.count { it != null }} frames=${frameList.size}/${wanted.size + 1} " +
+            "ax=${ax.size} candidates=${candidates.size} added=${refAnchors.size} listeners=${listeners.size} omitted=${result.omitted} " +
+            "ms(ids=$tIds ax=$tAx total=${ms(started)})"
+        Outcome.Fused(result, refAnchors, stats)
+    }
+
+    /** The frames in the main document and cross-origin placeholders are given priority, up to [MAX_FRAMES] (excluding the main document). */
+    private fun framesToRead(input: ElementFusion.Input, frames: List<ElementFusion.Frame>): List<String> {
+        val behind = HashSet<String>()
+        input.pageIds.forEachIndexed { i, id -> if (id != null && input.page[i].role == "frame") input.owners[id]?.let(behind::add) }
+        val parent = frames.associate { it.id to it.parent }
+        fun underPlaceholder(f: String): Boolean {
+            var cur: String? = f
+            var hops = 0
+            while (cur != null && hops++ < 32) {
+                if (cur in behind) return true
+                cur = parent[cur]
+            }
+            return false
+        }
+        val rest = frames.drop(1).map { it.id }
+        return (rest.filter(::underPlaceholder) + rest.filterNot(::underPlaceholder)).take(MAX_FRAMES)
+    }
+
+    private suspend fun refs(expression: String, expected: Int): List<Ref> = coroutineScope {
+        val r = session.send(
+            "Runtime.evaluate",
+            buildJsonObject {
+                put("expression", expression)
+                put("returnByValue", false)
+                put("objectGroup", GROUP)
+                put("silent", true)
+            },
+            timeoutMs = callTimeoutMs,
+        )
+        (r["exceptionDetails"] as? JsonObject)?.let { throw CdpEvaluationException(it) }
+        val arr = (r["result"] as? JsonObject)?.str("objectId") ?: throw Skip("page script has no ref table")
+        val props = session.send(
+            "Runtime.getProperties",
+            buildJsonObject { put("objectId", arr); put("ownProperties", true) },
+            timeoutMs = callTimeoutMs,
+        )["result"] as? JsonArray ?: throw Skip("ref table unreadable")
+        val byIndex = HashMap<Int, String?>()
+        for (p in props) {
+            val o = p as? JsonObject ?: continue
+            val i = o.str("name")?.toIntOrNull() ?: continue
+            byIndex[i] = (o["value"] as? JsonObject)?.takeIf { it.str("subtype") == "node" }?.str("objectId")
+        }
+        if (byIndex.size != expected) throw Skip("ref table has ${byIndex.size} entries, page tree has $expected")
+        (0 until expected).map { i ->
+            async {
+                val oid = byIndex[i] ?: return@async Ref(null, null, null)
+                val node = runCatching {
+                    session.send("DOM.describeNode", buildJsonObject { put("objectId", oid) }, timeoutMs = callTimeoutMs)["node"] as? JsonObject
+                }.getOrNull()
+                Ref(oid, node?.int("backendNodeId"), node?.str("frameId"))
+            }
+        }.awaitAll()
+    }
+
+    private suspend fun frameTree(): List<ElementFusion.Frame> {
+        val tree = session.send("Page.getFrameTree", timeoutMs = callTimeoutMs)["frameTree"] as? JsonObject ?: return emptyList()
+        return parseFrameTree(tree)
+    }
+
+    private suspend fun frameOwner(frameId: String): Int? = runCatching {
+        session.send("DOM.getFrameOwner", buildJsonObject { put("frameId", frameId) }, timeoutMs = callTimeoutMs).int("backendNodeId")
+    }.getOrNull()
+
+    private suspend fun axTree(frameId: String): List<ElementFusion.AxNode> = runCatching {
+        val nodes = session.send("Accessibility.getFullAXTree", buildJsonObject { put("frameId", frameId) }, timeoutMs = callTimeoutMs)["nodes"] as? JsonArray
+        parseAxTree(nodes.orEmpty().mapNotNull { it as? JsonObject }, frameId)
+    }.getOrElse { if (it is CancellationException) throw it else emptyList() }
+
+    private suspend fun listens(objectId: String): Boolean = runCatching {
+        val l = session.send("DOMDebugger.getEventListeners", buildJsonObject { put("objectId", objectId) }, timeoutMs = callTimeoutMs)["listeners"] as? JsonArray
+        l.orEmpty().any { (it as? JsonObject)?.str("type") in POINTER_EVENTS }
+    }.getOrElse { if (it is CancellationException) throw it else false }
+
+    /**
+     * Select the frame and do hit detection (click the center of the visible part of the frame in [clip]). When the coordinates are not hit according to the top-level viewport and it is in the frame,
+     * Try again by the "Framework Coordinate + Frame Content Area Top Left corner " : the coordinates given to nodes in the internal check frame may differ from one version to another.
+     */
+    suspend fun place(anchor: Anchor, clip: ElementFusion.Box? = null): Placed? {
+        val box = boxOf(anchor.backendId) ?: return null
+        val at = visibleCenter(box, clip)
+        if (anchor.hits.isEmpty()) return Placed(box, null, at?.first ?: box.cx, at?.second ?: box.cy)
+        val hit = at?.let { hitAt(it) }
+        if (at != null && hit != null && hit in anchor.hits) return Placed(box, true, at.first, at.second)
+        val owner = anchor.ownerId?.let { boxOf(it, content = true) }
+        if (owner != null) {
+            val shifted = ElementFusion.Box(box.l + owner.l, box.t + owner.t, box.r + owner.l, box.b + owner.t)
+            val at2 = visibleCenter(shifted, clip)
+            val again = at2?.let { hitAt(it) }
+            if (at2 != null && again != null && again in anchor.hits) return Placed(shifted, true, at2.first, at2.second)
+        }
+        return Placed(box, if (hit == null) null else false, at?.first ?: box.cx, at?.second ?: box.cy)
+    }
+
+    /**
+     * Before clicking, re-find the elements that are only available in the accessibility tree: first scroll into the viewport (DOM command, not the scroll wheel), and then remove the frame;
+     * In the frame, the point-check box is at the centre of the visible part of the frame content area. The element is no longer a null.
+     */
+    suspend fun locate(anchor: Anchor): Placed? = withTimeoutOrNull(LOCATE_TIMEOUT_MS) {
+        runCatching { session.send("DOM.scrollIntoViewIfNeeded", buildJsonObject { put("backendNodeId", anchor.backendId) }, timeoutMs = LOCATE_TIMEOUT_MS) }
+            .onFailure { if (it is CancellationException) throw it }
+        runCatching { place(anchor, anchor.ownerId?.let { boxOf(it, content = true) }) }.getOrElse { if (it is CancellationException) throw it else null }
+    }
+
+    private suspend fun boxOf(backendId: Int, content: Boolean = false): ElementFusion.Box? = runCatching {
+        val model = session.send("DOM.getBoxModel", buildJsonObject { put("backendNodeId", backendId) }, timeoutMs = callTimeoutMs)["model"] as? JsonObject
+        quadBox(model?.get(if (content) "content" else "border") as? JsonArray)
+    }.getOrElse { if (it is CancellationException) throw it else null }
+
+    private fun visibleCenter(box: ElementFusion.Box, clip: ElementFusion.Box?): Pair<Double, Double>? {
+        val l = max(box.l, clip?.l ?: box.l)
+        val t = max(box.t, clip?.t ?: box.t)
+        val r = min(box.r, clip?.r ?: box.r)
+        val b = min(box.b, clip?.b ?: box.b)
+        return if (r <= l || b <= t) null else (l + r) / 2 to (t + b) / 2
+    }
+
+    private suspend fun hitAt(at: Pair<Double, Double>): Int? {
+        return runCatching {
+            session.send(
+                "DOM.getNodeForLocation",
+                buildJsonObject {
+                    put("x", at.first.roundToInt())
+                    put("y", at.second.roundToInt())
+                    put("includeUserAgentShadowDOM", false)
+                },
+                timeoutMs = callTimeoutMs,
+            ).int("backendNodeId")
+        }.getOrElse { if (it is CancellationException) throw it else null }
+    }
+
+    companion object {
+        const val DEFAULT_TIMEOUT_MS = 1_500L
+        const val LOCATE_TIMEOUT_MS = 1_000L
+        private const val RELEASE_TIMEOUT_MS = 300L
+        /** The accessibility tree for reading up to this many frames in addition to the main document. */
+        const val MAX_FRAMES = 12
+        private const val GROUP = "ultronpro-elements"
+        private val POINTER_EVENTS = setOf("click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend")
+
+        /** frameTree of `Page.getFrameTree` → frame list in sequential order, with the main document at the front. */
+        fun parseFrameTree(tree: JsonObject): List<ElementFusion.Frame> {
+            val out = ArrayList<ElementFusion.Frame>()
+            fun walk(t: JsonObject, parent: String?, depth: Int) {
+                if (depth > 32) return
+                val f = t["frame"] as? JsonObject ?: return
+                val id = f.str("id") ?: return
+                out += ElementFusion.Frame(id, f.str("parentId") ?: parent)
+                (t["childFrames"] as? JsonArray).orEmpty().forEach { c -> (c as? JsonObject)?.let { walk(it, id, depth + 1) } }
+            }
+            walk(tree, null, 0)
+            return out
+        }
+
+        /** nodes of `Accessibility.getFullAXTree` → [ElementFusion.AxNode], order is rearranged according to childIds depth first (does not depend on the return order). */
+        fun parseAxTree(nodes: List<JsonObject>, frameId: String): List<ElementFusion.AxNode> {
+            val byId = LinkedHashMap<String, JsonObject>()
+            for (n in nodes) n.str("nodeId")?.let { byId[it] = n }
+            val parentOf = HashMap<String, String>()
+            for ((id, n) in byId) {
+                n.str("parentId")?.let { parentOf[id] = it }
+                (n["childIds"] as? JsonArray).orEmpty().forEach { c -> (c as? JsonPrimitive)?.contentOrNull?.let { parentOf.putIfAbsent(it, id) } }
+            }
+            val order = LinkedHashMap<String, Int>()
+            val roots = byId.keys.filter { parentOf[it]?.let(byId::containsKey) != true }
+            for (root in roots) {
+                val stack = ArrayDeque(listOf(root))
+                while (stack.isNotEmpty()) {
+                    val id = stack.removeLast()
+                    if (id in order || id !in byId) continue
+                    order[id] = order.size
+                    val kids = (byId.getValue(id)["childIds"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    for (k in kids.asReversed()) stack.addLast(k)
+                }
+            }
+            return order.keys.map { id ->
+                val n = byId.getValue(id)
+                ElementFusion.AxNode(
+                    id = id,
+                    parent = parentOf[id],
+                    frameId = n.str("frameId") ?: frameId,
+                    order = order.getValue(id),
+                    backendId = n.int("backendDOMNodeId"),
+                    role = ((n["role"] as? JsonObject)?.get("value") as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    name = ((n["name"] as? JsonObject)?.get("value") as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    ignored = (n["ignored"] as? JsonPrimitive)?.booleanOrNull == true,
+                    states = states(n["properties"] as? JsonArray),
+                )
+            }
+        }
+
+        // Boolean is real, tri-state is true/mixed, not a false attribute
+        private fun states(props: JsonArray?): Set<String> {
+            val out = HashSet<String>()
+            for (p in props.orEmpty()) {
+                val o = p as? JsonObject ?: continue
+                val name = o.str("name") ?: continue
+                val v = (o["value"] as? JsonObject)?.get("value") as? JsonPrimitive ?: continue
+                val on = v.booleanOrNull ?: v.contentOrNull?.let { it.isNotEmpty() && it != "false" && it != "undefined" } ?: false
+                if (on) out += name
+            }
+            return out
+        }
+
+        /** Four vertices (x1,y1,…,x4,y4)→ enclosing rectangle. */
+        fun quadBox(q: JsonArray?): ElementFusion.Box? {
+            val v = q?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull } ?: return null
+            if (v.size < 8) return null
+            val xs = listOf(v[0], v[2], v[4], v[6])
+            val ys = listOf(v[1], v[3], v[5], v[7])
+            return ElementFusion.Box(xs.min(), ys.min(), xs.max(), ys.max())
+        }
+
+        private fun JsonObject.int(k: String) = (this[k] as? JsonPrimitive)?.intOrNull
+
+        private fun ms(since: Long) = (System.nanoTime() - since) / 1_000_000
+    }
+}

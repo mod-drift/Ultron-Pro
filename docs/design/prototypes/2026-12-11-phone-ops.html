@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>设置 › 手机操作 demo：按「能不能用 → 能多做什么 → 做事时怎么做 → 怎么连的」整理</title>
+<title>Settings › Cellular Operations demo: Press "Can it work? → What can I do? → What do you do when you do things? → How did you get it all sorted out?</title>
 <!--
-  现在:状态 / Shell 传输 / Shizuku / 手机数据 / (无标题)跳过开屏广告 / 配对,Shizuku 出现三次,页内一行也叫「手机操作」。
-  改后:状态(无障碍、内置助手) / 手机数据 / 操作时 / 连接(连接方式、Shizuku 一行、重新配对、解除配对)。
-  手机屏可以上下滚动。
+  Now: Status / Shell Transfer /3KT / data / (without title) skips the open screen ad / pair, Shizuku appears three times, and the line within the page is also called "cell phone operation".
+  Changed: Status (accessible, built-in assistant) / data for / operations with / connection (connection, Shizuku line, rematching, decoupling).
+  Cellular screens can scroll up and down.
 -->
 <style>
 :root{--bg:#F2F2F6;--card:#fff;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--fill:rgba(0,0,0,.045);
@@ -61,27 +61,27 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>设置 › 手机操作：整理</h1>
-  <p class="lead">从上往下按用户关心的顺序：能不能用（状态）→ 能多做什么（手机数据）→ 做事时怎么做（操作时）→ 怎么连上的（连接，平时不用看）。Shizuku 只剩连接里的一行，没装也没选它时不出现。蓝框是改动的地方，屏幕可以上下滚动。</p>
+  <h1>Setup, tweak cell phone operation: sorting</h1>
+  <p class="lead">From top to bottom, in order of concern to the user: can you do more (state) with what you can do (cell phone data) and how you can do (operational) with what you can? (connect, usually don't look). Shizuku has only one line of connection, and it doesn't appear when you're not loaded or selected. Blue box is where you change, and you can scroll up and down.</p>
   <div class="row">
-    <div class="col"><div class="cap">现在</div><div class="phone"><div class="scr" id="a"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>平时（这台努比亚现在的状态）</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>出问题时（选了 Shizuku 但它没运行）</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
+    <div class="col"><div class="cap">Now</div><div class="phone"><div class="scr" id="a"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Normal</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
+    <div class="col"><div class="cap">Changed.. <em>Problem</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
   </div>
   <div class="notes">
-    <h3>改了什么</h3>
+    <h3>What's changed?</h3>
     <ul>
-      <li><b>状态</b>只留两行：无障碍服务、内置助手。内置助手的值写明经哪条路连上的（「已连接 · USB 调试」），连不上时是蓝字「重新连接」、下面一行写原因。页内那行原来也叫「手机操作」，和页面标题撞了，改叫 App 别处一直用的「内置助手」。</li>
-      <li><b>系统版本</b>正常时不显示；版本太低或有焦点问题时才在状态里出现这一行，和现在一样点进去看说明。</li>
-      <li><b>手机数据</b>：没授权的那几项用中文名（短信、通话记录……），原来直接显示了内部代号 Sms、CallLog；右边换成不会被截断的「4/11」。下面的说明缩短。</li>
-      <li><b>操作时</b>：自动跳过开屏广告补上分组标题，不再是一张孤零零的卡。</li>
-      <li><b>连接</b>放到最下面：连接方式三选一（原「Shell 传输」）、Shizuku 一行、重新配对、解除配对，USB 调试的说明跟在后面。原来分在「Shell 传输」「Shizuku」「配对」三组，和最上面的状态也隔开。</li>
-      <li><b>Shizuku 一行</b>：装了或者选了它才出现。值写状态（未安装 / 未运行 / 要授权 / 已就绪），点了和现在一样：要授权就去授权、装了就打开 Shizuku、没装就打开安装和启动教程。原来状态里一行、单独一组两行，再加连接方式里一个选项，三处说同一件事。</li>
-      <li>原来 Shizuku 组下面那段「Mika 不会自行启动 Shizuku……」挪进教程页，不再常驻这一页。</li>
+      <li><b>Status</b>Only two lines remain: accessibility, built-in assistant. The value of the built-in assistant indicates which road link ( " Connected") · USB The line in the page was originally called "cell phone operation" and the title of the page was hit and changed to App The "in-house assistant" that has been used elsewhere.</li>
+      <li><b>System Version</b>Normally do not show; the version is too low or has a focus problem to appear in the state of the line, as is the case at present.</li>
+      <li><b>Cellular Data</b>The unauthorized entries were in Chinese (sMS, call records...), which originally showed the internal code numbers Sms, CallLog; the right was replaced by the uninterrupted "4/11". The following description is shortened.</li>
+      <li><b>On Operations</b>: Auto skip open-screen ads to add group headings, no longer a single card.</li>
+      <li><b>Connection</b>Place it at the bottom: three-way connector (formerly "Shell"), one line for Shizuku, rematching, debugging, and the description of USB debugging is behind it. The original division was in "Shell" "Shizuku" and the top three pairs are also separated from the top.</li>
+      <li><b>- Shizuku. - Line</b>: The value writing state (/ is not installed or is not running / is ready) is as now: authorize, load, open Shizuku, and open installation and start the tutorial without. One line, two rows in one row, and one option in the connection mode, three words the same.</li>
+      <li>The "ULTRON-PRO" section under the Shizuku group was originally moved to the course page and no longer is on the page.</li>
     </ul>
-    <h3>不变的</h3>
+    <h3>No change</h3>
     <ul>
-      <li>每一行点下去做的事、设置搜索能定位到的条目（无障碍、Shizuku、连接方式、跳过开屏广告）都不变；安卓 12 以下仍然只显示状态。</li>
+      <li>The following lines are still shown: each line does what goes down, sets search for the entries that can be located (accessible, Shizuku, connection, skipping the screen ad).</li>
     </ul>
   </div>
 </div>
@@ -101,29 +101,29 @@ const chev='<span class="chev">›</span>';
 const row=(icon,t,sub,right='',cls='',icls='')=>`<div class="r ${cls}">${ic(icon,icls)}<div class="t"><b>${t}</b>${sub?`<i>${sub}</i>`:''}</div>${right}</div>`;
 const v=(t,c='')=>`<span class="v ${c}">${t}</span>`;
 const gl=t=>`<div class="gl">${t}</div>`;
-const seg=(on)=>`<div class="seg">${['自动','无线调试','Shizuku'].map((t,i)=>`<span class="${i===on?'on':''}">${t}</span>`).join('')}</div>`;
-const shell=(body)=>`<div class="sb"><span>01:17</span><span>100</span></div><div class="top">${ic('back')}手机操作</div><div class="body">${body}</div><div class="navh"></div>`;
-const splash=row('phone','自动跳过开屏广告','你打开 App 时出现开屏广告，自动点「跳过」','<span class="sw"></span>');
+const seg=(on)=>`<div class="seg">${[`Auto', 'wire debugging', 'Shizuku'].map((t, i) =>`<span class="${i===on?'on':''}">${t}</span>`).join('')}</div>`;
+const shell=(body)=>`<div class="sb"><span>01:17</span><span>100</span></div><div class="top">${ic('back')}Cellular Operations</div><div class="body">${body}</div><div class="navh"></div>`;
+const splash=row('phone','Automatically skips the open screen ad','You open a TVKT ad and automatically "jump."','<span class="sw"></span>');
 
 document.getElementById('a').innerHTML=shell(
-  gl('状态')+`<div class="card">${row('hand','无障碍服务','',v('已开启'))}${row('link','手机操作','',v('已就绪'))}${row('shield','Shizuku','已安装 · 未运行',chev)}${row('phone','系统版本','',v('安卓 16'))}</div>`+
-  gl('Shell 传输')+`<div class="card">${seg(0)}<div class="note">自动模式在 Shizuku 就绪时优先用它，否则回退到无线调试。选择 Shizuku 时不会使用无线调试。</div></div>`+
-  gl('Shizuku')+`<div class="card">${row('shield','打开 Shizuku','',chev)}${row('book','如何启动 Shizuku','',chev)}<div class="note">Mika 不会自行启动 Shizuku。如果你的设备启动 Shizuku 只能用无线调试，请仅在启动 Shizuku 期间开启无线调试。</div></div>`+
-  gl('手机数据')+`<div class="card">${row('shield','一键全部授权','没授上:Sms, CallLog, Contacts, Calendar, Media, Location, Health',v('11 组数据里 4 …','warn'),'','ico-warn')}<div class="note">让 Mika 直接读写短信、通话记录、联系人、日历、健康、文件、位置、使用时长和系统设置。权限由内置助手一次授好;没有这些权限时 Mika 照样经各 App 的界面去做。</div></div>`+
+  gl('Status')+`<div class="card">${row('hand','Accessibility','',v('Open'))}${row('link','Cellular Operations','',v('Ready'))}${row('shield','Shizuku','Installed · Not Run',chev)}${row('phone','System Version','',v('Andre. 16'))}</div>`+
+  gl('Shell Transfer')+`<div class="card">${seg(0)}<div class="note">Auto mode gives priority to Shizuku when it is ready, otherwise back to wireless debugging. Shizuku is not debugged by wireless. </div></div>`+
+  gl('Shizuku')+`<div class="card">${row('shield','Open Shizuku','',chev)}${row('book','How to start Shizuku','',chev)}<div class="note">ULTRON-PRO It won't start on its own. Shizuku. If your device starts Shizuku Only debugging with wireless. Please start only. Shizuku .</div></div>`+
+  gl('Cellular Data')+`<div class="card">${row('shield','All authorized by one key','I didn't.:Sms, CallLog, Contacts, Calendar, Media, Location, Health',v('11 In the group data 4 …','warn'),'','ico-warn')}<div class="note">Jean. ULTRON-PRO Read and write directly to text messages, call records, contacts, calendars, health, files, locations, hours of use and system settings.;When these privileges are not available ULTRON-PRO And it's all the same. App The interface to do it.</div></div>`+
   `<div style="height:12px"></div><div class="card">${splash}</div>`+
-  gl('配对')+`<div class="card">${row('link','重新配对','',chev)}${row('close','解除配对','','','red','ico-bad')}</div>`+
-  `<div class="outnote">「USB 调试」要一直开着；重启后 Mika 会自动重连<a>› 详情</a></div>`
+  gl('Match')+`<div class="card">${row('link','Rematch','',chev)}${row('close','Disable the pair.','','','red','ico-bad')}</div>`+
+  `<div class="outnote"> "USB debugging" is to be kept on; when restarted, ULTRON-PRO will automatically reconnect <a>› for details </a></div>`
 );
 
 const after=(bad)=>shell(
-  gl('状态')+`<div class="card">${row('hand','无障碍服务','',v('已开启'))}${
-    bad ? row('link','内置助手','Shizuku 没有运行',v('重新连接','link'),'mark')
-        : row('link','内置助手','',v('已连接 · USB 调试','ok'),'mark')}</div>`+
-  gl('手机数据')+`<div class="card">${row('shield','一键全部授权','没授权：短信、通话记录、联系人、日历、媒体、位置、健康',v('4/11','warn'),'mark','ico-warn')}<div class="note">授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。</div></div>`+
-  gl('操作时')+`<div class="card mark">${splash}</div>`+
-  gl('连接')+`<div class="card mark"><div class="r" style="padding-bottom:0">${ic('swap')}<div class="t"><b>连接方式</b><i>自动：Shizuku 就绪时用它，否则用无线调试</i></div></div>${seg(bad?2:0)}${
-    row('shield','Shizuku','',bad?v('未运行','bad')+chev:v('未运行')+chev,'',bad?'ico-bad':'')}${row('link','重新配对','',chev)}${row('close','解除配对','','','red','ico-bad')}</div>`+
-  `<div class="outnote">「USB 调试」要一直开着；重启后 Mika 会自动重连<a>› 详情</a></div>`
+  gl('Status')+`<div class="card">${row('hand','Accessibility','',v('Open'))}${
+    ♪ row('link','Inline Assistant','Shizuku's not running', v('Reconnect','link'),'mark')
+        : row('link','Internal Assistant','',v('Connected · USB Debug','ok'),'mark')}</div>`+
+  gl('Cellular Data')+`<div class="card">${row('shield','All authorized by one key','Not authorized: text message, call log, contact, calendar, media, location, health',v('4/11','warn'),'mark','ico-warn')}<div class="note">After authorization ULTRON-PRO Read and write these data directly; do so separately when not authorized App The interface to do it.</div></div>`+
+  gl('On Operations')+`<div class="card mark">${splash}</div>`+
+  gl('Connection')+`<div class="card mark"><div class="r" style="padding-bottom:0">${ic('swap')}<div class="t"><b>Connection</b><i>Automatic:Shizuku Use it when ready or debug it.</i></div></div>${seg(bad?2:0)}${
+    row('shield','Shizuku','',bad?v('Not Run','bad')+chev:v('Not Run')+chev,'',bad?'ico-bad':'')}${row('link','Rematch','',chev)}${row('close','Disable the pair.','','','red','ico-bad')}</div>`+
+  `<div class="outnote"> "USB debugging" is to be kept on; when restarted, ULTRON-PRO will automatically reconnect <a>› for details </a></div>`
 );
 document.getElementById('b').innerHTML=after(false);
 document.getElementById('c').innerHTML=after(true);

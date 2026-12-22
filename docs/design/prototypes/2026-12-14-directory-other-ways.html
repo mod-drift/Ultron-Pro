@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
-<title>添加服务商：其他接法的位置（可点击）</title>
+<title>Add service provider: Other access positions (clickable)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#DCDCE1;font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Helvetica Neue",sans-serif;color:#1C1C1E}
@@ -60,15 +60,15 @@ button.row:active{background:rgba(0,0,0,.04)}
 .fold span{position:absolute;right:10px;top:-20px;font-size:11px;color:#E5483D;background:#F2F2F4;padding:0 4px}
 </style></head><body>
 <div class="bar">
- <h1>添加服务商：其他接法的位置</h1>
- <p>左边是现在：用账号登录、本地模型、自定义接口排在全部服务商的最后，筛出图、视频、语音、搜索时整块不出现。右边是改后：三种接法挪到列表上面，一行三块，跟着标签变。<br>
- 红色虚线是一进来第一屏的底边。两台都能点、能搜、能换标签。服务商列表全部列出，靠搜索和标签缩小范围。</p>
+ <h1>Add service provider: Other handler position</h1>
+ <p>The left is now: login with the account number, local model, custom interface at the end of the service, screen out, video, voice, search the whole piece without appearing. The right is the rear: three relays are moved to the list, three blocks in one row, and then the label changes.<br>
+ The red dotted line is the bottom of the first screen. Both can be spotted, searched, and labeled.</p>
  <div class="ctl" id="ctl"></div>
 </div>
 <div class="desc" id="desc"></div>
 <div class="stage">
- <div class="col"><div class="lab">现在<span>手机上现在的样子</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
- <div class="col"><div class="lab">改后<span>这次要改成的样子</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
+ <div class="col"><div class="lab">Now<span>The way it looks on the phone</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
+ <div class="col"><div class="lab">Changed<span>I'm gonna change this one</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
 </div>
 <script>
 const S=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -77,15 +77,15 @@ const I={back:S('<path d="M15 5l-7 7 7 7"/>',24),chev:`<svg class="chev" width="
  person:S('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
  dev:S('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
  link:S('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')};
-const C='聊天',IM='出图',V='视频',L='听',SP='说',RT='实时',SE='搜索',VI='看图';
+const C='Chat',IM='Figure',V='Video',L='Listen',SP='Say it',RT='Real time',SE='Search',VI='Look at the map';
 const VENDORS=[
- ['DeepSeek',[C,SE]],['通义千问 · 阿里云百炼',[C,VI,IM,V,L,SP,RT]],['火山方舟',[C,VI,IM,V,L,SP,RT]],['智谱',[C,VI,IM,V,L,SP,SE]],['Kimi',[C,VI,SE]],
- ['硅基流动',[C,VI,IM,V,L,SP]],['MiniMax',[C,IM,V,SP]],['阶跃星辰',[C,VI,L,SP]],['腾讯混元 · 腾讯云',[C,VI,IM,L,SP]],['百度千帆',[C,VI,IM]],
- ['小米 MiMo',[C,SP]],['讯飞',[L,SP]],['OpenAI',[C,VI,IM,V,L,SP,RT]],['Google Gemini',[C,VI,IM,L,SP,SE]],['Anthropic',[C,VI]],
+ ['DeepSeek',[C,SE]],['Ari Yen Yen Yen',[C,VI,IM,V,L,SP,RT]],['The volcano ark',[C,VI,IM,V,L,SP,RT]],['Thinking',[C,VI,IM,V,L,SP,SE]],['Kimi',[C,VI,SE]],
+ ['Silicon flow',[C,VI,IM,V,L,SP]],['MiniMax',[C,IM,V,SP]],['The stars of the steps',[C,VI,L,SP]],['♪ To the twilight ♪',[C,VI,IM,L,SP]],['- I\'m a hundred thousand sails',[C,VI,IM]],
+ ['Mi, MiMo',[C,SP]],['Tafty',[L,SP]],['OpenAI',[C,VI,IM,V,L,SP,RT]],['Google Gemini',[C,VI,IM,L,SP,SE]],['Anthropic',[C,VI]],
  ['xAI',[C,VI,IM]],['Mistral',[C,VI]],['Groq',[C,L,SP]],['OpenRouter',[C,VI]],['OpenCode Go',[C]],['Cloudflare Workers AI',[C,IM]],
- ['Azure 语音',[L,SP]],['ElevenLabs',[L,SP]],['Deepgram',[L,SP]],['可灵',[V]],['You.com',[SE]],['Exa',[SE]],['Jina',[SE]],['Ollama 网页搜索',[SE]]];
-const FILTERS=[['全部',null],['聊天',[C]],['出图',[IM]],['视频',[V]],['语音',[L,SP,RT]],['搜索',[SE]]];
-const WAYS={signin:['用账号登录','不用填 Key',I.person,[C]],local:['本地模型','Ollama · LM Studio',I.dev,[C]],custom:['自定义接口','中转、自建',I.link,[C,IM,V]]};
+ ['Azure Voice',[L,SP]],['ElevenLabs',[L,SP]],['Deepgram',[L,SP]],['Clint',[V]],['You.com',[SE]],['Exa',[SE]],['Jina',[SE]],['Ollama Web Search',[SE]]];
+const FILTERS=[['All',null],['Chat',[C]],['Figure',[IM]],['Video',[V]],['Voice',[L,SP,RT]],['Search',[SE]]];
+const WAYS={signin:['Login with account number','No need to fill in Key',I.person,[C]],local:['Local Model','Ollama · LM Studio',I.dev,[C]],custom:['Custom Interface','Transit, build-up-in-the-mill',I.link,[C,IM,V]]};
 const SI={signin:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',local:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',custom:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
 const small=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[k]}</svg>`;
 const row=o=>`<button class="row${o.icon?' ic':''}${o.cls?' '+o.cls:''}" data-a="${o.a}" ${o.d||''}>${o.icon?`<span class="ico">${o.icon}</span>`:''}<span class="tx"><div class="tt">${o.t}</div>${o.s?`<div class="sub">${o.s}</div>`:''}</span>${o.v?`<span class="val">${o.v}</span>`:''}${I.chev}</button>`;
@@ -96,39 +96,39 @@ class App{
  toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;this.el.appendChild(d);setTimeout(()=>d.remove(),1800)}
  list(){const ab=FILTERS.find(x=>x[0]===this.f)[1];const q=this.q.trim().toLowerCase();
    return VENDORS.filter(([n,a])=>(!ab||a.some(x=>ab.includes(x)))&&(!q||n.toLowerCase().includes(q)))}
- vrow(n,a){return row({t:n,s:'能用来：'+a.filter(x=>x!==VI).join(' · '),v:n==='DeepSeek'?'已接':'',a:'v',d:`data-n="${n}"`})}
+ vrow(n,a){return row({t:n,s:'Could be used:'+a.filter(x=>x!==VI).join(' · '),v:n==='DeepSeek'?'Received':'',a:'v',d:`data-n="${n}"`})}
  ways(){const ab=FILTERS.find(x=>x[0]===this.f)[1];return Object.entries(WAYS).filter(([,w])=>!ab||w[3].some(x=>ab.includes(x)))}
  render(typing){
    const keep=typing?this.el.querySelector('.body')?.scrollTop:null;
    const L=this.list();
-   let b=`<div class="srch">${I.search}<input data-f="q" placeholder="搜服务商名字" value="${this.q}"></div><div class="chips">${FILTERS.map(([n])=>`<button class="chip${n===this.f?' on':''}" data-a="f" data-f="${n}">${n}</button>`).join('')}</div>`;
+   let b=`<div class="srch">${I.search}<input data-f="q" placeholder="Search for the name of the service provider." value="${this.q}"></div><div class="chips">${FILTERS.map(([n])=>`<button class="chip${n===this.f?' on':''}" data-a="f" data-f="${n}">${n}</button>`).join('')}</div>`;
    if(this.isNew){
      const w=this.ways();
-     if(w.length&&!this.q)b+=`<div class="tiles">${w.map(([k,[n,s,ic]])=>`<button class="tile" data-a="w" data-k="${k}">${small(k)}<span class="n">${n}</span></button>`).join('')}</div>`+(w.length<3?'':'')+`<div class="lab2" style="padding-top:14px">服务商 · ${L.length} 家</div>`;
-     else if(L.length)b+=`<div class="lab2" style="padding-top:4px">服务商 · ${L.length} 家</div>`;
+     if(w.length&&!this.q)b+=`<div class="tiles">${w.map(([k,[n,s,ic]])=>`<button class="tile" data-a="w" data-k="${k}">${small(k)}<span class="n">${n}</span></button>`).join('')}</div>`+(w.length<3?'':'')+`<div class="lab2" style="padding-top:14px"> service provider, ${L.length}, </div>`;
+     else if(L.length)b+=`<div class="lab2" style="padding-top:4px"> service provider, ${L.length}, </div>`;
      const cut=this.fold&&!this.q&&!this.open&&L.length>10?8:L.length;
-     b+=L.length?`<div class="card">${L.slice(0,cut).map(([n,a])=>this.vrow(n,a)).join('')}${cut<L.length?`<button class="row more" data-a="open">展开其余 ${L.length-cut} 家</button>`:''}</div>`:`<div class="empty">没有叫「${this.q}」的服务商</div>`+(this.ways().some(([k])=>k==='custom')?`<div class="card">${row({icon:I.link,t:'用自定义接口接它',s:'填它的地址和 Key',a:'w',d:'data-k="custom"'})}</div>`:'');
+     b+=L.length?`<div class="card">${L.slice(0,cut).map(([n,a])=>this.vrow(n,a)).join('')}${cut<L.length?`<button class="row more" data-a="open">Expand the rest ${L.length-cut} Home.</button>`:''}</div>`:`<div class="empty">No, it's not called ""${this.q}"The service provider</div>`+(this.ways().some(([k])=>k==='custom')?`<div class="card">${row({icon:I.link,t:'Use custom interfaces to access it',s:'Fill it out and... Key',a:'w',d:'data-k="custom"'})}</div>`:'');
    }else{
-     b+=L.length?`<div class="card">${L.map(([n,a])=>this.vrow(n,a)).join('')}</div>`:`<div class="empty">没有叫「${this.q}」的服务商</div>`;
-     if(!this.q&&(this.f==='全部'||this.f==='聊天'))b+=`<div class="lab2">其他接法</div><div class="card">${Object.entries(WAYS).map(([k,[n,s,ic]])=>row({icon:ic,t:n,s:k==='custom'?'中转、自建：填地址和 Key':s,a:'w',d:`data-k="${k}"`})).join('')}</div>`;
+     b+=L.length?`<div class="card">${L.map(([n,a])=>this.vrow(n,a)).join('')}</div>`:`<div class="empty"> doesn't have a service provider called ${this.q}`;
+     if(!this.q&&(this.f==='All'||this.f==='Chat'))b+=`<div class="lab2">K = = `custom'?' , built: address and address: Key':s, a:'w', d:KT`data-k="${k}"`})).join('')}</div>`;
    }
-   this.el.innerHTML=`<div class="sb"><span>00:20</span><i>5G ▂▄▆ 100%</i></div><div class="scr"><div class="tb"><button class="bk" data-a="back">${I.back}</button><div class="t">添加服务商</div></div><div class="body">${b}<div class="fold" style="top:${796-30-52}px"><span>第一屏底边</span></div></div></div>`;
+   this.el.innerHTML=`<div class="sb"><span>00:20</span><i>5G ▂▄▆ 100%</i></div><div class="scr"><div class="tb"><button class="bk" data-a="back">${I.back}</button><div class="t">Add Servicer</div></div><div class="body">${b}<div class="fold" style="top:${796-30-52}px"><span>Bottom of the first screen</span></div></div></div>`;
    const body=this.el.querySelector('.body');body.style.position='relative';
    if(keep!=null){body.scrollTop=keep;const i=body.querySelector('input');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  }
  click(e){const b=e.target.closest('[data-a]');if(!b||!this.el.contains(b))return;const a=b.dataset.a;
    if(a==='f'){this.f=b.dataset.f;this.open=false;this.render()}
    else if(a==='open'){this.open=true;const t=this.el.querySelector('.body').scrollTop;this.render();this.el.querySelector('.body').scrollTop=t}
-   else if(a==='v')this.toast(b.dataset.n==='DeepSeek'?'已接：打开它的详情':`进「${b.dataset.n}」的填 Key 页`);
-   else if(a==='w')this.toast({signin:'弹出账号登录（ChatGPT、OpenRouter…）',local:'进本地模型页（Ollama | LM Studio）',custom:'进自定义接口页（用来做：聊天 / 出图 / 视频）'}[b.dataset.k]);
-   else if(a==='back')this.toast('回到进来的那一页');
+   else if(a==='v')this.toast(b.dataset.n==='DeepSeek'?'Answered: Open its details':`Fill in ${b.dataset.n} page`);
+   else if(a==='w')this.toast({signin:'Pop-up account login (ChatGPT, OpenRouter...)',local:'Enter local model page (Ollama | LM Studio)',custom:'Enter custom interface page (for chatting / out of / video)'}[b.dataset.k]);
+   else if(a==='back')this.toast('Back to the page that came in');
  }
 }
 const SC=[
- {n:'① 从服务商页进来',f:'全部',d:'左边：29 家排完才是「其他接法」，一进来看不到，要往下滑近三屏。右边：搜索框、标签下面就是一行三个小按钮——用账号登录、本地模型、自定义接口，第一眼就在，只占一行；再下面是「服务商 · 29 家」。'},
- {n:'② 从图片模型页进来（已筛出图）',f:'出图',d:'左边：筛「出图」后「其他接法」整块不出现，只能出图的中转站没处接。右边：只留「自定义接口」一个按钮（登录、本地模型不能出图，不显示），点进去可以选「用来做：出图」。'},
- {n:'③ 从语音页进来（已筛语音）',f:'语音',d:'两边都没有其他接法：三种接法都接不了语音，右边这一行也不出现，直接是服务商列表。'},
- {n:'④ 搜一家目录里没有的',f:'全部',q:'zenmux',d:'在搜索框里输一个目录里没有的名字。左边：只说找不到。右边：找不到时给一行「用自定义接口接它」。（右边搜索时上面那一行三块会收起来，让结果顶上来。）'},
+ {n:'One, come in from the server page',f:'All',d:'Left: 29 is "others" and drops down to three screens as soon as it is visible. Right: search boxes, labels are followed by three small buttons in one row -- login with account numbers, local models, custom interfaces, only one line at the first glance; and next is "server 29"'},
+ {n:'2 Incoming from Photo Model Page (screened)',f:'Figure',d:'Left: The whole "others" part of the sift-out does not appear, but only the stop of the sieve is not connected. Right: leave only one button (login, local models cannot come out, not show) on the "Cyber" side.'},
+ {n:'3 Incoming from voice page (sifted)',f:'Voice',d:'There is no other way to connect either side: none of the three is able to pick up the voice, and the line on the right does not appear, and it is directly a list of service providers.'},
+ {n:'Four, search a catalogue that doesn\'t exist',f:'All',q:'zenmux',d:'Drops a name that is not in the directory in the search box. Left: simply says it can\'t be found. Right: Give a line "Customise it with a custom interface" when it is not found. (Three pieces of the top line will be collected when searching on the right, and the result will top.)'},
 ];
 const apps={old:new App(document.getElementById('p-old'),false),new:new App(document.getElementById('p-new'),true)};
 let cur=0,fold=false;

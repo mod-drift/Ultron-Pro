@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_recording_enable">本机通话录音</string>
-    <string name="calls_recording_note">默认关。AI 电话时同时录下对方和 AI 的声音，只加密存在这台手机上，不会上传。在通话记录里播放或删除；删掉通话记录时录音一起删。很多地方录音前需要告知对方，请先确认你可以录。</string>
-    <string name="calls_recording_play">播放录音</string>
-    <string name="calls_recording_stop">停止</string>
-    <string name="calls_recording_delete">删除录音</string>
+    <string name="calls_recording_enable">This is a recording</string>
+    <string name="calls_recording_note">Default level. AI telephones record the sound of the other side and AI, and only exist on this phone encrypted and are not uploaded. Play or delete in the call log; delete the call log and delete it together. Many places need to be recorded before you can record them. Make sure you can record them.</string>
+    <string name="calls_recording_play">Play sound recordings</string>
+    <string name="calls_recording_stop">Stop</string>
+    <string name="calls_recording_delete">Delete Sound Recording</string>
 </resources>

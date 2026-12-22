@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">هر اقدامی که هزینه‌ای داشته باشد، هر بار به تأیید شما نیاز دارد.</string>
-    <string name="confirm_pay">پرداخت</string>
-    <string name="confirm_delete">حذف</string>
-    <string name="confirm_clear_app_data">پاک کردن همهٔ داده‌های %1$s</string>
-    <string name="confirm_uninstall_app">حذف نصب %1$s</string>
-    <string name="confirm_order">ثبت سفارش</string>
-    <string name="confirm_submit">ارسال</string>
-    <string name="confirm_other">اقدام دیگر</string>
-    <string name="confirm_root">دستور روت</string>
-    <string name="confirm_root_where">کل گوشی (روت)</string>
-    <string name="confirm_title">نیاز به تأیید شما: %1$s</string>
-    <string name="confirm_in_app">در %1$s</string>
-    <string name="confirm_target">به: %1$s</string>
-    <string name="confirm_content">محتوا: %1$s</string>
-    <string name="confirm_allow_task">در این کار اجازه بده</string>
+    <string name="confirm_note">You always have to agree to the money.</string>
+    <string name="confirm_pay">Payments</string>
+    <string name="confirm_delete">Delete</string>
+    <string name="confirm_clear_app_data">Clear All Data of %1$s</string>
+    <string name="confirm_uninstall_app">Unmount %1$s</string>
+    <string name="confirm_order">Order</string>
+    <string name="confirm_submit">Submit</string>
+    <string name="confirm_other">Other Operations</string>
+    <string name="confirm_root">root command</string>
+    <string name="confirm_root_where">The whole cell phone (root)</string>
+    <string name="confirm_title">You agree: %1$s</string>
+    <string name="confirm_in_app">On %1$s</string>
+    <string name="confirm_target">Object: %1$s</string>
+    <string name="confirm_content">Content: %1$s</string>
+    <string name="confirm_allow_task">It's all allowed in this mission</string>
 </resources>

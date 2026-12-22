@@ -41,7 +41,7 @@
     <string name="env_vars_delete_title">Delete variable?</string>
     <string name="env_vars_delete_body">Remove “%1$s”? Plugin scripts and prompt hooks will no longer receive it.</string>
     <string name="env_vars_value_hidden">Hidden value</string>
-    <string name="env_vars_name_placeholder">e.g. MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_placeholder">e.g. ULTRONPRO_TRANSLATE_KEY</string>
     <string name="env_vars_name_invalid">Name cannot contain “=” or line breaks.</string>
     <string name="env_vars_overwrite_hint">A variable with this name already exists and will be replaced.</string>
     <string name="plugins_disclosure_title">What this plugin can do</string>

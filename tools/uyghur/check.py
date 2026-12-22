@@ -43,7 +43,7 @@ def issues(name, zh, ug, latin):
     if zh.count("\\n") != ug.count("\\n"):
         out.append("line breaks differ")
     # Names the user must find or type exactly as they appear on screen stay in Chinese.
-    literal = re.sub("小红书|王赞不赞|Mika内测体验群|小爱通话", "", ug)
+    literal = re.sub("Little Red Book King Zing doesn't like ULTRON-PRO's ULTRON-PRO-testing experience", "", ug)
     if CJK.search(literal):
         out.append(f"Chinese left over: {CJK.findall(literal)}")
     if re.search(r"(?<!\\)['\"]", ug) and ug not in ('""',) and not (ug.startswith('"') and ug.endswith('"')):
@@ -52,9 +52,9 @@ def issues(name, zh, ug, latin):
     if hit:
         out.append(f"religious wording: {hit.group()}")
     # Literal identifiers stay Latin: repo URLs, the Slack app handle, the CLI name, the WeChat request note the author looks for.
-    bare = re.sub(r"https?://\S+|@Mika|Mika CLI|Mika دەپ يېزىڭ|Mika dep yëzing|«Mika» namliq Key|Mika内测体验群|Music/Mika|Pictures/Mika|Download/Mika|«Mika» ناملىق Key", "", ug)
-    if "Mika" in bare or "مىكا" in ug:
-        out.append("Mika not renamed")
+    bare = re.sub(r"https?://\S+|@UltronPro|UltronPro CLI|UltronPro دەپ يېزىڭ|UltronPro dep yëzing|«UltronPro» namliq Key|UltronProInternalized Experiential|Music/UltronPro|Pictures/UltronPro|Download/UltronPro|«UltronPro» ناملىق Key", "", ug)
+    if "ULTRON-PRO" in bare or "مىكا" in ug:
+        out.append("ULTRON-PRO not renamed")
     if not ug.strip() and zh.strip() and zh != '""':
         out.append("empty")
     if (zh != zh.strip()) != (ug != ug.strip()):

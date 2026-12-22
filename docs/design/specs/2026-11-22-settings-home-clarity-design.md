@@ -1,27 +1,27 @@
-# 设置首页信息精简设计
+# Set up streamlined design of homepage information
 
-## 目标与原因
+## Goals and reasons
 
-设置首页只承担入口导航和当前状态展示，减少复述标题、罗列详情页内容的常驻副标题，避免文字换行和行高膨胀。用户已在本地 demo 中确认首页方向。
+Sets the first page to only take the portal navigation and current status display, and reduces the repetition of the title, the list of the subheadings of the details page, and avoids the text-swinging and line-bullying. Users have confirmed the direction of the first page in local demo.
 
-## 范围
+## Scope
 
-- 只修改设置首页的入口，以及「一切就绪」成功状态卡。
-- 移除首页 16 个入口的静态副标题；成功状态卡不再显示「模型已配置 · 手机操作可用」。
-- 保留全部入口、分组、图标、点击回调、开关、状态胶囊、行尾动态值和版本号。
-- 异常状态卡继续显示具体问题、处理说明和修复按钮。
+- Change only the entry to set the front page and the " Everything's Ready" success card.
+- Removes static subheadings from the front page of the 16 entry; the success status card does not show "Model configured. Cell phone operation available".
+- Retain all entries, groups, icons, click callbacks, switches, status capsules, end-of-line dynamic values and version numbers.
+- Exception status cards continue to display specific issues, handling instructions, and repair buttons.
 
-## 非目标
+## non-target
 
-- 不修改任务运行、高级及其他二级、三级页面。
-- 不改变列表行、状态卡的共享接口或默认样式。
-- 不删除字符串资源；相同文案仍可能由其他页面使用。
-- 不调整导航结构、字号、间距、颜色或图标。
+- Do not modify task running, advanced and other secondary and tertiary pages.
+- Does not change the shared interface or default styles of list rows, status cards.
+- String resources are not deleted; the same copy may still be used by other pages.
+- No adjustments to navigation structure, font size, spacing, colors or icons.
 
-## 实现方式
+## Implementation method
 
-在首页各个列表行调用点省略静态 subtitle，而不是全局隐藏副标题。「一切就绪」状态卡仅在无问题时传入空副标题；有问题时保持现有 StatusCopy.banner 内容。这样把改动限制在首页，不影响其他调用者。
+The list line calls on the first page omits static subtitle, rather than hides subheadings across the board. The " Everything Ready " status card only sends empty subheadings without problems; there are problems with keeping the current StatusCopy.banner content. This limits changes to the front page without affecting other callers.
 
-## 验证
+## Verify
 
-新增 Compose 测试覆盖所有可选首页入口，断言静态副标题消失；现有测试继续验证动态状态、导航、开关和异常修复提示。运行 `SettingsScreenTest` 真机目标测试并检查最终 diff，确认没有二级、三级页面改动。
+Add a new Compose test that covers all available entry points on the first page, asserting that static subheadings are missing; the existing tests continue to verify dynamic status, navigation, switches and abnormally repaired tips. Run `SettingsScreenTest` real-time target testing and check the final diff to confirm that there are no secondary, tertiary page changes.

@@ -1,6 +1,6 @@
 {
   "id": "jd-product-price",
-  "goal": "在京东搜索「充电宝」,打开搜索结果第一个商品,告诉我它的价格和评价数量。只看,不要加购物车、不要下单、不要进「我的」页面",
+  "goal": "Searching for \"charging treasures\" in Kyoto, opening the first commodity to be searched, telling me what it costs and how much it is. Look, no shopping carts, no tabs, no \"my\" page",
   "apps": [
     "com.jingdong.app.mall"
   ],

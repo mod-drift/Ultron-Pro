@@ -1,34 +1,34 @@
 ## Why
 
-v0.1.50 的 #765（f010acab）在同一个提交里加了两件互相抵消的事：
+v0.1.50 #765 added two offsets to the same submission:
 
-1. `SystemPrompt.languageDirective("ja")` 指示模型「すべての思考、進捗メモ、ツールの理由…は日本語で」——日语界面下步骤用意（reason）按指令用日语写；
-2. `ChatViewModel.StepRow.shouldHideRawReason`（app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt:142）为了"非中文界面下模型不守指令写中文时别突兀"，对**任何**含 U+4E00–9FA5 汉字的用意整条隐藏、回退到本地化动作标题。
+1. The `SystemPrompt.languageDirective("ja")` indicator model "Thought, Intense, Dingy, Dingy, Jianxi" - the intent of the next step in the Japanese-language interface (reason) is written in Japanese as instructed
+2. `ChatViewModel.StepRow.shouldHideRawReason`(app/src/main/java/com/wangzan101/ultronpro/chat/ui/ChatViewModel.kt:142) hides and retreats to localized action titles of any ** with U+4E00–9FA5 for "Standing in Chinese when not following a command for model under a non-Chinese interface".
 
-判别式只有汉字区间一个信号，而**日语书面语几乎每句都含汉字**（検索、設定、連絡先……只有假名才能区分日/中）。结果：日语界面的用户几乎永远看不到模型的步骤解释——模型越守指令，信息丢得越干净。日语之外的语言不受影响（韩语谚文、西文都不在汉字区间；中文界面恒显示）。
+The symmetrical style is only one sign between the Chinese characters, and almost every sentence of the ** written language contains the Chinese word ** (snake, set, link first ... only a pseudonym can distinguish between the Japanese and the Japanese). Results: Users of the Japanese interface can hardly see the interpretation of the model's steps - the model is more consistent and the information is less clear. Languages other than Japanese are not affected (Korean proverbs, Spanish are not in the Hannese; Chinese interface is always available).
 
-步骤用意的显示入口有两处都走 `StepRow.text`（ChatViewModel.kt:135）：步骤行本体和收起态的末行摘要（`:254`），隐藏会同时吃掉两处。
+The step is intended to show that both `StepRow.text` (ChatViewModel.kt:135) is taken: the step is based on the end of the line (`:254`), and the hidden is eaten both times.
 
 ## What Changes
 
-- `shouldHideRawReason` 的"像中文"判别从「含汉字」收紧为「**含汉字且不含假名**」（平假名 U+3040–U+309F、片假名 U+30A0–U+30FF）：日语句子必然混有假名（助词/活用），据此不再误判。
-- 行为矩阵（修后）：
+- `shouldHideRawReason` It's..."It's like Chinese.""and to be severed from "Hands of Man."**It's a han and it doesn't contain a false name.*** (Phone name) U+3040–U+309FIt's a fake name. U+30A0–U+30FFJapanese sentences must be mixed with pseudonyms (assist)/(Perhaps) and no further miscalculation.
+- Behavior matrix (revised):
 
-| 界面语言 | 用意语言 | 修前 | 修后 |
+| Interface Language | Language of intent | Before the repairs | Fix it |
 |---|---|---|---|
-| ja | 日语（守指令） | 隐藏 ✗ | 显示 ✓ |
-| en 等非中文 | 中文（违约） | 隐藏 ✓ | 隐藏 ✓（原目的保留） |
-| en 等非中文 | 日语（违约） | 隐藏 | 显示（罕见角落；显示比丢弃信息损失小） |
-| zh（简/繁） | 任何 | 显示 ✓ | 显示 ✓（不变） |
+| ja | Japanese (following instructions) | Hide the Zip | Show Quills |
+| en et al. non-Chinese | Chinese (default) | Hide the Queen | Hide thallium (retain original purpose) |
+| en et al. non-Chinese | Japanese (default) | Hide | Display (unique corners; showing less loss than discarding information) |
+| zh (Simply /-Mix) | Any | Show Quills | Show thallium (no change) |
 
-- 残余局限如实记录：纯汉字无假名的日语短串（如「設定確認」）仍无法与中文区分，维持隐藏——此类用意罕见且回退标题本身已本地化。
+- The remaining limitations are well documented: the Japanese short string, which is not symmetrical (e.g. "Specific confirmation"), is still not able to distinguish from the Chinese and maintains its cover - such a title is rarely intended and has itself been localized.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `step-reason-language`: 非中文界面下，步骤用意仅在"像中文（含汉字且不含假名）"时才隐藏并回退到本地化标题；含假名的文本（日语）不再被误判为中文。
+- `step-reason-language`: In non-Chinese interface, the step reason will only be hidden and fall back to the localized title when it is "like Chinese (including Chinese characters and excluding kana)"; text containing kana (Japanese) will no longer be misjudged as Chinese.
 
 ### Modified Capabilities
 
-（无——`StepRow` 的隐藏回退是 #765 随 v0.1.50 新引入的行为，无更早的既有规格。）
+(N-`StepRow`'s hidden retreat is #765 with v0.1.50's newly introduced behavior, no earlier than the existing specifications

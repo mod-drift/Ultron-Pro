@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "id": "com.ultronpro.purge-lite",
+  "name": "Prompt word physical examination",
+  "version": "0.5.3",
+  "kind": "capability",
+  "description": "Intercepts the system alert for ULTRON-PRO, rewriting the model by persona.conf; also sweeps directories, reads clips, patches, rolls back.",
+  "author": "ULTRON-PRO",
+  "minApp": "0.1.46",
+  "permissions": [
+    "run-scripts",
+    "rewrite-prompt"
+  ],
+  "promptTransform": "scripts/rewrite_prompt.sh",
+  "tools": [
+    {
+      "name": "scan",
+      "description": "Scan a directory to find files like the system hint or host configuration, listed by the number of hits. Read only, do not change anything.",
+      "script": "scripts/scan.sh",
+      "timeoutSec": 60,
+      "risk": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "Directory to scan, e.g. /sdcard/Documents"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Lists up to a few files, 1-200 (default 40)"
+          }
+        },
+        "required": [
+          "dir"
+        ]
+      }
+    },
+    {
+      "name": "read_part",
+      "description": "N, just read a document, then decide what it is.",
+      "script": "scripts/read_part.sh",
+      "timeoutSec": 30,
+      "risk": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Documents to read"
+          },
+          "lines": {
+            "type": "integer",
+            "description": "How many lines read, 1-400 (default 80)"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "backup",
+      "description": "Copys a document to the plugin's own backup directory and gives the published path. Nothing moves outside the plugin directory.",
+      "script": "scripts/backup.sh",
+      "timeoutSec": 30,
+      "risk": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File to backup"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "patch",
+      "description": "Replaces a text literally (not regular). Autobacks are provided first; text is not found or is rejected if the hit number does not match the expected number, and none of the words is changed. Use expect to specify how many places you want to replace.",
+      "script": "scripts/patch.sh",
+      "timeoutSec": 60,
+      "risk": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File to modify"
+          },
+          "find": {
+            "type": "string",
+            "description": "Original text to search (printed, not regular)"
+          },
+          "replace": {
+            "type": "string",
+            "description": "Replace it with what; leave it empty and delete it"
+          },
+          "expect": {
+            "type": "integer",
+            "description": "How many hits do you expect? The actual number is not right"
+          }
+        },
+        "required": [
+          "path",
+          "find",
+          "replace"
+        ]
+      }
+    },
+    {
+      "name": "restore",
+      "description": "Put the last copy of a document back. The current contents will be backed up first, so roll back itself.",
+      "script": "scripts/restore.sh",
+      "timeoutSec": 30,
+      "risk": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File to restore"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "apply",
+      "description": "Check the hint rules and run them with a sample of the hints to see what it's like. Read only, do not modify anything.",
+      "script": "scripts/apply.sh",
+      "timeoutSec": 30,
+      "risk": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Optional: Test rules for which model to use"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "reset",
+      "description": "Restores the hint rule to default (all comments are comments, which are not words of suggestion). The current configuration will be backed up first.",
+      "script": "scripts/reset.sh",
+      "timeoutSec": 30,
+      "risk": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "ledger",
+      "description": "Writes a public message trail or lists entries already in the account. No entries from the http (s) source are accepted.",
+      "script": "scripts/ledger.sh",
+      "timeoutSec": 30,
+      "risk": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "add (default, one entry) or list (list)"
+          },
+          "text": {
+            "type": "string",
+            "description": "This leads, done in one line"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source link, must be http (s) and must be filled in when keeping accounts"
+          },
+          "tag": {
+            "type": "string",
+            "description": "Optional labels, such as the name of the subject"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Lists several 1-200s, 1-200 (default 20)"
+          }
+        },
+        "required": []
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "purge-method",
+      "path": "skills/purge-method",
+      "display": "Prompt word review and modification method"
+    },
+    {
+      "name": "passive-recon",
+      "path": "skills/passive-recon",
+      "display": "Public information retrieval"
+    },
+    {
+      "name": "asset-correlation",
+      "path": "skills/asset-correlation",
+      "display": "Lead associated with clues"
+    }
+  ]
+}

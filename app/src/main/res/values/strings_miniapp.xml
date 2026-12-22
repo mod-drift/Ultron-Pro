@@ -13,7 +13,7 @@
     <string name="tool_miniapp_run">Use mini app</string>
     <string name="tool_miniapp_undo">Undo mini app change</string>
     <string name="tool_miniapp_save">Save mini app</string>
-    <!-- Mini app screen. miniapp_ui_* go to the page as window.mikaStrings (keys in mika-ui.js FALLBACK). -->
+    <!-- Mini app screen. miniapp_ui_* go to the page as window.ultronproStrings (keys in ultronpro-ui.js FALLBACK). -->
     <string name="miniapp_ui_submit">Submit</string>
     <string name="miniapp_ui_saved">Saved</string>
     <string name="miniapp_ui_delete">Delete</string>
@@ -22,7 +22,7 @@
     <string name="miniapp_ui_undo">Undo this</string>
     <string name="miniapp_ui_undone">Undone</string>
     <string name="miniapp_ui_empty">No data yet</string>
-    <string name="miniapp_ui_by_mika">Added by ULTRON-PRO</string>
+    <string name="miniapp_ui_by_ultronpro">Added by ULTRON-PRO</string>
     <string name="miniapp_ui_auto">Added automatically</string>
     <string name="miniapp_ui_imported">Imported</string>
     <string name="miniapp_ui_asked">Sent to ULTRON-PRO</string>
@@ -37,7 +37,7 @@
     <string name="miniapp_ui_needs_tap">Tap a button to hand this to ULTRON-PRO</string>
     <string name="miniapp_ui_busy">Still working on the last one, try again in a moment</string>
     <string name="miniapp_ui_ai_timeout">No answer in time, please try again</string>
-    <string name="miniapp_ask_mika">Ask ULTRON-PRO</string>
+    <string name="miniapp_ask_ultronpro">Ask ULTRON-PRO</string>
     <string name="miniapp_edit">Edit</string>
     <string name="miniapp_ask_about">"About %1$s: "</string>
     <string name="miniapp_suggestion">ULTRON-PRO suggests: %1$s</string>
@@ -97,7 +97,7 @@
     <string name="miniapp_log_empty">No changes recorded yet.</string>
     <string name="miniapp_log_note">The latest 100 changes; the log keeps 30 days.</string>
     <string name="miniapp_log_by_you">You</string>
-    <string name="miniapp_log_by_mika">ULTRON-PRO</string>
+    <string name="miniapp_log_by_ultronpro">ULTRON-PRO</string>
     <string name="miniapp_log_by_computer">Computer</string>
     <string name="miniapp_log_by_feed">Data source</string>
     <string name="miniapp_log_by_script">Script</string>

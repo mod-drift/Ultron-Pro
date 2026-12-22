@@ -1,199 +1,199 @@
-# 模型与登录
+# Model and login
 
-简体中文 | [English](models.en.md)
+CREDIT Chinese
 
-ULTRON-PRO 不带模型，用你自己选的模型服务商：填一把 API Key，或者用账号登录。主模型要支持工具调用。
+ULTRON-PRO does not have a model, uses a model service of your choice: fill in a API Key, or log in with an account number. The main model supports the call tool.
 
-## 添加模型
+## Add model
 
-打开设置里的「模型」（第一次打开 App 时也会引导你）。内置了一批常见服务商的预设，清单见 [README](readme/README.zh-CN.md) 里「支持的模型服务商」；其他服务商用目录上方的「自定义接口」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
+Opens the "model" in the settings (which will guide you when you first open App). The defaults for a number of common service providers are listed in the [README](readme/README.zh-CN.md) "Supported Model Service"; other service commercial directories are available on the "Customs" interface, OpenAI compatible, Anthropic, Gemini, OpenAI Responses interface.
 
-1. 添加服务商：在目录里点一家，或点筛选下面的「本地模型」「自定义接口」（填接口地址），进入填 Key 页填 API Key。本地模型（Ollama、LM Studio）的地址预填了默认端口，改成那台机器的地址即可，Key 可不填；Cloudflare Workers AI 填 Account ID 代替地址。
-2. 点「测试并保存」，ULTRON-PRO 读取并保存服务商的模型列表。还没有主模型时（首次上手、连第一家），再让推荐的模型（手填了模型名的用它）试调用一次工具，通过才设为主模型；没通过时服务商照样保存，说明原因并给出「选主模型」。服务商不提供模型列表（或列出来是空的）时，用 ULTRON-PRO 内置的这家模型清单；内置清单里也没有这家时，可手填文档中的模型 ID。填 Key 页最上面是这家的几个地址（比如「智谱 / 智谱 Coding Plan」）和「自定义地址」（本地模型是 Ollama、LM Studio 两个），下面一张卡片依次是接口地址、API Key、账号备注（自定义接口先选接口类型，账号备注换成名字）；测试时一步步写出读到几个模型、在试哪个当主模型，存好后同一页列出拿到的全部模型（能聊天的和别的用途分开），点「完成」回到打开目录的那一页（服务商列表，或主模型、备用模型这些选择页，新的模型马上能选）；「不测试，直接保存」只在测试没通过时出现。之后选主模型时，ULTRON-PRO 先让选中的这一个模型试调用一次工具，通过才换，没通过原来的主模型不变；已经是主模型的不再重复测试；从「仅用于朗读」改回主模型时会重新测试。从列表里选看图、轻量模型和备援不试调用；手填的模型名（任何用途、任何备援，包括在服务商详情「用作」里手填的）都先试调用一次才生效，看图模型只回话也算通过；从跳过测试存下的服务商里选主模型的备援，也会先试调用。把模型组设为主模型、用账号登录时自动选主模型，不试调用。
-3. 主模型要支持工具调用。可选：看图模型（看懂界面、看图找按钮）、轻量模型（便宜快的即可，处理判断结局、提取记忆等小事）、语音转文字（见下文）。
+1. Add service provider: Click in the directory, or dot to screen the "local model" "auform interface" below, into the fillout Key Page API Key. Local model(s)Ollama、LM StudioThe address prefilled the default port and changed it to the address of the machine.Key Not available;Cloudflare Workers AI Fill Account ID Replace the address.
+2. The blogger says that the government is not a party to the law.ULTRON-PRO Read and save the list of models of the service provider. The recommended model (with the first hand and the first one) is then used once to make the main model available; the service provider keeps it as it is when it fails to pass, explains the reasons and gives the "master model". When the service provider does not provide the model list (or lists it as empty), use it. ULTRON-PRO The list of the built-in models; if not, the model in the internal list can be filled in hand. IDFill it out. Key The top pages are the addresses of this family. / Thinking Coding PlanThe local model is a local model. OllamaLM Studio Two) below is the interface address.API Key, account notes (autodefined interface first type, account notes changed to name); several models were written in step at the time of the test, all models obtained were listed on the same page after the test was completed (dissociated from chatable and other uses), point "completed" returned to the page that opened the directory (list of service providers, or the main model, alternative model options pages, the new model is selected immediately); "No test, save directly" only occurs when the test fails.ULTRON-PRO The selected model is first used for a test transfer, which is not changed by the original main model; it is no longer repeated by the main model; it is retested when the main model is changed from "reading" only. The model is retested from the list, the light model and the backup is not tested; the hand-filled model name (for any purpose, any backup, including the service provider details, "for" is used by hand) is tested once, and the image model is only answered; the provider who has been selected from the test deposit is assisted by the master model, and will also make the first call. The model group is set as the main model, automatically selected when the account is entered, and not tested.
+3. The main model supports the tool call. Optional: the visual model (read interface, look-in button), the light model (feasible, easy to access, minor things like judging the ending, extracting memories, etc.), and the voice-to-text (see below).
 
-朗读用的模型不用在这里标记：到「设置 › 模型 › 朗读回答」里选手机自带的系统语音合成，或已接服务商里能朗读的模型，账号在「服务商」里添加（见下文「语音服务商」）。目录里写明只能朗读、不能对话的模型，在服务商详情里点开「用作」只会提示它不能对话。
+The model used for reading is not marked here: the system synthesis of the phone's own voice in the Setup Model ›Read Answers, or the model that can be read by the provider, is added to the account number of the service provider (see below, "Voice Service"). The catalogue indicates that a model that can only read and cannot be spoken, and that "used" is placed in the details of the service provider simply to indicate that it cannot be spoken.
 
-模型页上的用途是 **主模型**（办事，要支持工具调用）和 **看图模型**（描述界面、看图定位；新装默认不用，可选「用主模型」）；**轻量模型**（判断结局、提取记忆、理解意图等小事，默认用主模型）不设也照常工作，收在同一页的「高级设置」里。
-模型能不能看图：服务商的模型列表写了就照它，没写（不少中转、自建服务都不写）按预设初值，自定义服务商默认当它看不了。在服务商详情里点一个模型，面板下面有「能看图」开关，你说了算，列表写了的也能改。主模型能看图时，截图直接附给它看，不必另调一次看图模型；看图模型选的就是主模型（或选「用主模型」）也算你说了主模型能看图，换走了就恢复。
+The use on the model page is for ** master model ** (doing, supporting tool calls) and ** model ** (description interface, visual positioning; new configuration is not used, the "master model" is optional; ** lightweight model ** (judging, extracting memory, understanding intent, etc.), does not set up and works as usual, and is included in the "advanced settings" on the same page.
+The model is not available: the list of models of service providers is written on it, and it is not written (many of the transit and self-construction services are not written) and the self-defined service provider defaults that it cannot see. Click a model in the details of the service provider, there is a "seeable" switch under the panel, and you say so, and the list can be changed. When the master model looks at the model, the cut-off chart is attached to it, without having to call another image model; the main model (or "use the master model") is chosen to calculate the main model and you say it can read it and recover.
 
-## 服务商：一处添加，按用途选
+## Service provider: add in one place, select according to purpose
 
-所有服务商都在「设置 › 模型 › 服务商」里：聊天服务商、单独接的语音账号、填了 Key 的搜索服务都在这一页，每家一行，写着这把 Key 能用来做什么（聊天、出图、视频、听、说、实时、搜索）。最上面是「这台手机 · 免费」（手机自带的识别和朗读）。
+All the service providers are in the "Setting the Zero Models": chat providers, voice accounts to be taken individually, and the search service that fills in Key is on this page, each line, and says what this Key can do (chat, graphics, videos, listen, talk, real time, search). The top is "The phone is free" (the cell phone is self-reading and self-reading).
 
-「服务商」页的下面就是「添加服务商」目录：上面按名字搜，下面按能做什么筛（全部、聊天、出图、视频、语音、搜索）；已经接好的标「已接」，点了打开它的详情。点一家：能聊天的直接打开这一家的填 Key 页；只做语音的去语音账号页，只做搜索的去网页搜索页，只做视频的（可灵）去视频页里它自己的填 Key 页。筛选下面、服务商列表上面是一行三个小按钮：用账号登录、本地模型（Ollama、LM Studio）、自定义接口；筛「出图」时只留自定义接口（OpenAI 兼容的中转也能出图），筛视频、语音、搜索时这一行不出现。搜索时这一行收起，搜不到的话下面给一行「自定义接口」。主模型、看图模型、轻量模型、备用模型的选择页最下面也有「添加服务商」，打开的是服务商页（目录筛好「聊天」），添加成功后回到选择页；第一次上手时还没有服务商，「配置模型」页上直接就是这个目录（这时不放主模型卡，连好一家后主模型会自动选好，卡片出现在服务商下面）；不想现在配，点底部「稍后再说」也能先进 App，发消息时对话里会提示还缺模型，之后在「设置 › 模型」里接。一家服务商都没有时，服务商页写一句为什么要接，下面是「添加服务商」。有的一家某几样要另开账号（比如火山方舟的语音要豆包语音控制台的 App ID 和 Token），目录里写明「要单独接一次」。
+The following is the "Add service provider" directory: search by name and do what you can with the following sift (all, chat, drawing, video, voice, search); the already completed sign "Accepted" and clicks for details to open it. Key Pages; voice-only pages, search-only pages, video-only pages (Clin) to fill in their own pages Key Page. Below is a list of service providers with three small buttons in one row: login with account numbers, local models (Performance)OllamaLM Studio, custom interfaces; only defined interfaces are left when sifting "out" (OpenAI The line does not appear when you start the search. If you cannot find a "autometric interface" below the line. The main model, the visual model, the light model, the alternative model selection page also has the "add service provider" at the bottom, the server page (the directory is sifted "chat" ) is opened, and the successful choice page is added; there is no service provider at the first hand, and the "configuration model" page is the directory (when the main model card is not used, a post-main model is automatically selected and the card appears below the service provider); it is not desirable to match now, but the bottom of the dot "later later" is also advanced. App, the message is sent with a reminder that there is still a lack of a model, followed by " Settings › The model is attached. When a server doesn't have a service, the server page says why to pick up, and the next is "adder." Some of them have to open a different account number (e.g., the voice of the volcano ark requires a soybean voice control). App ID and TokenThe directories say "to take care of it" alone.
 
-图片、视频模型页只列真能做这件事的服务商：能不能出图、出视频看内置的服务商表，不按接口类型猜（只能聊天的 DeepSeek 不会出现在图片页里）。已接的服务商一家一组，组里的出图 / 视频模型直接点选，最后一行可以手填列表外的模型名；选中的那一行右边是「试画」（视频页是「试生成」，会真的生成一段最短的视频、按服务商计费），结果写在这个按钮上：能用、没成功，失败原因写在那一行下面。一家能做的都没接时，列出「能做、还没接」的几家，点了直接去填 Key；最下面总有一行「添加服务商」，打开按出图或视频筛好的目录。
+Pictures, video model pages only include service providers who can actually do this: can you come out with a picture, video-read the internal service list, not by interface type (only chatting) DeepSeek It doesn't appear on the photo page. / Video models are selected directly, and the last line is a manual list of model names outside the list; the selected line is the "test painting" (the "test-generated" page, which actually generates a minimum video, billed by the provider), and the result is written on this button: it works, failed, and the reason for failure is written below the line. One can do without a hand-held list of "can do, not answer" families, and then it is called to fill them directly. Key; always at the bottom there is a line "Add service providers" to open a filtered directory by pressing a chart or video.
 
-| 服务商 | 出图（先给的模型） | 视频 |
+| Service provider | Figure (first-time model) | Video |
 | --- | --- | --- |
-| 通义千问 · 阿里云百炼 | 万相 2.7、千问图像（wan2.7-image、qwen-image-2.0 等） | 万相文生、图生视频（wan2.7-t2v、wan2.7-i2v 等） |
-| 火山方舟 | Seedream（doubao-seedream-5-5-261028） | Seedance |
-| 智谱 | glm-image、cogview-4、cogview-3-flash | CogVideoX（cogvideox-3、cogvideox-flash） |
-| 硅基流动 | Qwen-Image、Kolors、Qwen-Image-Edit | 万相（Wan-AI/Wan2.2-T2V-A14B 等，720P） |
-| MiniMax | image-01 | 海螺（MiniMax-Hailuo-2.3 等，6 或 10 秒） |
+| Ari Yen Yen Yen | All-China 2.7, thousands of questions (wan2.7-image, qwen-image-2.0, etc.) | Man-sheng, Tu-Sheng (wan2.7-t2v, wan2.7-i2v, etc.) |
+| The volcano ark | Seedream（doubao-seedream-5-5-261028） | Seedance |
+| Thinking | glm-image、cogview-4、cogview-3-flash | CogVideoX（cogvideox-3、cogvideox-flash） |
+| Silicon flow | Qwen-Image、Kolors、Qwen-Image-Edit | 10,000-song (Wan-AI/Wan2.2-T2V-A14B et al., 720P) |
+| MiniMax | image-01 | Hydraulics (MiniMax-Hailuo-2.3 etc., 6 or 10 seconds) |
 | OpenAI | gpt-image-1 | Sora |
 | Google Gemini | gemini-2.5-flash-image | — |
 | xAI | grok-imagine-image-2.0 | — |
-| 可灵 | — | kling-4.0、kling-4.0-flash（在视频页填地址 `https://api-singapore.klingai.com` 和可灵控制台的 API Key） |
+| Clint | — | kling-4.0, kling-4.0-flash (at the video page address of `https://api-singapore.klingai.com` and the KCKK4KT) |
 
-出图、视频都用聊天那把 Key，只认官方地址：套餐地址（百炼 Token Plan、火山方舟 Coding / Agent Plan、智谱 Coding Plan）只能聊天，不列在图片、视频里。中转、自建的出图服务用目录上方的「自定义接口」接（OpenAI 兼容的中转也能出图）。只做视频的可灵在视频页有自己的填 Key 页（目录里点它、或视频页「能做、还没接」里点它），存好选中它的第一个模型。以前在图片、视频页单独加的服务照旧列成一组，能选、能删。
+The one where you talk to the pictures, the video. Key, only official address: the holocaust address (Bremen) Token PlanThe volcano ark. Coding / Agent PlanIdeas. Coding Plan) can only be chatted, not in pictures, videos. The transit, self-built figure service is connected with a "defined interface" above the directory (see also below).OpenAI The only video can be used by the videomaker who fills in his own video page. Key The page (which is a list of pages that you can do, or the video page that you can do, you can't do) is stored and the first model is selected. The services that you used to add to the video pages are in the same group as usual, and you can choose and delete them.
 
-## 查看任务费用
+## View task cost
 
-用 DeepSeek 官方 API 时，任务结束后打开它的任务详情，在「更多详情」里能看到「费用」，是人民币估算，不用另外打开。其他服务商算不出价格，不显示这一行。ULTRON-PRO 按官方价目表和本轮已记录的模型用量计算，工作日可能的高峰时段会显示峰谷价区间。部分请求无法估算时，金额旁会标「部分」。实际扣费以 DeepSeek 账单为准。
+When using the DeepSeek official API, the details of its mission are opened after the end of the mission, and the "cost" is shown in "more details" and is estimated in the RMB, which is not opened separately. Other service providers do not calculate the price and do not show the line. ULTRON-PRO shows the peak price range for the working day, based on the official price list and the recorded model of this round. Some requests cannot be estimated, and the amount is marked "partly" by the actual deduction. The DeepSeek bill is based on the actual deduction.
 
-## Jev 决策模型（可选）
+## Jev decision model (optional)
 
-在「设置 › 模型 › 高级设置 › 决策模型 · Jev」单独配置，默认关闭，不改变主模型、看图模型或轻量模型的选择。
+Configures in the Setup of the Pixar Model, Advanced Settings, Pyro-Decision Model, Jev, by default, off, without changing the choice of the main model, the viewing model or the lightweight model.
 
-| 服务商 | 完整请求地址 | 默认模型 ID |
+| Service provider | Full Request Address | Default Model ID |
 |---|---|---|
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
-| 阿里云百炼 Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
-| 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
+| Ariyun Plumbing Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
+| Custom | Fill in full System One compatible interface addresses | By Service Provider |
 
-填入这家服务商的 API Key，打开开关并点「保存」，从下一次任务生效。切换服务商预设时重新填写对应的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
+Fill in the service provider ' s API Key, opening the switch and clicking on the "Saving" for the next task. Switching the provider to preset to refill the corresponding Key. "test connections" only send fixed greetings for classification, do not send chats or screens, and do not save or open configurations; this test may also count on the service commercial volume. Custom addresses must use HTTPS, which is allowed on this machine and local area network service, HTTP; chat interface `/chat/completions` cannot be used directly here.
 
-开启后，Jev 用于已开启经验回放时的历史路线选择，会发送请求、候选路线模板及从原话提取的参数。API Key 与配置加密保存在手机上。主模型仍负责规划、文字生成和工具调用，Jev 不直接操作手机，也不替代确认关卡。
+When it is open, Jev is used to use the historical route selection when experience is replayed, sending requests, candidate route templates and parameters drawn from the original language. API Key and configuration encryption is stored on the phone. The main model is still responsible for planning, text generation and tool calls, and Jev does not directly operate the mobile phone or replace the confirmation level.
 
-没有合适候选、参数无法唯一提取、概率不足、接口出错或超时，都会回到原有模型流程。Jev 明确选择不复用路线时，则跳过回放，由主模型继续规划。关闭并保存后，新任务不再调用 Jev；已开始的任务使用启动时的配置。用量页按模型名记录这些请求；运行记录中的 `jev_route` 标明采用了决策、跳过回放还是回退。此版本没有接入图片、Box 定位、逐步界面动作选择或记忆生成。
+When there is no suitable candidate, no single parameter can be extracted, no probability, no interface error or time lapse, all return to the original model process. When Jev explicitly chooses not to repeat the route, it skips back and continues to be planned by the main model. After closing and saving, new tasks are no longer called on Jev; the configuration of the start-up task is used. The request is recorded by model name on the volume page; the `jev_route` in the running record indicates whether decision-making, skipping back or back. This version does not have access to the picture, Box positioning, step-by-step interface action selection or memory generation.
 
-## 语音转文字
+## Speech to text
 
-按住说话用的识别模型，在「设置 › 模型 › 语音 › 语音输入」里选。默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，可以选服务商的语音模型：说完再转成字，用你的额度；列表里只列名字像语音模型的；这一页没有手填模型名的地方，没列出来的到「语音服务」里接（见下文「语音服务商」）。选的时候会先试转一小段静音，通了才选上，不通当场说原因。手机自带的识别如果按住后一直没有反应，ULTRON-PRO 会提示你来这里选一个，不会自己换成要花钱的模型。
+Press the talking recognition model in "Setting" › Model › Voice › A voice input is selected. The voice recognition is defaulted on the cell phone, with word being given and without charge. A server's voice model is selected when the phone is not spoken or is not recognized: it is written in your amount; only names are listed in the list as voice models; where there is no hand-written modeling, it is not listed in the "voice service" (see "speaker" below).ULTRON-PRO It'll suggest you come here and choose a model that doesn't change to a model that costs money.
 
-这一页和图片、视频模型页一个样子：最上面「不用」；「这台手机」一组是系统识别和下载好的语音包，每个写明边说边出字还是说完再出字、要不要联网、能听哪些语言，最后一行「语音包」进去下载、删除；已接服务商里能转文字的模型一家一组；选中的那一行右边「说一句试试」，说完按钮写「能用」或「没成功」，听到的话或失败原因写在那一行下面；最下面「添加服务商」打开按语音筛好的目录。出错时换用哪个（备援链）在「设置 › 模型 › 高级设置 › 备用模型」里。
+This page and the photo, video model page are the same: "No" on the top; "This mobile phone" is a set of voice bags that are systematically identified and downloaded, each writing the word out or the word out, whether to network, what language to listen to, and the last line of "voice packs" is downloaded and deleted; a group of models that can be transcribed by the provider; a "say one word" on the right of the selected line, and "can use" or "fail" on the end of the button, and the word or cause of failure is written below the line; and the "Add serviceer" at the bottom opens the sifted catalogue.
 
-### 离线语音包
+### Offline voice package
 
-手机没有能用的自带识别、又不想用服务商的语音模型时，可以下载一个离线语音包：识别在手机上完成，不联网也能按住说话，声音不离开手机，也不花额度。
+When a mobile phone does not have a self-identified voice model that is useful and does not want to use a server, it can download an off-line voice package: it is recognized that it is done on the phone, that it can be held up without the Internet, that it does not leave the phone, and that it is not expensive.
 
-- **在哪里**：「设置 › 模型 › 语音 › 语音输入 › 语音包」。每个语音包一行，写着能识别的语言和大小（下好的写「已下载」），右边一个按钮：下载、取消（带进度）、删除；有新版本时是「更新」和「删除」，文件坏了是「重新下载」。推荐给你界面语言的那个排在最前，标着「推荐」。只支持 64 位 ARM（arm64）手机，别的手机不显示这一行。下载好的语音包才出现在语音输入的「这台手机」里。
-- **下载**：点「下载」。来源依次是你在「关于」里设的 GitHub 镜像（开着时）、ULTRON-PRO 的发布页、模型的原始仓库（HuggingFace，固定版本）；走「设置 › 高级 › 网络代理」。用移动数据或热点时会先问一句、写明大小。可以随时取消，之后再下。下载没成功时按钮变成「重试」；连不上 GitHub 时打开页面最下面的「通过镜像下载」再试。
-- **每个文件都要和 App 里自带的大小、校验值对上**才会装上。
-- **占多少空间**：SenseVoice Small 约 240 MB，Dolphin Base 约 104 MB，Whisper Base 约 161 MB，Whisper Small 约 375 MB；下载前要多留 50 MB 左右的空余。语音包不进备份，换手机或从备份恢复后要重新下载，之前的选择会留着、标「需要下载」，下好就能直接用。
-- **怎么用上**：语音转文字选「自动」时，手机自带识别能用就仍然用它；用不了才用装好的语音包，先用推荐给这次识别语言的，没有就用装好的任意一个。也可以在「这台手机」里直接选它，或者在「备用模型」里把它放进语音输入备援链的最后，云端模型连不上时由它接手。离线识别是说完再出字，不会边说边出。
-- **通话里怎么用**：应用内通话和 AI 接打电话的「听」也能用语音包，但只认跟得上通话的（SenseVoice、Dolphin 这类一次出整句的），Whisper 这类逐字生成的太慢，通话用不了，也不在通话的列表里。语音包排在链头时，语音输入选的云端识别接在后面：本机加载失败、或一句没及时出字，这一句改走云端，电话不断。
-- **繁体中文**：选繁体中文时，识别出来的字目前是简体。
-- 删除语音包时先问一句；语音输入正选着它时，会回到「自动」（系统识别能用就用它，否则用别的语音包）。
+- ** "Set the › model, › voice, › voice, input the › voice bag". Each voice bag is in one line, with a recognized language and size (the good writing "down" ), with a right button: download, cancel (with progress), delete; new versions are "update" and "delete" and the file is "reduced" when they come in; the one that is recommended for your interface language is at the top, marked "recommended". Only 64 position ARM (arm64) is supported, and the other cell phones do not show this line. The downloading of the good speech bag appears in the voice-in-in-aid "this cell phone".
+- ** downloads **: dot "downloads". The source is in turn the GitHub image you set in "about" (on-line), the ULTRON-PRO page, the original repository of the model (HuggingFace, fixed version), and the walk "Set up the high-level network agent" (Standing the image) with mobile data or hot spots. You can ask first, write sizes when you move data. You can cancel at any time, then drop down. If the download fails, the button becomes "tick"; you cannot connect to GitHub to open the bottom of the page "Dick through mirror" and try again.
+- **Each file must match the size and check value provided in the App** before it can be installed.
+- **What's the space?**SenseVoice Small About 240 MBDolphin Base About 104 MBWhisper Base About 161 MBWhisper Small About 375 MB;retain before downloading 50 MB Left or right. The voice packs are not backed up, the phone is changed or redownloaded after the backup is restored, the previous option is left, the label "needs to download" is kept, and can be used directly.
+- **: When ** selects "automatic" for voice-to-mouth text, the phone is still used when it is identified; it is used when it is loaded, either by a voice bag recommended to this language, or by any one installed. It can also be selected directly in the "this phone" or at the end of the "back-up" or put in the "speech-to-back" and then left to take over when the cloud model is not connected. Off-line recognition is done, not by talking.
+- **: The "hearing" on the application and AI phone calls can also be used, but only if you can follow the whole line (SenseVoice, Dolphin, etc.), Whisper is too slow to use or is not on the list of calls. The voice pack is lined up at the top of the chain, the selected cloud-end recognition is in the back: the machine failed to load or the sentence was not written in time, and the sentence was changed to the cloud, and the phone was constantly running.
+- **Traditional Chinese**: When selecting Traditional Chinese, the characters recognized are currently Simplified Chinese.
+- When the voice bag is deleted, ask first; when the voice input is choosing it, it returns to "automatic" (system recognition is available, or else other voice packages are used).
 
-## 语音服务商
+## Voice service provider
 
-语音输入、朗读回答、语音通话用的模型的账号，都在「设置 › 模型 › 服务商」里添加（单独接的语音账号点开是原来的语音服务页）。一家服务商填一次 Key，它下面的识别、合成、实时模型就都能选了。
+The account numbers for the voice input, the reading answers, the model used for voice calls are added to the "Setting the › model, the › server." (The voice account point is the original voice service page). A service provider fills in a Key, which is all identified, synthesized, real-time models below.
 
-- **这台手机 · 免费**：手机自带的语音识别和系统朗读（TTS），不用填任何东西。
-- **来自聊天账号**：已经在「模型」里添加的聊天服务商，如果和某家语音服务商用的是同一把 Key，它的语音模型会自动列在这一组，标「自动」，选用时直接借聊天账号的 Key，不用再填。Key 不通用的不会列出来：火山方舟（文本）的 Key 和豆包语音控制台的 Key 是两套，智谱 Coding Plan 的 Key 不含语音；阿里云百炼 Token Plan 只能用于一次性识别。
-- **内置，填 Key 就能用**：
+- **This phone · Free**: The phone comes with speech recognition and system reading (TTS), no need to fill in anything.
+- ** from chat account **: If the chat service that has been added to the Model is commercial with a voice service with the same Key, its voice model will automatically be included in this group, marked "automatic", and used to borrow the Key directly from the chat account, without filling in. Key will not be listed in the generic format: Key from the Volcan Ark (text) and Key from the Bean bag Voice Control Desk is two sets, with an intellectual spectrum CodingKKK8KT without voice; Ali Yunbunprocing TokenK11KT is used for one-time recognition only.
+- **Built-in, just fill in the Key to use**:
 
-| 服务商 | 能做什么 | 要填 |
+| Service provider | What can I do? | To fill |
 | --- | --- | --- |
-| 阿里云百炼 | 识别（含边说边出字）、朗读 | API Key，地域（北京 / 新加坡），业务空间（可不填） |
-| 火山引擎 | 豆包识别（边说边出字）、豆包朗读、豆包实时通话 | API Key，或 App ID 加 Access Token |
-| MiniMax | 朗读 | API Key，地域 |
-| 硅基流动 | 识别、朗读 | API Key |
-| 智谱 | 识别、朗读 | API Key |
-| 小米 MiMo | 朗读 | API Key |
-| 腾讯云 | 识别（含 8k 电话音质）、朗读 | SecretId、SecretKey |
-| 讯飞 | 识别、朗读 | App ID、API Key、APISecret |
-| OpenAI | 识别、朗读、实时通话 | API Key |
-| Google Gemini | 识别、朗读 | API Key |
-| Azure Speech | 识别、朗读 | API Key，地域（如 eastasia） |
-| ElevenLabs | 识别、朗读 | API Key |
-| Deepgram | 识别、朗读 | API Key |
-| Groq | 识别、朗读 | API Key |
+| Ali Yun Ying | Identification (including speaking while speaking), reading | API Key, Geographical (Beijing / Singapore), Operational Space (non-fillable) |
+| Volcanic engines | Bean bag recognition, bean bag reading, bean bag talking in real time | API Key, or App ID plus Access Token |
+| MiniMax | Speak | API Key, territory |
+| Silicon flow | Recognize, read | API Key |
+| Thinking | Recognize, read | API Key |
+| Mi, MiMo | Speak | API Key |
+| ♪ To make the clouds | Recognize (includes 8k telephone sound), read | SecretId、SecretKey |
+| Tafty | Recognize, read | App ID、API Key、APISecret |
+| OpenAI | Recognize, read, speak in real time | API Key |
+| Google Gemini | Recognize, read | API Key |
+| Azure Speech | Recognize, read | API Key, geographical (e.g. eastasia) |
+| ElevenLabs | Recognize, read | API Key |
+| Deepgram | Recognize, read | API Key |
+| Groq | Recognize, read | API Key |
 
-- 多数服务商能拉取完整的模型清单；不能拉取的用内置的模型，也可以手填模型名。
-- **高级**：「OpenAI 兼容服务」填地址和 Key，可用于识别、朗读和实时语音；「自建识别服务」是部署在你自己网络里的流式识别服务，只填地址，不需要账号；还可以「自定义」。
+- Most service providers can pull the complete model list; if they cannot pull it, use the built-in model, or you can fill in the model name manually.
+- The ** Advanced **: "OpenAI Compatibility" fill-in address and Key, which can be used to identify, read and speak in real time; "Self-building Identification Service" is a flow-based recognition service deployed in your own network, with only an address and no account number; it can also be "authenticized".
 
-## 用账号登录（不用填 Key）
+## Log in with your account (no need to fill in the Key)
 
-在「添加服务商」目录上方点「用账号登录」，弹出的面板里是能登录的三家，点一家先看说明，再去浏览器里登录，登录后回到 ULTRON-PRO，能看到账号、可用的模型，可以直接设为主模型。
+The "Add service provider" directory is marked "entry by account" and the three households that are able to log in to the panel, and then click on the browser to log in and back to ULTRON-PRO, where they can see the account number, the available model and then be directly modelled.
 
-- **ChatGPT**（Plus 或 Pro，用你的套餐额度）：点「使用 ChatGPT 继续」，在浏览器里登录。
-- **xAI / Grok**（SuperGrok 或 X Premium+ 订阅）：浏览器里打开 xAI 的确认页，核对手机上显示的短码后同意。这项登录借用 xAI 官方命令行工具的公开登录入口，不是 xAI 专门给 ULTRON-PRO 开的，xAI 可能限制这种用法；有的订阅档位登录后仍不能调用（提示 403），那时改用 xAI 的 API Key。
-- **OpenRouter**：OpenRouter 官方给第三方应用的授权。同意后 OpenRouter 给 ULTRON-PRO 一把属于你的 Key（名字是 ULTRON-PRO），用量从你的 OpenRouter 余额里扣；不想用了，在 OpenRouter 的 Keys 页面删掉它。
+- **ChatGPT**（Plus or Pro, with your package: "Use" ChatGPT Go on, log in the browser.
+- **xAI / Grok** (SuperGrok or X Premium+ subscription): Open the xAI confirmation page in your browser, check the short code displayed on your phone and agree. This login borrows the public login entrance of the xAI official command line tool. It is not specially opened by xAI for ULTRON-PRO.
+- **OpenRouter**: OpenRouter official authorization for third-party applications. After agreeing, OpenRouter will give ULTRON-PRO a Key that belongs to you (the name is ULTRON-PRO), and the usage will be deducted from your OpenRouter balance; if you no longer want to use it, delete it on the Keys page of OpenRouter.
 
-退出登录只清这台手机上的登录信息。
+The only way to get off the phone is to clear the login on this phone.
 
-## 查看余额和用量
+## Check balance and usage
 
-在对话里打开本对话的用量面板，「当前模型」一区显示这段对话用的主模型，以及它那家服务商的余额：DeepSeek、Kimi 和硅基流动显示账户余额，OpenRouter 显示当前 Key 剩余可支出金额；别的服务商查不到余额，去它的官网看。用 ChatGPT、xAI 账号登录的，在服务商详情里点「管理用量」打开官方页面。
+Opens this dialogue in the dialogue panel, the main model of the dialogue is shown in the "current model" area, and the balance of its service provider: DeepSeek, Kimi and Silicon-based flow display account balances, OpenRouter shows the remaining amount of expenditure that is currently available for Key; other service providers cannot find the balance and look at its network. If entered with ChatGPT, xAI accounts, the official page is opened with "managing usage" in the details of the service provider.
 
-本机记录的历史 Token 用量在 **设置 › 模型 › Token 用量**，可以按日期查看。
+The history of this machine records the Token usage of ** setting › Token using **, which can be viewed by date.
 
-## 思考强度
+## Thinking intensity
 
-用 ChatGPT 登录、xAI 登录或 Responses 接口的模型，可在「设置 › 模型 › 高级设置」里按用途调整「思考强度」；OpenAI 兼容、Anthropic Messages、Gemini 接口的模型，服务商在模型列表里写明了这个模型的档位时也可以调。默认用服务商默认值；选「用主模型」时也跟随它的强度，明确选同一个模型则可分别设置。档位优先采用服务商报告的列表（Anthropic 的模型列表逐个写明支持哪些档位，只能按预算思考的模型没有档位）；没报告时只有 Responses 一类提供手动选项，实际支持情况以服务端为准，OpenAI 兼容、Anthropic、Gemini 不猜。更高强度通常更慢、消耗更多 token。
+Use ChatGPT Login, loginxAI Login or Responses Model for interfaces, in Settings › Model › The idea is to use the "thinking intensity" in the advanced setup.OpenAI Compatibility,Anthropic MessagesGemini The interface model can also be adjusted when the server indicates the slotting of the model in the model list. Default service provider default; the "master model" is selected also following its strength, and the same model is clearly selected separately. The slot preference is given to the list reported by the service provider (see table).Anthropic The list of models shows which slots are supported, and the model that can only be considered on a budget basis has no slot; only if there is no report Responses Category I provides manual options, with actual support based on service-end,OpenAI Compatibility,AnthropicGemini No. More intensity is usually slower and more consuming. token
 
-只想给某个对话换强度时，在对话里点「＋」›「思考程度」（当前主模型有档位时才有）。它只影响这个对话的下一次任务；选「默认」就跟随设置里主模型的思考强度。同一面板的「换模型」可以给这个对话单独选主模型。
+When you want to change the intensity of a conversation, you need to click "+" in the dialogue, "think" (when the main model is in the slot). It only affects the next task of the dialogue; selecting "default" follows the thinking strength of the main model. The "change model" of the same panel can give this dialogue a separate model.
 
-## 响应速度
+## Response speed
 
-打开「设置 → 模型 → 服务商」，点开 OpenAI（API Key）或 ChatGPT 服务商里的具体模型，在「用作」面板里选「响应速度」。默认沿用服务端设置，也可以选 Fast 或 Ultrafast。这个设置随服务商和模型保存，对使用该模型的各个用途生效。加速档位由 OpenAI 按模型、项目或订阅授权，可能增加 API 费用或套餐用量。服务端拒绝某个档位时，可以切回「默认」。
+Opens the Setup Model Zoom Servicer, clicks on a specific model in a OpenAI (API Key) or a ChatGPT service provider, selects the "response speed" in the "used" panel. By default, you can also choose Fast or Ultrafast to use the "set" in the service end setting. This setting is saved by the service provider and model and is effective for the various uses for which the model is used. The acceleration slot is authorized by OpenAI by model, project or subscription, and may increase the cost or package of API. When the service provider rejects a certain slot, you can cut back the "default".
 
-## 上下文窗口与压缩
+## Context window and compression
 
-在「设置 › 模型 › 高级设置」里按用途打开「上下文与压缩」。窗口留空时沿用所选模型的窗口，压缩触发点留空时自动计算；也可以分别填入 token 数。触发点按整份请求计，包含系统提示词、工具定义和消息。比如窗口填 1,000,000 时，自动触发点为 967,000，也可以手填 600,000 提前压缩。输入时只写数字。界面显示允许范围和实际生效值，压缩后会留出一段余量再触发。
+Opens " Context and compression " , by purpose, in the " Setup of the Zilong Model Advanced Settings " . The window is empty, automatically calculates when the selected model is empty, and the compression trigger is empty; it can also be filled in the token number separately. The trigger is requested as a whole and contains system hints, tool definitions and messages. For example, when a window is filled with 1,000,000, the trigger is 967,000, and the KK3KT can be filled with an advance compression. Only numbers are written when the window is empty. The range allowed and the actual effective values are shown in the interface, and a residual amount is set to trigger the compression.
 
-设置按服务商和模型保存，使用同一模型的各用途共享，下次任务生效。「重置」后保存即可恢复自动。以后重新选择模型导致窗口变小时，实际触发点会限制在新窗口的允许范围内。窗口覆盖只影响本地预算，服务端仍有自己的上下文上限。
+Sets to save by service provider and model, share the uses of the same model with the next task. Save after "replace " will restore automaticity. Later, the re-selection of the model will result in window changes of hours, and the actual trigger will be limited to the extent allowed by the new window. Window coverage will affect only local budgets, and the service will have its own context cap.
 
-## 用自己电脑或局域网里跑的模型
+## Use the model running on your own computer or local area network
 
-添加服务商时选「本地模型」或「自定义接口」，接口地址填 `http://` 开头的也行，比如 `http://192.168.1.10:11434/v1`（手机和那台电脑在同一个 Wi-Fi 下）。本机和局域网的地址不加提示；不加密又不在局域网里的地址会提醒一句：API Key 和对话内容可能被同一网络里的人看到，能用 `https://` 就用。
+When adding a service provider, select a "local model" or a "custom interface" with interface addresses that fill in the initials of `http://`, such as `http://192.168.1.10:11434/v1` (a cell phone and the computer are under the same Wi-Fi). The address of this machine and local area network is not prompted; addresses that are not encrypted and are not in local area networks will remind that API Key and the content of the dialogue may be seen by people in the same network and can be used with `https://`.
 
-## 网络代理
+## Network proxy
 
-不想开全局 VPN、又需要代理才能连上模型服务时，在「设置 › 高级 › 网络代理」填一个地址：`http://主机:端口` 或 `socks5://主机:端口`（`socks5h` 也行，域名都交给代理解析），需要账号密码时写成 `http://用户:密码@主机:端口`。地址加密保存在手机上，界面上只显示协议、主机和端口。
+I don't want to start the whole thing. VPN, and when you need a proxy to connect to the model service, in Settings › Advanced › The Web Agent will fill out an address:`http://Host:Port` or `socks5://Host:Port`（`socks5h` Okay, I'll give you the domain names. `http://User:Password@Host:Port`. The address is encrypted on the mobile phone and only protocols, hosts and ports are shown on the interface.
 
-- 走这个代理的：调模型（对话、语音转文字、连接测试）、列模型、查询服务商额度、用账号登录时换令牌、在 App 里下载更新、内置浏览器，以及「运行环境」里的命令（那里允许联网时）。
-- 始终直连的：这台手机和局域网里的地址（localhost、127.x、10.x、172.16–31.x、192.168.x、100.64–127.x、`.local`、`.lan` 结尾的名字、不带点的机器名），所以 Ollama、LM Studio 这类本地模型不受影响。
-- 连不上代理、或代理拒了账号密码时，会直接说是代理的问题，不会说成 Key 或模型不对。
-- `https://` 开头的代理（先和代理本身建加密连接）只有「运行环境」里的命令用得上，ULTRON-PRO 自己的连接照旧直连；想全部走代理请用 `http://` 或 `socks5://`。
-- 内置浏览器要手机的 WebView 支持单独设代理才会走它；带账号密码的 SOCKS 代理浏览器用不了。这两种情况设置页那一行会写明浏览器直连。
+- The proxy is taken: the modem (dialogue, voice-to-speech, connection test), the column model, the amount of the query service provider, the change of tokens when entering the account, downloading updates in App, the built-in browser, and the command in the "Run-in-the-Net" (where access is allowed).
+- Always directly connected: this phone and the address in the LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, names ending in `.local`, `.lan`, machine names without dots), so local models such as Ollama and LM Studio are not affected.
+- When the agent cannot be connected, or the agent rejects the account and password, it will be directly said that it is a problem with the agent, not that the key or model is wrong.
+- The initial agent (first encrypted with the agent itself) for `https://` only uses the command in the " running environment " , and the ULTRON-PRO owns the same connection; to leave the agent all the way to use `http://` or `socks5://`.
+- The embedded browser needs a single agent supported by a cell phone, WebView; the account coded SOCKS proxy browser is not used. The line in both settings will show the browser's direct connection.
 
-## 多把 API Key 自动轮换
+## Automatic rotation of multiple API Keys
 
-同一家服务商可以填多把 Key：在 API Key 输入框里用逗号、分号或换行隔开，或在服务商详情里点「添加 API Key」。
+The same service provider can fill in more Key: separate the API Key input box by commas, semi-colons or line breaks, or add API Key to the service details.
 
-- 有多把能用的 Key 时，请求在它们之间轮流发。
-- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，服务商详情里它显示为「被拒绝」，问题解决后点「重新启用」让它回到轮换，或把它移除后再添加。没有可用的 Key 时，之后的请求都会用第一把发出，只要有一次用成功了，它就自动恢复可用、回到轮换里；其他被拒的 Key 仍要手动点「重新启用」。
-- 所有 Key 都试过还是被拒时，按原来的错误处理（有备援模型时交给备援）。
+- When there are multiple available keys, requests are sent among them in turn.
+- Some guy. Key When rejected, the request was reissued for a maximum of one attempt.`429`The one that cooled for a while. `Retry-After`Just don't give it to me. 60 (sec) The cooling automatically returns to rotation;`401``403`Key The label is not available, it appears as "rejected" in the service details, and the problem is resolved by "re-enabled" to return to rotation or remove it and then add it. It is not available. Key And then the request comes first, and once it works, it automatically returns to the rotation; the others are rejected. Key The blogger says that the government is still trying to "re-enabled" by hand.
+- When all Keys are tried but still rejected, the original error will be handled (leave it to backup if there is a backup model).
 
-## 备援模型
+## Backup model
 
-在「设置 › 模型 › 高级设置 › 备用模型」里可以给主模型等用途加备援模型，按顺序排好，主模型不能用时接手。
+In the "Setting the Zoo Model, Advanced Settings, Backup Models", you can add backup models for use, for example, in the main model, in order, and the main model cannot be taken over in time.
 
-- 限流、服务端 5xx、网络错误、Key 无效、额度用完、模型不存在或不可用、不支持工具、登录失效时，换到下一个备援；内容被拒、上下文超长、请求本身有错时不换，原样报错。
-- 一次任务里换到备援后，这次任务余下的步骤都用它；下一次任务重新从主模型开始。主模型还在限流冷却时不一定先等它：还要等 5 秒以上、而后面的备援最多再等 5 秒，就先问备援；备援没答上来，再回头等主模型冷却完问它。
-- 整条链都失败时，报错里写明主模型和每个备援各自错在哪。
+- When current limit, server 5xx, network error, Key is invalid, quota is used up, model does not exist or is unavailable, tool is not supported, login fails, switch to the next backup; when content is rejected, context is too long, request itself is wrong, it will not switch, and the error will be reported as it is.
+- After switching to the backup model in a mission, use it for the remaining steps of the mission; start again from the main model in the next mission. You don’t necessarily have to wait for it first when the main model is still cooling down under current limit: if it has to wait for more than 5 seconds, and the backup backup can wait up to 5 seconds, ask the backup first; if the backup doesn’t answer, then go back and wait for the main model to finish cooling down and ask it.
+- When the entire chain fails, the error message states where the main model and each backup are wrong.
 
-## 模型组
+## Model group
 
-把几个模型（可以来自不同服务商）放进一个组，在选主模型、看图模型、轻量模型的地方，组和具体模型并列，可以直接选组。
+Several models (which could be from different service providers) are placed in a group where the group and specific models are presented in parallel where the main model, the visual model, and the light model are selected.
 
-- **在哪建**：「设置 › 模型 › 高级设置」里的「模型组」。新建时填名称（例如「主力 + 备用」）、选策略、添加成员；成员可以上移下移排优先级、单独停用、单独设上下文、移除。
-- **策略**：
-  - 按顺序切换（默认）：前一个失败才用下一个。
-  - 按对话轮流：新对话分给一个成员，之后固定在它上面。
-  - 近期最快：优先用近期成功率和延迟更好的成员。
-- **同一对话固定一个模型**：默认打开，只在失败时切换，避免频繁换前缀、保护缓存。
-- **失败时怎么换**：成员遇到限流、服务端出错、网络错误、Key 无效、额度用完、模型不可用、不支持工具、登录失效时，先在同一个模型上重试，再换组里的下一个；内容被拒、上下文超长、请求本身有错不换。组只在失败后才把请求发给另一个服务商，不会把同一个请求并行发给几家。组里都失败、而这个用途还配了备援模型时，再交给备援。
-- **要求**：主模型组里只能放支持工具调用的模型；看图组至少要有一个能看图的模型。
-- **隐私**：成员失败时，这次请求（包括截图）可能发给组内另一个服务商。
-- 删除一个组后，用它的用途会退回没选、不用或用主模型。
+- Where does ** build the ** "System Group" in the Setup of the Pyro-Model + Advanced Settings? When you create a new **, fill in a name (e. g. "Main Power + Stand-by"), select a strategy, add members; members can move up and down, disable individually, separate context, and remove them.
+- **Strategy**:
+  - Switch in order (default): Use the next one only if the previous one fails.
+  - Take turns by conversation: new conversations are assigned to a member and then pinned to it.
+  - Fastest in recent times: Prioritize members with better recent success rates and delays.
+- **Fix one model in the same conversation**: open by default, only switch when failure occurs, to avoid frequent prefix changes and protect cache.
+- **How to change when failure**: When a member encounters current limit, server error, network error, invalid key, quota is used up, model is unavailable, tool is not supported, login fails, try again on the same model first, and then change to the next one in the group; if the content is rejected, the context is too long, or the request itself is wrong, it will not be changed. The group will only send the request to another service provider after failure, and will not send the same request to several servers in parallel. If the group fails and there is a backup model for this purpose, then hand it over to backup.
+- **Requirement**: Only models that support tool calling can be placed in the main model group; the picture viewing group must have at least one model that can view pictures.
+- **Privacy**: When a member fails, this request (including screenshots) may be sent to another service provider in the group.
+- After deleting a group, its usage will return to unselected, unused or used as the main model.
 
-## ChatGPT 换账号后提示工作区无权访问
+## ChatGPT prompts that the workspace does not have permission to access after changing accounts
 
-如果浏览器提示“此应用仅对其工作区成员可用”，诊断代码为 `3p_login_workspace_scope_denied`，先确认选的是原先授权的 ChatGPT 账号及工作区。这个错误表示当前登录不符合该应用注册的工作区范围；不要仅凭它判断密码错误或套餐额度耗尽。
+If the browser hints that this application is only available to members of its workspace, the diagnostic code is `3p_login_workspace_scope_denied`, confirming that the originally authorized ChatGPT account and workspace were selected. This error indicates that the current login does not fit the registered workspace of the application; it does not simply determine that the password is wrong or the package is exhausted.
 
-ULTRON-PRO 的 ChatGPT“退出登录”会保留注册的 `client_id`，供同一个账号再次登录。若你确实要换到另一个账号／工作区，反复退出再登录可能仍沿用旧绑定。可以重新建立连接：
+The ULTRON-PRO "exit login" of ChatGPT will keep the registered `client_id` for re-entry with the same account number. If you do switch to another account/workspace, repeated exit and re-entry may still be the same. You can recreate the connection:
 
-1. 回到 ULTRON-PRO，取消仍在等待的登录。
-2. 记下当前主模型、看图模型和轻量模型的选择。
-3. 打开“设置 › 模型 › ChatGPT”，点底部的“删除这个服务商”并确认。它会删除该服务商的本机凭据、模型配置及注册 ID，正在使用它的用途需要重新选择；聊天记录保留。无需卸载 ULTRON-PRO 或清除整个 App 的数据。
-4. 重新添加 ChatGPT 服务商，点“使用 ChatGPT 继续”，在浏览器选择要用的账号及工作区，完成授权后回到 ULTRON-PRO。
-5. 重新选择各用途的模型，再发一条简短请求验证。取得模型列表只能证明登录／列模型成功，不能代替实际调用测试。
+1. Go back to ULTRON-PRO, cancel the login still waiting.
+2. Note the selection of the current primary model, the visual model and the light model.
+3. Opens the Setup › ChatGPT, deletes this server at the bottom of the dot and confirms. It removes the server's own machine, model configuration and registration of ID, which is being used for a new selection; chat records are kept. There is no need to unload ULTRON-PRO or to clear the entire App data.
+4. Re-add the ChatGPT server, dot "Continue with ChatGPT" and return to ULTRON-PRO after the browser has completed its authorization by selecting the account number and the workspace to be used.
+5. Re-select the models for each use and send a short request for validation. A list of the models can only be obtained to prove that the login/column model is successful and cannot be a substitute for the actual call test.
 
-这条路径用于更换账号／工作区，不是绕过工作区访问控制。若新建连接后仍被拒绝，请确认账号有该工作区的访问权限，或联系工作区管理员；反馈时提供错误代码和 ULTRON-PRO 版本，遮掉邮箱、授权码及令牌。
+This path is used to change account/workspace, not to bypass the working area access controls. If a new connection is refused, confirm that the account number has access to the workspace or contact the workspace administrator; provide wrong code and ULTRON-PRO version of the feedback, and cover the mailbox, authorized code and token.

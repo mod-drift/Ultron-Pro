@@ -1,63 +1,61 @@
-# ULTRON-PRO 路线图
+#ULTRON-PRO ROADMAP
 
-原则:**先把事办好,再求快,再扩能力**。按根因归类修机制,不为单个案例打补丁。现在的结构见 [`architecture.md`](architecture.md)。
+Principle: ** will do everything first, then speed up, and then expand its capacity.
 
-## 已完成
+## Completed
 
-- **自托管远程 CLI / MCP**:单用户、单设备 HTTPS 网关与手机出站 WSS,一次性配对、手机统一令牌鉴权、透明转发和断线语义;复用现有任务和设备能力。部署见 [remote-mcp.md](remote-mcp.md)。公网证书与具体客户端兼容性仍需实际部署验收。
+- **Self-Hosted Remote CLI/MCP**: Single-user, single-device HTTPS gateway with mobile outbound WSS, one-time pairing, mobile unified token authentication, transparent forwarding and disconnection semantics; reuse existing tasks and device capabilities. For deployment, see [remote-mcp.md](remote-mcp.md). The compatibility of public network certificates with specific clients still requires actual deployment and acceptance.
 
-- **后台虚拟屏办 App 的事**:内置手机助手(经无线调试,配对一次)、虚拟屏、无障碍读屏与操作、文字识别补读、接管、手机复合工具(查询、连续命令、跨屏采集、找、提取、弹窗、等待、事件、手势、系统命令)。
-- **内置浏览器**:私有虚拟显示上的 WebView,经 DevTools 协议真实输入;桌面版身份、标签页池、登录状态、网页接管、下载与上传、只读脚本。
-- **Linux 沙箱**:随 APK 自带的 Alpine 运行环境(arm64)、每对话一个工作区、默认联网、文件进出、知识与技能自带脚本、沙箱里调手机工具。
-- **运行时**:Run 与收件箱(运行中插话)、任务中心(每对话一个 Run、排队、不同对话并行)、送达账本、重启后标记中断并告知、统一的资源协调、按能力装配、子任务(和主任务一样能操作)。
-- **主循环**:唯一执行入口、工具注册表与按属性办事、观察为中心、不调工具即回答、`end_not_done`、系统生成来源、回答后在后台判定结局、模型临时错误有限重试;工具引擎不直接依赖界面状态(`PackageDependencyTest` 守住)。
-- **上下文**:缓存分区、历史只追加、快满时才一次性压缩、用户原话永不裁剪、压缩后补回。
-- **定时与条件触发**:一次性 / 固定间隔 / 当地时间每天每周、固定提醒、只读条件检查与状态变化去重、条件观测值与比较基准、每次满足都执行、冷却、空闲时再做、精确闹钟能力检测、重启后重新布置、结果回原对话、计划页;对话中的计划查询与管理只限本对话。改了时区,跟着设备时区的当地时间计划当场按新时区重算(`TriggerRuntime.syncTimeZone`,时区变化广播和 App 启动时都对一次)。新建、编辑计划时预览接下来几次的时间(`PlanEditorDialog`)。
-- **记忆与学习**:事实、偏好、做法(做法需批准)、用户画像、加密存储;个人技能与 App 知识草稿的起草—收下—试用—核实流程。
-- **知识**:内置 App、网站知识与技能(`core/src/main/resources/` 下,清单见构建生成的索引和 README),统一格式,查找 / 阅读两对工具。
-- **Token 用量**:每次模型调用在源头记账(服务商、模型、用途),本机按小时存 400 天;设置里一个页面看 24 小时 / 7 / 30 / 90 天 / 自定义的总用量、按服务商叠起来的趋势和服务商、模型排行。
-- **远程亮屏与解锁**:经电脑连接跟 ULTRON-PRO 说「把手机解锁」(HTTP 接口是 `/api/v1/device`),和 ULTRON-PRO 自己的任务、定时任务、聊天软件任务共用 设置 › 手机操作 的「亮屏和解锁」一个开关(默认开),PIN 或密码存在同一行;凭据加密存在本机,只定向输入到系统锁屏界面,失败一次即暂停,到手机上重新保存才再试(见 architecture §6)。
-- **小应用**:对话里让 ULTRON-PRO 做的小工具,各有自己的数据库、界面和版本;ULTRON-PRO 能查、能记、能改,定时、网页条件和通知三种数据来源自动往里写;可导出导入、从目录添加,随备份一起走;一直开着,是 ULTRON-PRO 的常规部分,没有开关。设计见 [mini-apps 设计稿](../design/specs/2026-11-30-mini-apps-design.md)。
-- **评测**:`eval/tasks/` 下的真机评测题,分调优池与保留池;假模型剧本与提示词金样测试。
-- **手机能力 v2(已做的部分)**:一次多步里每步可带等待条件(`do_steps` 的 `expect`、`expect_gone`、`expect_app`、`wait_stable: true`;等待在 `core/screen/uistate/UntilWait.kt`,手机、网页共用),等加载不再问模型;写操作后的读屏只发与上一屏的差异(`core/screen/uistate/InterfaceUpdate.kt`,差异省不了多少时发全量;窗口树只留结构和状态位,文字按编号放在元素里);工具分两层、用到才展开(`core/tool/ToolGroups.kt`、`ToolDispatcher.offeredNow`),工具变多也不撑大固定前缀。
-- **手机座位与并行**:不同对话随时能聊、能开新的,只有操作手机的任务占手机座位(`app/task/PhoneSeats.kt`),座位数按设备和设置定(见 architecture §8)。
-- **前台**:聊天和语音通话都先经前台(`core/frontdesk/`、`app/frontdesk/`):前台陪用户说话,把要办的事派给后台任务,看着任务板汇报进展;每条对话一个前台(见 architecture §18)。
-- **语音**:朗读、语音转文字、实时通话共用一个语音目录;借用对话服务商账号的语音模型走同一个密钥池,并有备援链;边说边出字的实时识别;手机自带识别之外可下载离线语音包(`app/voice/ondevice/`)(见 architecture §16)。
-- **语音通话与 AI 接打电话**:应用内语音通话(`app/voicecall/`,经前台派活);AI 替你接打电话(`app/calls/`、`core/calls/`):任务里用 `phone_call_dial` 等工具拨出,来电待命自动接听,通话里只能请示主人,结束后写摘要和跟进草稿(见 architecture §19)。
-- **渠道**:四个内置渠道:微信(`app/wechat/`)、Telegram(`app/telegram/`)、Discord(`app/discord/`)、Slack(`app/slack/`),默认只认配对或绑定的主人私聊里的文字和图片(Telegram、Discord、Slack 可以在渠道页逐级打开群聊 @ 的开关),共用 `app/channel/` 的保活服务、任务路由、收件规则与群聊开关(用户说明见 [channels.md](../channels.md));飞书连接器(`companions/mika-feishu/`,电脑端配套程序,经任务接口给手机派活)。
-- **教 ULTRON-PRO**:做一遍示范,结束后自动整理成一份技能(有模型时由模型写,没有时按本机规则整理),给用户看总结,收下后才启用(见 architecture §11)。
-- **屏图**:按运行记录给每个 App 长一张页面结构图(`core/screen/map/`),进入 App 时随 App 知识带给模型,经验回放用它认屏、走偏时说明落在哪(见 architecture §20)。
-- **通知主动学习**:读选定 App 的通知,判定值不值得提醒、归纳成话题、联系人和每日归纳,按档位带进任务(`core/proactive/`、`app/proactive/`,见 architecture §21)。
-- **对话导出**:一条对话导出成 Markdown、HTML、JSON,或经系统打印另存为 PDF;带附件或截图时打成 zip(`core/export/`、`app/export/`)。
-- **插件**:设置里安装插件 zip,给 ULTRON-PRO 加它能读的技能(`app/plugin/`);官方插件与给作者看的示例在 `plugins/`。
-- **口袋模式**:任务运行时手机被遮挡且环境暗,自动盖上一层防误触;任务停下后还遮挡着就锁屏;一直开着,不给开关(`app/pocket/`)。
-- **本机拉起助手**:用 USB 启动命令启动过内置助手后,手机重启前助手停了或 ULTRON-PRO 更新,ULTRON-PRO 经本机的 adb 端口自己重新启动它,不用电脑(`HelperRestart.LocalPort`)。
-- **悬浮胶囊**:五步都已做(浮层与状态、点开的卡片、卡片里的输入、多件事、手感),加上点开后的扇形入口(`app/capsule/CapsuleArc.kt`)。
+- **Things about the background virtual screen app**: Built-in mobile phone assistant (after wireless debugging, paired once), virtual screen, barrier-free screen reading and operation, text recognition supplementary reading, takeover, mobile phone composite tools (query, continuous command, cross-screen collection, search, extraction, pop-up window, waiting, event, gesture, system command).
+- **Built-in Browser**: WebView on private virtual display, real input via DevTools protocol; desktop identity, tab pool, login status, web page takeover, download and upload, read-only scripts.
+- **Linux Sandbox**: The Alpine operating environment (arm64) that comes with the APK, one workspace per session, default networking, file entry and exit, knowledge and skills built-in scripts, and mobile phone tools in the sandbox.
+- **Runtime**: Run and inbox (interrupt during running), task center (one Run per conversation, queuing, parallelization of different conversations), delivery ledger, mark interruption and notify after restart, unified resource coordination, assembly by capabilities, subtasks (can operate like the main task).
+- **Main Loop**: The only execution entrance, tool registry and service by attributes, observation as the center, answer without adjusting the tool, `end_not_done`, system generated source, end determined in the background after answer, limited retry for temporary model errors; the tool engine does not directly depend on the interface state (`PackageDependencyTest` holds).
+- ** context: Cache partitions, history only adds, one-time compression only when full, user language never cut, compressions and then backsup.
+- **Timing and conditional trigger**: one-time/fixed interval/local time every day and week, fixed reminder, read-only condition check and status change deduplication, condition observation value and comparison baseline, execution every time it is met, cool down, do it again when idle, accurate alarm clock capability detection, rearrangement after restart, result return to original dialog, plan page; plan query and management in the dialog are limited to this dialog. If the time zone is changed, it will be recalculated according to the new time zone on the spot according to the local time plan of the device time zone (`TriggerRuntime.syncTimeZone`, time zone change broadcast and App startup). Preview the next few times when creating or editing a plan (`PlanEditorDialog`).
+- **Memory and Learning**: Facts, preferences, practices (practices subject to approval), user portraits, encrypted storage; drafting - acceptance - trial - verification process of personal skills and App knowledge drafts.
+- **Knowledge**: Built-in App and website knowledge and skills (under `core/src/main/resources/`, see the generated index and README for the list), unified format, two pairs of search/reading tools.
+- **Token Usage**: Each model call is accounted at the source (service provider, model, purpose), and the machine stores it hourly for 400 days; a page in the settings can view the total usage of 24 hours / 7 / 30 / 90 days / customized, the trend stacked by service provider, and the ranking of service providers and models.
+- **Remote Bright Screen and Unlock**:It's connected to the computer. ULTRON-PRO Say, "Close the phone."(HTTP The interface is... `/api/v1/device`),and ULTRON-PRO Share your own tasks, timed tasks, chat software tasks Settings › Cellular Operations A switch to the "lightscreen and unlock"(Default Open),PIN or the password exists in the same line;Encryption of the document to exist on the machine,Only direct input to system lock interface,Time out once you fail.,Try saving it on your phone.(See architecture §6)。
+- ** small application **: The small tools that the dialogue allows to make ULTRON-PRO have their own databases, interfaces and versions; ULTRON-PRO can check, record, change, time, web conditions and notification of three data sources automatically write in; can export import, add from directory, and follow backup; it is always open, is a regular part of ULTRON-PRO, and there is no switch. Design is LD0KL.
+- **Evaluation**: Real machine evaluation questions under `eval/tasks/`, divided into tuning pool and retention pool; fake model script and prompt word golden sample test.
+- **Cellular capacity v2(Part of completed)**:Every step of a multiple step can be subject to conditions.(`do_steps` It's... `expect``expect_gone``expect_app``wait_stable: true`;Waiting in `core/screen/uistate/UntilWait.kt`,Cellular, web sharing),Waiting for loading no more questions;Write a difference between a read screen and a previous screen only after the operation(`core/screen/uistate/InterfaceUpdate.kt`,The difference is not gonna save a lot of time.;Window tree only has structure and status,Text numbered in elements);The tools are two layers, and they're only used to expand.(`core/tool/ToolGroups.kt``ToolDispatcher.offeredNow`),The more tools there are, the more they are, the less they are fixed.
+- **Mobile Seats and Parallel**: Different conversations can be chatted at any time and new ones can be opened. Only the task of operating the mobile phone occupies the mobile phone seats (`app/task/PhoneSeats.kt`). The number of seats is determined by the device and settings (see architecture §8).
+- **Front desk**: Chat and voice calls first go through the front desk (`core/frontdesk/`, `app/frontdesk/`): the front desk talks to the user, assigns the tasks to be done to the background tasks, and reports the progress while watching the task board; there is a front desk for each conversation (see architecture §18).
+- **Voice**: Reading, speech-to-text, and real-time calls share a voice directory; the voice model borrowing the conversation service provider account uses the same key pool, and has a backup chain; real-time recognition of words while speaking; in addition to the built-in recognition of the mobile phone, offline voice packages (`app/voice/ondevice/`) can be downloaded (see architecture §16).
+- **Voice calls and AI calls**: In-app voice calls (`app/voicecall/`, dispatched by the front desk); AI answers calls for you (`app/calls/`, `core/calls/`): Use tools such as `phone_call_dial` to dial out the task, and the call will be automatically answered on standby. During the call, you can only ask the owner for instructions. After the end, write a summary and follow-up draft (see architecture §19).
+- **Channel**: Four built-in channels: WeChat (`app/wechat/`), Telegram (`app/telegram/`), Discord (`app/discord/`), Slack (`app/slack/`). By default, only the text and pictures in the private chat of the paired or bound owner are recognized (Telegram, Discord, and Slack can turn on the group chat @ switch step by step on the channel page), sharing `app/channel/` Keep-alive service, task routing, receiving rules and group chat switch (for user instructions, please see [channels.md](../channels.md)); Feishu connector (`companions/ultronpro-feishu/`, a computer-side supporting program that dispatches tasks to mobile phones through the task interface).
+- **Teach ULTRON-PRO**: Do a demonstration and automatically organize it into a skill after the end (written by the model if there is a model, organized according to local rules if there is no model), show the summary to the user, and activate it after accepting it (see architecture §11).
+- **Screen Map**: Create a page structure diagram (`core/screen/map/`) for each App based on the running record. When entering the App, bring the App knowledge to the model. Use it during experience playback to identify the screen and indicate where you landed when it goes off track (see architecture §20).
+- **Notification active learning**: Read the notifications of the selected App, determine whether the value is worthy of reminder, summarize it into topics, contacts and daily summary, and bring in tasks according to the gear (`core/proactive/`, `app/proactive/`, see architecture §21).
+- **Conversation Export**: Export a conversation to Markdown, HTML, JSON, or print and save it as PDF through the system; type it into zip (`core/export/`, `app/export/`) when attaching attachments or screenshots.
+- **Plug-in**: Install the plug-in zip in the settings, and add the skills it can read to ULTRON-PRO (`app/plugin/`); the official plug-in and the examples for the author are in `plugins/`.
+- **Pocket Mode**: When the phone is blocked and the environment is dark when the task is running, it will be automatically covered with a layer to prevent accidental touch; after the task is stopped, the screen will be locked if it is still blocked; it will always be on without turning it on or off (`app/pocket/`).
+- **Local launch assistant**: After using the USB startup command to start the built-in assistant, if the assistant is stopped before the phone is restarted or ULTRON-PRO is updated, ULTRON-PRO will restart it by itself through the adb port of the local machine without using a computer (`HelperRestart.LocalPort`).
+- **Suspended Capsule**: Five steps have been completed (floating layer and status, clicked card, input in the card, multiple things, feel), plus the fan-shaped entrance (`app/capsule/CapsuleArc.kt`) after clicking.
 
-## 接下来
+## Next
 
-1. **真机跑真实任务**:失败按根因归类,在机制层面修,看同类任务一起变好。
-2. **重新打开核查与审批**(见下「已知问题」第 1 条)。
-3. **手机能力 v2 剩下的**:
-   - 更短的界面描述(差异已只发变化,元素本身还是完整写法);
-   - 按同一模型、同一任务测首个反馈时间、模型往返次数、读屏与动作耗时、完成率,以及聊天采集的漏读和重复。
-4. **定时任务的后续阶段**:登录态 App 内的条件监控;多步骤的监控编排;从用户明确说过的长期意图提出计划建议(用户采用后才生效)。
-5. **悬浮胶囊真机验收**:上真机逐项验收后,再看全屏播放时要不要自动缩起来、胶囊上的字要不要另加短句。
+1. ** real-time **: Failures are classified by root cause, fixed at the institutional level, and look at the same kind of mission as well.
+2. ** reopens verification and approval of ** (see Article 1, "known issues" below).
+3. ** cell phone capability v2 left **:
+   - Shorter interface description (the differences have only changed, the elements themselves are still written completely);
+   - Based on the same model and the same task, measure the first feedback time, number of model round-trips, screen reading and action time, completion rate, and missed reading and duplication of chat collection.
+4. ** timed tasks follow-up phase of **: monitoring of conditions in login status App; multi-step monitoring and organization; proposal of plans from long-term intent (effective after user adoption).
+5. ** suspended capsules: After receiving the reals, see if the whole screen is automatically scaled up and if the words on the capsules are added.
 
-## 已知问题与暂缓
+## Known Issues and Suspensions
 
-1. **开发阶段关掉了最终核查**(用户决定:开发阶段保持关闭)。`app/task/RunAgentStage.kt` 和 `app/task/RunToolStage.kt` 里 `reviewFinalAnswer = false`:
-   - 回答一律记为「未核实」;学习看的是交出回答后的结局判定(`LearnGate`,见 architecture §3「结果判定」),不再看核查,所以技能草稿、App 知识、经验路线、试用转正式照常发生;核查以后打开了,跑过却没通过的照样挡住;
-   - 风险审批(见 architecture §4):按全局的询问 / 自主(默认自主,见 architecture §4):询问时花钱的一步,以及工具自己声明要确认的动作(打电话、卸载 App、清 App 数据,见用户文档 modes.md)要同意;自主时都不拦,`ConfirmDecision.judge` 开头的提前返回排在「不对 ULTRON-PRO 自己动手」(`ownApp`)检查之前;
-2. **崩溃恢复的保护不全**:中断了的运行的善后(补送结果、告知用户、往对话记一轮「任务中断」)由 `RunRecovery`(`app/task/RunRecovery.kt`)做:进程被杀后用户一打开 App(`MikaApp.onCreate`)就能收到「已中断」,任务服务被销毁而进程还在时(`TaskService.onDestroy`)当场告知;是否告知过看送达账本,每个中断的运行只告知一次。连着崩的保护有了(`diag/CrashGuard.kt`,12-07):启动时数最近 10 分钟里算作出错的崩溃,到了 3 次(`CrashRecords.inCrashLoop`),这次启动就不自动拉起渠道和主动能力,开机后也不自动重新监听电脑连接,用户亲手打开 ULTRON-PRO 时再补上(`MikaApp.resumeSkippedAutoStart`)。从中间续跑不做(屏幕状态回不去),只做「中断 → 告知 → 用户重新发起」。
-3. **网页只读脚本的待办**(`core/cap/web/ReadScript.kt`,审查提出,暂不做):
-   - 判断「是不是秘密输入框」只看只读环境建起之后的变化,在那之前就被改成 text 的密码框认不出。考虑和页面脚本共用一份「曾是密码框」的记号。
-   - 「曾经是秘密输入框」只盯主文档的变化,同源 iframe、shadow root 里被改成 text 的密码框认不出;autocomplete 标着银行卡的 `<select>` 读得到选中的值;值超出框的大小时,scrollWidth、scrollHeight 能看出长度或行数。
-   - 秘密 textarea 的字:isEqualNode 能拿它或它的文本节点和页面上已有的节点比是否相同;页面给含秘密 textarea 的 output 赋过 value 以后,defaultValue 里留着赋值前的字;页面把模型拿着的文本节点挪进另一个秘密 textarea(或把 value 属性节点挪到密码框上)、写进秘密再拿掉,模型中间没在新框里读过它时还按原来的框算,读得出。
-4. **剪贴板**:网页类编辑区靠粘贴输入,安卓 12 起主屏会短暂提示「正在访问剪贴板」;验证码、证件号这类敏感文字粘贴时会在剪贴板里停留约一秒。要彻底避免需要 ULTRON-PRO 自己当输入法提交文字,改动大,暂缓。
-5. **网页任务不进经验回放**:网页的动态内容和登录态差异会让对位频繁失败,先把手机上的回放跑稳。
-6. **需要第三方账号授权的技能脚本**(云文档、地图接口等)暂不做;要做需要一个安全保存服务凭据的入口。
-7. **记忆不做云同步与导出**;以后要做,需要单独设计加密导出。
-8. **真机待验证**:内置助手的各项系统操作、助手被杀或无线调试关闭后的自动恢复、重启后的自动恢复、长时间不用后授权失效的引导、网页渲染进程崩溃、Android 13–15 上精确闹钟授权与撤权、锁屏期间的定时任务,目前主要由单测和设备测试覆盖,还需要在真机上逐项跑过。
-9. **评测的不可逆题**:默认不跑,要跑须传 `-e evalAllowIrreversible true`;每道题用新对话。发送、删除题会真的做完(只碰题目自己带标记的数据、测试账号);询问模式下下单题停在确认卡片上(`EvalHooks` 的自动回答接得上)。
-10. **以后**:任务期间调暗屏幕省电。
+1. ** final verification and approval has been restored to ** (12-21): `app/task/RunAgentStage.kt` and `app/task/RunToolStage.kt`, responding to verification results marked or unverified; risk clearance is based on global queries / (for default questions see architecture § 4): payment, telephone, external dispatch, deletion, unloading of / clean-up, change of authority, etc., must also be confirmed by users in autonomous mode, and `ownApp` checks are still valid in autonomous mode;
+2. **The protection of the collapse is incomplete.**:The aftercare of interrupted operations(Sends the results, informs the users, and writes "Defaults" to the dialogue)By `RunRecovery`(`app/task/RunRecovery.kt`)Do it.:Users open when process is killed App(`UltronProApp.onCreate`)I'll get "cut.",Mission services destroyed and process is ongoing(`TaskService.onDestroy`)On-the-spot notification;Have you been informed of the arrival of the account book?,Every interruption is only reported once. The protection of the crash is available.(`diag/CrashGuard.kt`,12-07):Recent start hours 10 I'm counting the wrong crashes in minutes.,Here we are. 3 Number of times(`CrashRecords.inCrashLoop`),This launch does not automatically pull up channels and initiatives.,And when it's on, it doesn't automatically re-interview the computer connection.,Open it with the user's own hand ULTRON-PRO And then we'll fill it in.(`UltronProApp.resumeSkippedAutoStart`)..resumed running from the middle(Screen Status Can't Go Back),Just "interrupt" → Announcements → The user re-launchs."
+3. To-do ** (`core/cap/web/ReadScript.kt`, review proposed, not done):
+   - The "Whether or not the secret input box" is only about changes in the environment that have been built after reading only, and was changed to a text password box before that. Consider sharing a "use" sign with the page script.
+   - The "Turn was a secret input box" only focuses on changes in the main document, which were changed to the text password box in the same source, iframe, shadow2KT; autocomplete, which marked the bank card, read the selected value; and the length or number of lines could be seen by scrollWidth, scrollHeight, which is the larger time when the value exceeds the frame.
+   - The word of the secret textarea: isEqualNode can compare whether it or its text node is the same as the existing node on the page; after the page assigns a value to the output containing the secret textarea, the defaultValue retains the word before the assignment; the page moves the text node held by the model into another secret textarea (or puts the value Move the attribute node to the password box), write the secret and then remove it. When the model does not read it in the new box, it is still calculated according to the original box and can be read.
+4. ** clipboard **: The web-based editing area is entered by pasting, and the Anjo 12 main screen will be short-term in warning that "the clipboard is being accessed"; the authentication code, identification number, and sensitive text pasting will be held in the clipboard for about a second. To avoid completely requiring ULTRON-PRO to submit text as input method, change it substantially, and suspend it.
+5. ** missions do not have experience replaying **: the dynamic content and login differences on the web page often fail each other, and keep the back-to-back on the phone steady.
+6. ** requires a third-party account authorization skill script, ** (mog files, map interfaces, etc.), which is not available; it needs a secure preservation service at a secure service support point.
+7. ** memory does not sync cloud and export **; future work will require a separate encryption export.
+8. ** is awaiting validation of the system operations of the built-in assistant, the automatic recovery of the assistant after the kill or wireless debugging has been closed, the automatic recovery after the restart, the guidance after the lapse of the authorization has been used for a long time, the collapse of the web-page rendering process, the precise alarm authorization and the timing of the release of the clock on Android 13-15, the lock screen, and the current tasks are mainly covered by single- and equipment tests, and run one by one on the real machine.
+7. **Memory doesn't sync and export**;I'll do it later.,Need to design a separate encryption export.
+10. **: The black screen is saved during the mission.

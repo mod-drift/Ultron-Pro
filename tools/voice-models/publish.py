@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 PACKS_FILE = HERE / "packs.json"
 CATALOG_FILE = REPO_ROOT / "app" / "src" / "main" / "assets" / "voice-models" / "catalog.json"
-DEFAULT_CACHE = Path.home() / ".cache" / "mika-voice-models"
+DEFAULT_CACHE = Path.home() / ".cache" / "ultronpro-voice-models"
 
 SCHEMA = 1
 GITHUB_REPO = "mod-drift/Ultron-Pro"
@@ -266,7 +266,7 @@ def upload_args(tag):
         "--prerelease",
         "--latest=false",
         "--title", f"Voice models ({tag})",
-        "--notes", "Offline speech-recognition model files for Mika. Not an app release; "
+        "--notes", "Offline speech-recognition model files for ULTRON-PRO. Not an app release; "
         "the app downloads these by the hashes in its bundled catalog.json.",
     ]
     return argv

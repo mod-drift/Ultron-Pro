@@ -1,10 +1,10 @@
-# 设置首页信息精简 Implementation Plan
+# Set up home page information streamlining Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 将已确认的设置首页原型落地为单行入口，同时保留所有动态状态和异常处理信息。
+**Goal:** Implement the confirmed settings homepage prototype as a single-line entry, while retaining all dynamic status and exception handling information.
 
-**Architecture:** 只修改首页 `ListRow` 调用点和成功状态卡的参数，不改共享组件。二级、三级页面继续按原样使用各自副标题。
+**Architecture:** Only modify the parameters of the homepage `ListRow` call point and success status card, and do not change the shared components. Second-level and third-level pages continue to use their respective subtitles as they are.
 
 **Tech Stack:** Kotlin、Jetpack Compose、Android Compose UI instrumentation tests。
 
@@ -12,59 +12,59 @@
 
 ## Global Constraints
 
-- 只改设置首页，不处理其他页面。
-- 保留功能、分类、导航、动态值和异常状态说明。
-- 不删除仍被其他页面使用的字符串资源。
-- 不提交代码，除非用户另行要求。
+- Only the homepage is changed and other pages are not processed.
+- Preserve functionality, classification, navigation, dynamic values, and exception status descriptions.
+- Do not delete string resources still used by other pages.
+- Do not submit code unless the user requests otherwise.
 
 ## Review Focus
 
-- 成功状态卡应变简洁，但异常状态仍有问题详情和修复动作；由现有 `statusCardTurnsIntoFixPrompt` 覆盖。
-- 所有可选入口同时出现时也不能残留静态副标题；由本任务新增测试覆盖。
-- 模型、手机操作、通知、版本、胶囊和归档等动态值不能消失；由现有状态测试和新增断言覆盖。
-- 首页点击与开关行为不能受视觉删减影响；由现有 `homeRowsOpenTheirPages` 覆盖。
-- 任务运行和其他子页的说明不能改变；通过最终 diff 限定文件与调用点，并运行整个 `SettingsScreenTest`。
+- Success status cards should be concise, but exception status still has problem details and fix actions; overridden by existing `statusCardTurnsIntoFixPrompt`.
+- Static subtitles cannot remain when all optional entrances appear at the same time; this will be covered by the new test in this task.
+- Dynamic values such as models, phone actions, notifications, versions, capsules and archives cannot disappear; they are covered by existing state tests and new assertions.
+- Home page click and switch behavior cannot be affected by visual deletions; overridden by existing `homeRowsOpenTheirPages`.
+- The description of the task run and other subpages cannot be changed; qualify the file and call site by final diff and run the entire `SettingsScreenTest`.
 
 ---
 
-### Task 1: 首页静态副标题精简
+### Task 1: Simplify the static subtitle of the homepage
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsScreen.kt:477-580,714-727`
-- Test: `app/src/androidTest/java/com/wangzan101/mika/settings/ui/SettingsScreenTest.kt`
+- Modify: `app/src/main/java/com/wangzan101/ultronpro/settings/ui/SettingsScreen.kt:477-580,714-727`
+- Test: `app/src/androidTest/java/com/wangzan101/ultronpro/settings/ui/SettingsScreenTest.kt`
 
 **Interfaces:**
-- Consumes: 现有 `SettingsContent`、`StatusSummary`、`ListRow`、`StateCard` 接口。
-- Produces: 不新增或改变任何接口；仅减少首页传入的可选副标题。
+- Consumes: Existing `SettingsContent`, `StatusSummary`, `ListRow`, `StateCard` interfaces.
+- Produces: No new interfaces are added or changed; only optional subtitles passed in from the home page are reduced.
 
-- [ ] **Step 1: 写入失败测试**
+- [ ] **Step 1: Write failure test**
 
-新增 `homeOmitsStaticEntrySubtitles`，用全部可选回调、`onPersonalStart`、`autoArchiveDays = 7` 渲染首页。断言以下文字均不存在：成功状态详情、模型目录、通话方式、微信说明、主动能力说明、任务运行目录、胶囊说明、人格说明、通知说明、个人助手复述、记忆目录、备份说明、归档说明、常用任务说明、应用访问说明、短信默认状态、高级目录。同时断言 `DeepSeek`、`可用`、`正常`、`7 天` 和版本值仍存在。
+Add `homeOmitsStaticEntrySubtitles`, with all available backswings,`onPersonalStart`、`autoArchiveDays = 7` Rendering the front page. The following language is asserted to be non-existent: details of the successful status, model catalogue, call mode, micro-letter description, active capability statement, task running directory, capsule description, personality statement, notice note, personal assistant ' s restatement, memory directory, backup statement, archive description, common mission statement, application access statement, text message default, advanced directory. `DeepSeek`、`Available`、`Normal`、`7 Oh, my God.` and version value still exists.
 
-- [ ] **Step 2: 运行测试并确认失败**
-
-Run:
-
-```bash
-ANDROID_SERIAL=A94VUT2C28001694 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.settings.ui.SettingsScreenTest
-```
-
-Expected: 新增测试因首页仍显示静态副标题而失败。
-
-- [ ] **Step 3: 实现首页精简**
-
-在 `SettingsContent` 中省略模型、AI 接打电话、微信、主动能力、任务运行、悬浮胶囊、人格、通知、启动时打开个人助手、记忆与技能、备份与数据、自动归档对话、常用任务、应用访问、短信验证码登录、高级入口的静态副标题。保留 `first`、回调、开关和 trailing 参数。`StatusSummary` 的成功分支调用 `StateCard` 时不再传 `settings_all_ready_detail`，异常分支不变。
-
-- [ ] **Step 4: 运行目标测试并确认通过**
+- [ ] **Step 2: Run the test and confirm failure**
 
 Run:
 
 ```bash
-ANDROID_SERIAL=A94VUT2C28001694 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.settings.ui.SettingsScreenTest
+ANDROID_SERIAL=A94VUT2C28001694 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.ultronpro.settings.ui.SettingsScreenTest
 ```
 
-Expected: `SettingsScreenTest` 全部通过，包括新增精简测试、原导航测试和异常状态测试。
+The new Expected: test failed because the static subheadings were still shown on the first page.
 
-- [ ] **Step 5: 检查改动范围**
+- [ ] **Step 3: Streamline the homepage**
 
-Run: `git diff --check` 与 `git diff --stat`，确认无空白错误，产品代码只改 `SettingsScreen.kt`，测试只改 `SettingsScreenTest.kt`，没有二级、三级页面改动。不提交。
+Ignored models, `SettingsContent` telephone calls, micro-mails, active capability, task running, suspension capsules, personality, notification, opening personal help, memory and skills on startup, backup and data, automated archiving dialogue, common tasks, application access, SMS login, static subheadings at advanced entrances. Keep `first`, back-up, switch and trailing parameters. `StatusSummary` 's successful branch calls `StateCard`, no more `settings_all_ready_detail`, no more unusual branch.
+
+- [ ] **Step 4: Run the target test and confirm it passes**
+
+Run:
+
+```bash
+ANDROID_SERIAL=A94VUT2C28001694 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.ultronpro.settings.ui.SettingsScreenTest
+```
+
+Expected: `SettingsScreenTest` has been fully passed, including new streamlined tests, original navigation tests and abnormalities tests.
+
+- [ ] **Step 5: Check the scope of changes**
+
+Run: `git diff --check` and `git diff --stat`, confirm that there is no error in space, that the product code is only `SettingsScreen.kt`, that the test is only `SettingsScreenTest.kt`, and that there is no second- and third-level page change.

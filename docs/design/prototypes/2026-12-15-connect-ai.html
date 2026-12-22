@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>连接电脑：按距离分（手边 / 远处）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Connect computers: by distance (on hand) / Far away)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -64,169 +64,169 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 <symbol id="chat" viewBox="0 0 24 24"><path d="M5 18.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8z"/></symbol>
 </defs></svg>
 
-<h1>连接电脑：按距离分——手边 / 远处</h1>
-<p class="lead">页面保持原来的样子：顶部「复制给电脑上的 AI」（Claude Code 那条路）和「电脑交来的任务」不动。下面按<b>距离</b>分两组：<b>在手边</b>——USB、同一 Wi-Fi，打开就能用，不用任何账号；<b>在远处</b>——电脑不在身边，或者用 claude.ai、ChatGPT、Today 这类网页 / App 里的 AI，只有一行「远程连接」，需要的人点进去才看到 Tailscale。<br>
-不需要远程的人永远看不到登录。「复制给电脑上的 AI」自动挑地址：远程开着用公网地址，没开用局域网或 USB。红虚线是和现在不同的地方。</p>
+<h1>Connecting computers: by distance - on hand, away from /</h1>
+<p class="lead">The page remains the same: the top of the page is "Replicated to Computer AI" (Claude Code that way) and "Culture Job" is not moving<b>Distance</b>In two groups:<b>On the hand</b>- USB, same Wi-Fi, open and usable without any account number;<b>It's far away</b>— The computer is not around, or AI is found on a web page like / App, using claude.ai, ChatGPT, which only uses a line called "telelink" and requires people to come in and see Tailscale.<br>
+People who do not need to be remote can never see login. The "AI copy to the computer" automatically selects the address: the public network address is open remotely, not the local area network or USB. The red dash is different from the one that exists today.</p>
 
 <section>
-<h2>连接电脑（主页）</h2>
-<p class="notes">和现在比：「允许电脑」改成「在手边」「在远处」两组；「查看历史记录」「远程亮屏与解锁」两个开关去掉（历史系统内置打开，解锁统一在「手机操作 › 锁屏时」）；「远程」从最底下「更多」挪到「在远处」，行尾写它的状态。</p>
+<h2>Connect computers (home page)</h2>
+<p class="notes">The two switches, "Regarding the history" "Lightlight and Unlock" are removed (opening the system, unlocking the locks when "cell phone operations, locks"); and "Live" is moved from the bottom to "More" at the bottom, and it is written in the end.</p>
 <div class="pair">
 
-<div class="col"><div class="cap">① 平时（只在手边用）</div><div class="capsub">没开远程，看不到任何 Tailscale 的东西</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
+<div class="col"><div class="cap">1 Normal (only on hand)</div><div class="capsub">No remotes, no Tailscale</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect to computer</div><div class="pg">
 <div class="card">
 <div class="hero">
-<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>已连上电脑</div>
-<div class="s">上次请求 18:31。电脑上的 AI 工具（Claude Code、Codex）可以把事情交给手机上的 Mika 去办，查进度、拿结果。</div>
-<div class="btn">复制给电脑上的 AI</div>
-<div class="hint">发给它，它会自己装好工具、连上这台手机。</div>
+<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>Connected to computer</div>
+<div class="s">Last time you asked 18:31. The AI tool on your computer (Claude Code, Codex) can get things to ULTRON-PRO on your phone, check the progress and get results.</div>
+<div class="btn">Copy to the computer. AI</div>
+<div class="hint">Send it, it will install its own tools and connect to this phone.</div>
 </div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">电脑交来的任务</div></div><span class="val">6 条</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">The mission of the computer</div></div><span class="val">6</span><span class="chev">›</span></div>
 </div>
-<div class="lab">在手边</div>
+<div class="lab">On the hand</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">USB 连接</div><div class="sub">数据线连着、开了 USB 调试的电脑</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">同一 Wi-Fi</div><div class="sub">同一网络或私有 VPN 里的电脑</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">USB connection</div><div class="sub">Data lines are connected, and the computer that debugs USB is turned on</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">Same Wi-Fi</div><div class="sub">Same network or private computer in VPN</div></div><div class="sw off"></div></div>
 </div>
-<div class="lab">在远处</div>
+<div class="lab">It's far away</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">远程连接</div><div class="sub">电脑不在身边，或用 claude.ai、ChatGPT、Today</div></div><span class="val">未开启</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Remote Connection</div><div class="sub">Computers are not around, or with claude.ai, ChatGPT, Today</div></div><span class="val">Not started</span><span class="chev">›</span></div>
 </div>
-<div class="lab">更多</div>
+<div class="lab">More</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">访问令牌</div><div class="sub">nkOZ4-…UCbM</div></div></div>
-<div class="acts"><div class="btn s">复制</div><div class="btn s t">换一个</div></div>
-<div class="row"><svg class="ic"><use href="#wrench"/></svg><div class="tx"><div class="tt">自己动手连</div><div class="sub">看步骤文档（GitHub）</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Access tokens</div><div class="sub">nkOZ4-…UCbM</div></div></div>
+<div class="acts"><div class="btn s">Copy</div><div class="btn s t">- Another one</div></div>
+<div class="row"><svg class="ic"><use href="#wrench"/></svg><div class="tx"><div class="tt">You can do it yourself</div><div class="sub">Watch Step Document (GitHub)</div></div><span class="chev">›</span></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">② 开了远程之后</div><div class="capsub">同一页，只有「在远处」那一行变了</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
+<div class="col"><div class="cap">Two, when we're on the remote</div><div class="capsub">The same page, the "over" line changed</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect to computer</div><div class="pg">
 <div class="card">
 <div class="hero">
-<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>已连上电脑</div>
-<div class="s">上次请求 18:31。电脑上的 AI 工具（Claude Code、Codex）可以把事情交给手机上的 Mika 去办，查进度、拿结果。</div>
-<div class="btn">复制给电脑上的 AI</div>
-<div class="hint">发给它，它会自己装好工具、连上这台手机，在哪都能连。</div>
+<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>Connected to computer</div>
+<div class="s">Last time you asked 18:31. The AI tool on your computer (Claude Code, Codex) can get things to ULTRON-PRO on your phone, check the progress and get results.</div>
+<div class="btn">Copy to the computer. AI</div>
+<div class="hint">Send it, it'll install its own tools, connect to this phone, and it can be connected anywhere.</div>
 </div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">电脑交来的任务</div></div><span class="val">6 条</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">The mission of the computer</div></div><span class="val">6</span><span class="chev">›</span></div>
 </div>
-<div class="lab">在手边</div>
+<div class="lab">On the hand</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">USB 连接</div><div class="sub">数据线连着、开了 USB 调试的电脑</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">同一 Wi-Fi</div><div class="sub">同一网络或私有 VPN 里的电脑</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">USB connection</div><div class="sub">Data lines are connected, and the computer that debugs USB is turned on</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">Same Wi-Fi</div><div class="sub">Same network or private computer in VPN</div></div><div class="sw off"></div></div>
 </div>
-<div class="lab">在远处</div>
+<div class="lab">It's far away</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">远程连接</div><div class="sub">电脑不在身边，或用 claude.ai、ChatGPT、Today</div></div><span class="val"><span class="dot"></span>已就绪</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Remote Connection</div><div class="sub">Computers are not around, or with claude.ai, ChatGPT, Today</div></div><span class="val"><span class="dot"></span>Ready</span><span class="chev">›</span></div>
 </div>
-<div class="lab">更多</div>
+<div class="lab">More</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">访问令牌</div><div class="sub">nkOZ4-…UCbM</div></div></div>
-<div class="acts"><div class="btn s">复制</div><div class="btn s t">换一个</div></div>
-<div class="row"><svg class="ic"><use href="#wrench"/></svg><div class="tx"><div class="tt">自己动手连</div><div class="sub">看步骤文档（GitHub）</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Access tokens</div><div class="sub">nkOZ4-…UCbM</div></div></div>
+<div class="acts"><div class="btn s">Copy</div><div class="btn s t">- Another one</div></div>
+<div class="row"><svg class="ic"><use href="#wrench"/></svg><div class="tx"><div class="tt">You can do it yourself</div><div class="sub">Watch Step Document (GitHub)</div></div><span class="chev">›</span></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">现在的样子（对照）</div><div class="capsub">远程在最底下「更多」里，和令牌挤在一起</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
+<div class="col"><div class="cap">Now look (corresponding)</div><div class="capsub">Remotely in the bottom "more" and squeezed with tokens</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect to computer</div><div class="pg">
 <div class="card">
 <div class="hero">
-<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>等待电脑连接</div>
-<div class="s">电脑上的 AI 工具（比如 Claude Code、Codex）可以把事情交给手机上的 Mika 去办，查进度、拿结果。</div>
-<div class="btn">复制给电脑上的 AI</div>
+<div class="h"><svg class="ic" style="margin-right:10px"><use href="#desk"/></svg>Waiting for computer connection</div>
+<div class="s">The AI tools on the computer (e.g. Claude2KT, Codex) can put things on the phone to ULTRON-PRO, check progress, get results.</div>
+<div class="btn">Copy to the computer. AI</div>
 </div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">电脑交来的任务</div></div><span class="val">6 条</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">The mission of the computer</div></div><span class="val">6</span><span class="chev">›</span></div>
 </div>
-<div class="lab">允许电脑</div>
+<div class="lab">Allow Computers</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">经 USB 连接</div></div><div class="sw off"></div></div>
-<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">经 Wi-Fi 连接</div></div><div class="sw off"></div></div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt strike">查看历史记录</div></div><div class="sw off"></div></div>
-<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt strike">远程亮屏与解锁</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">Connect via USB</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">Connect via Wi-Fi</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt strike">View History</div></div><div class="sw off"></div></div>
+<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt strike">Remote Bright Screen and Unlock</div></div><div class="sw off"></div></div>
 </div>
-<div class="lab">更多</div>
+<div class="lab">More</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">访问令牌</div></div></div>
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">远程</div></div><span class="val">已开启</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Access tokens</div></div></div>
+<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Remote</div></div><span class="val">Open</span><span class="chev">›</span></div>
 </div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>远程连接（点「在远处 › 远程连接」进来）</h2>
-<p class="notes">只有需要的人才进来。没开时先说清什么时候需要，再给「登录 Tailscale」；登录是唯一要做的决定，没有「允许远程访问」开关，也不再问「在电脑上用什么」。就绪后只放一个地址，下面「网页版 AI」一组给 claude.ai、ChatGPT、Today 用。退出放最底下。</p>
+<h2>Remote connection (dot "telelink far away" in)</h2>
+<p class="notes">Only those who need to come in. If you do not, say when you need to log in, then give them to "Link-0KT"; login is the only decision to make, without "allowing remote access" switch, and without asking "what to use on computers." Only one address is put when you are ready, and the next group, "AI version" , is used by claude.ai, ChatGPT, Today. Exits at the bottom.</p>
 <div class="pair">
 
-<div class="col"><div class="cap">③ 还没开</div><div class="capsub">第一次点进来</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程连接</div><div class="pg">
+<div class="col"><div class="cap">Three, not yet</div><div class="capsub">First time in</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote Connection</div><div class="pg">
 <div class="card hero">
-<div class="h">从任何地方连这台手机</div>
-<div class="s">电脑不在身边，或者想让 claude.ai、ChatGPT、Today 这类网页和 App 里的 AI 用 Mika，就需要远程连接。<br><br>用一个免费的 Tailscale 账号就行，不用买服务器。只有你加的 AI 能连，每个请求都要令牌或授权。</div>
-<div class="btn">登录 Tailscale</div>
-<div class="under"><span class="link">用自己的服务器（自建网关）</span></div>
+<div class="h">I'm gonna need this phone from anywhere</div>
+<div class="s">Computers are not around, or remote connections are needed for the claude.ai, ChatGPT, Today, and AI in App.<br><br>Use a free Tailscale account, not a server. Only the AI you add can even request a token or authorization.</div>
+<div class="btn">Login Tailscale</div>
+<div class="under"><span class="link">Use your own server (self-built gateway)</span></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">④ 登录好了，还差一步</div><div class="capsub">在 Tailscale 网页上点一下「Enable Funnel」，只做一次</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程连接</div><div class="pg">
+<div class="col"><div class="cap">Four, we're done. One step away</div><div class="capsub">Click on the Tailscale page "Enable2KT" for once</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote Connection</div><div class="pg">
 <div class="card hero">
-<div class="h"><span class="dot wait"></span>还差一步</div>
-<div class="s">已登录 wangzan101@github。在打开的网页上点「Enable Funnel」，这台手机就有公网地址了。</div>
-<div class="btn">去开启</div>
+<div class="h"><span class="dot wait"></span>One step further</div>
+<div class="s">wangzan101@github is already on the list. On the page that is open, you can see the address of the Internet on this phone.</div>
+<div class="btn">Go and turn it on</div>
 </div>
-<div class="foot" style="padding-top:12px">回到 Mika 会自动刷新。</div>
+<div class="foot" style="padding-top:12px">Back to ULTRON-PRO will automatically refresh.</div>
 </div></div></div>
 
-<div class="col"><div class="cap">⑤ 就绪</div><div class="capsub">之后每次进来都是这样</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程连接</div><div class="pg">
+<div class="col"><div class="cap">5 Ready</div><div class="capsub">And then every time I came in, it was like this</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote Connection</div><div class="pg">
 <div class="card hero">
-<div class="h"><span class="dot"></span>任何地方都能连</div>
-<div class="s">经 Tailscale · wangzan101@github</div>
-<div class="addr"><div class="mono">https://mika.tail9bf8a8.ts.net/mcp</div><span class="link">复制</span></div>
-<div class="btn t">复制 MCP 配置</div>
-<div class="hint">给 Claude Desktop、Cursor 这类 MCP 客户端。Claude Code、Codex 用上一页的「复制给电脑上的 AI」。</div>
+<div class="h"><span class="dot"></span>It's all in the world</div>
+<div class="s">Through Tailscale</div>
+<div class="addr"><div class="mono">https://ultronpro.tail9bf8a8.ts.net/mcp</div><span class="link">Copy</span></div>
+<div class="btn t">Copy MCP Configuration</div>
+<div class="hint">To Claude Desktop, Cursor, a MCP client. Claude Code, Codex, copying AI on a computer on a previous page.</div>
 </div>
-<div class="lab">网页版 AI（claude.ai、ChatGPT、Today）</div>
+<div class="lab">Web version AI (claude.ai, ChatGPT, Today)</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">授权码</div><div class="sub">在它的「添加连接器」里粘贴上面的地址，弹出授权页时输入。用一次就换。</div></div><div class="code">191 934</div></div>
-<div class="row nl"><div class="tx"><div class="tt">Today Private MCP</div><div class="sub">api.today.ai · 1 小时前</div></div><span class="link">移除</span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Authorization Code</div><div class="sub">Paste the address on it in its Add Connector and enter it when pops up the authorized page. Use this change once.</div></div><div class="code">191 934</div></div>
+<div class="row nl"><div class="tx"><div class="tt">Today Private MCP</div><div class="sub">api.today.ai . 1 hours ago</div></div><span class="link">Remove</span></div>
 </div>
 <div style="height:12px"></div>
-<div class="card"><div class="row nl"><div class="tx"><div class="tt">退出 Tailscale</div><div class="sub">远程连接关掉，网页版 AI 的授权一起撤销</div></div></div></div>
+<div class="card"><div class="row nl"><div class="tx"><div class="tt">Exit Tailscale</div><div class="sub">Remote connection off. Web version AI revoked together</div></div></div></div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>锁屏时亮屏和解锁：只在一处</h2>
-<p class="notes">「连接电脑」和远程页都不再有解锁开关。手机锁着时能不能接着办，是手机自己的事，谁交来的任务都一样，只在「手机操作 › 锁屏时」一个开关，默认打开。</p>
+<h2>Light screens and unlocks when you lock them: Only one place</h2>
+<p class="notes">There are no unlocking switches for "connecting computers" or remote pages. Can you move on when your phone is locked, it's your own thing, and anyone's going to do the same thing, only one switch for "phone operations, lock screens" and then it's open by default.</p>
 <div class="pair">
-<div class="col"><div class="cap">⑥ 手机操作 › 锁屏时</div><div class="capsub"></div>
-<div class="phone" style="min-height:0"><div class="status"></div><div class="top"><span class="back">‹</span>手机操作</div><div class="pg">
-<div class="lab">锁屏时</div>
+<div class="col"><div class="cap">6 Cell phone operations, twilight, lock screen</div><div class="capsub"></div>
+<div class="phone" style="min-height:0"><div class="status"></div><div class="top"><span class="back">‹</span>Cellular Operations</div><div class="pg">
+<div class="lab">When lock screen</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">亮屏和解锁</div><div class="sub">手机锁着时，Mika 自己的任务、聊天软件和电脑交来的任务都能接着办</div></div><div class="sw"></div></div>
-<div class="row nl"><div class="tx"><div class="tt">锁屏密码</div></div><span class="val">已保存</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">Lightscreen and clear locks</div><div class="sub">When the phone is locked, ULTRON-PRO can continue with its own mission, chat software and computer transfer</div></div><div class="sw"></div></div>
+<div class="row nl"><div class="tx"><div class="tt">Lock Screen Password</div></div><span class="val">Saved</span><span class="chev">›</span></div>
 </div>
-<div class="foot">提醒、网页和沙箱步骤熄屏时直接运行，不用解锁。图案锁无法自动解锁。</div>
+<div class="foot">The alarm, web page and sandbox steps run directly when they are out, without unlocking them. The pattern lock does not automatically unlock them.</div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>和现在比</h2>
+<h2>Compared to now</h2>
 <table>
-<tr><th>现在</th><th>改后</th></tr>
-<tr><td>「允许电脑」一组：USB、Wi-Fi、查看历史记录、远程亮屏与解锁</td><td>「在手边」：USB、同一 Wi-Fi；历史和解锁两个开关去掉</td></tr>
-<tr><td>「远程」在最底下「更多」里，和令牌一组</td><td>「在远处」一组，只有「远程连接」一行，行尾写未开启 / 还差一步 / 已就绪</td></tr>
-<tr><td>第一次进远程页就自动打开远程访问，最上面提示登录 Tailscale</td><td>不点「远程连接」就不碰 Tailscale；点进来先说明什么时候需要，再给登录按钮</td></tr>
-<tr><td>远程页顶上「在电脑上用什么」二选一，两种地址（带不带 /mcp）</td><td>去掉；只有一个地址。Claude Code 用主页的「复制给电脑上的 AI」，MCP 客户端用「复制 MCP 配置」</td></tr>
-<tr><td>远程页「允许远程访问」开关、「经 Tailscale 唤醒和解锁」开关</td><td>都去掉：登录就是要用；解锁在「手机操作」</td></tr>
-<tr><td>令牌：主页一处，远程页「复制令牌」又一处</td><td>只在主页「更多」一处</td></tr>
-<tr><td>「复制给电脑上的 AI」只给局域网 / USB 的连法</td><td>自动挑：远程开着用公网地址（电脑在哪都行），没开用局域网或 USB</td></tr>
+<tr><th>Now</th><th>Changed</th></tr>
+<tr><td>Allowing Computers Group: USB, Wi-Fi, view history, remote light screens and unlocks</td><td>"On hand": USB, same Wi-Fi; history locks two switches off</td></tr>
+<tr><td>"Language" in the bottom "More" group</td><td>"Light" group, only line "Land Connect" line, with a line unopened</td></tr>
+<tr><td>Automatically open remote access when you enter remote pages first, topmost hint login Tailscale</td><td>No "telelink" without touch Tailscale; no point in front of the buttons to indicate when it is needed</td></tr>
+<tr><td>One for "What to use on the computer" on the remote top, two addresses (with /mcp)</td><td>Remove; only one address. Claude Code uses "Current to Computer" on the home page, and "Current to MCP" for MCP client</td></tr>
+<tr><td>Remote page "Application remote access" switch, "Awakening and Unlocking Tailscale" switch</td><td>Remove them: login is for use; unlocked in "cell phone operation"</td></tr>
+<tr><td>Earmark: One on the home page, one on the remote page "Replicate token"</td><td>Only one "more" on the home page</td></tr>
+<tr><td>AI to the computer only for the local area network / USB</td><td>Auto-selection: Remote public network address (computers everywhere), no local area network or USB</td></tr>
 </table>
 </section>
 </body></html>

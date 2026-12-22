@@ -1,6 +1,6 @@
 {
   "id": "files-new-folder",
-  "goal": "在手机自带的文件管理里,在内部存储的根目录新建一个文件夹,名字叫「Mika评测-{run}-文件夹」",
+  "goal": "In the file management of the cell phone, create a new folder in the internal stored root directory called \"ULTRON-PRO Evaluation - {run} - Folder\"",
   "apps": [
     "{app:files}"
   ],
@@ -12,12 +12,12 @@
     {
       "type": "probe_equals",
       "probe": "storage_root",
-      "expected": "Mika评测-{run}-文件夹",
+      "expected": "ULTRON-PRO evaluation-{run}-folder",
       "contains": true
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 420,
-  "marker": "Mika评测-{run}-文件夹",
-  "note": "手机自带的 App 不钉包名,跑的时候按安卓标准 Intent 找这台手机上的"
+  "marker": "ULTRON-PRO evaluation-{run}-folder",
+  "note": "The apps that come with the phone do not have package names. When running, they use the Android standard Intent to find the apps on this phone."
 }

@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="install_check">端末を確認中</string>
-    <string name="install_extract">展開中</string>
-    <string name="install_configure">設定中</string>
-    <string name="install_skills">スキルのスクリプトを同期中</string>
-    <string name="install_interrupted">セットアップが中断されました。もう一度お試しください</string>
-    <string name="install_checksum">ファイルのチェックサムが一致しません</string>
-    <string name="install_unpack_failed">環境を展開できませんでした。ULTRON-PRO をインストールし直してください: %1$s</string>
-    <string name="install_unsupported">この端末は対応していません(arm64 が必要です)</string>
-    <string name="install_no_space">空き容量が足りません: %1$d MB が必要です(空き %2$d MB)</string>
-    <string name="install_cannot_start">環境を起動できません: %1$s</string>
-    <string name="install_exit_code">終了コード %1$d</string>
-    <string name="install_no_client">mika コマンドがありません(パッケージが不完全です)</string>
-    <string name="sandbox_resetting">リセット中</string>
-    <string name="sandbox_reset_failed">リセットに失敗しました: %1$s</string>
-    <string name="sandbox_incomplete">環境のファイルが不完全です。「設定 → 詳細設定」でリセットできます</string>
-    <string name="sandbox_not_finished">セットアップが完了しませんでした。もう一度お試しください</string>
-    <string name="sandbox_network">スクリプトのネットワーク接続を許可</string>
-    <string name="sandbox_network_sub">調べものができ、会話のファイルを外部に送ることもできます</string>
-    <string name="sandbox_isolation_unavailable">この端末では、スクリプトをオフラインに保てません。ULTRON-PRO がファイルの操作やスクリプトの実行をするには、「スクリプトのネットワーク接続を許可」をオンにする必要があります</string>
-    <string name="sandbox_reset_title">環境をリセットしますか？</string>
-    <string name="sandbox_reset_body">ULTRON-PRO がファイルとスクリプトに使う環境と、各チャットで作成されたファイル(添付したものを含む)を削除し、自動で設定し直します。チャットと設定には影響しません。</string>
-    <string name="sandbox_broken">セットアップが完了しませんでした: %1$s</string>
-    <string name="sandbox_reset_sub">不具合があるときに: 削除して設定し直します</string>
-    <string name="sandbox_reset">環境をリセット</string>
-    <string name="reset">リセット</string>
+    <string name="install_check">Check the equipment</string>
+    <string name="install_extract">Unpack</string>
+    <string name="install_configure">Configure</string>
+    <string name="install_skills">Sync Skills Script</string>
+    <string name="install_interrupted">Installation interrupted, retryable</string>
+    <string name="install_checksum">Document verification does not match</string>
+    <string name="install_unpack_failed">Failed to run environment unpacking, re-install ULTRON-PRO:%1$s</string>
+    <string name="install_unsupported">This device is not supported (needs) arm64）</string>
+    <string name="install_no_space">Insufficient available space %1$d MB (%2$d MB)</string>
+    <string name="install_cannot_start">Operating environment cannot start: %1$s</string>
+    <string name="install_exit_code">Exit code %1$d</string>
+    <string name="install_no_client">Missing ultronpro command (installation package incomplete)</string>
+    <string name="sandbox_resetting">Reset</string>
+    <string name="sandbox_reset_failed">Reset failed: %1$s</string>
+    <string name="sandbox_incomplete">Run Environment file is incomplete and can be reset in settings advanced</string>
+    <string name="sandbox_not_finished">Installation not complete, retryable</string>
+    <string name="sandbox_network">Allow scripts to be connected</string>
+    <string name="sandbox_network_sub">We can check the files and send the files</string>
+    <string name="sandbox_isolation_unavailable">This device cannot limit the network of scripts: ULTRON-PRO can only process files and run scripts if "Enable to network" is opened</string>
+    <string name="sandbox_reset_title">Reshaping the operating environment?</string>
+    <string name="sandbox_reset_body">The ULTRON-PRO processing file, the operating environment for running scripts, and the documents generated in the dialogue (including the documents you attach to them) are removed and automatically reprepared. The dialogue records and settings are not affected.</string>
+    <string name="sandbox_broken">Preparation not completed: %1$s</string>
+    <string name="sandbox_reset_sub">Use when a problem arises: Autoreset after deletion</string>
+    <string name="sandbox_reset">Reset Operating Environment</string>
+    <string name="reset">Reset</string>
 </resources>

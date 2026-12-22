@@ -1,63 +1,63 @@
-# 备份与数据（设置 › 备份与数据）
+# Backup & Data (Settings › Backup & Data)
 
-把全部数据导出成一个普通 ZIP 文件，或从这样的文件恢复。ZIP 有意不加密：它就是一个交给新安装的普通文件。
+Export all data to a normal ZIP file, or restore it from one of these files. ZIP intentionally does not encrypt: it is a normal file that is handed over to the newly installed.
 
-## 为什么需要备份
+## Why backup is needed
 
-密钥类数据（API Key、账号令牌、代理密码、解锁凭据等）用 AndroidKeyStore 的密钥做 AES-GCM 加密，卸载会让这些密钥失效，所以原样拷文件到签名不同的新安装上读不出来。导出只能在旧安装还在的时候做：只有它手里的 KeyStore 密钥能解开它们。
+Key-type data (API Key, account numbers, proxy passwords, unlocked documents, etc.) are encrypted with AndroidKeyStore keys, unmounting them will render them invalid, so the original file cannot be read on the new installation in which the signature is different. The export can only be done while the old installation is still in place: only the KeyStore key in its hand can unseparate them.
 
-## 安卓系统备份和换机迁移
+## Android system backup and device migration
 
-不是秘密的数据（对话、记忆和用户画像、任务摘要、主动能力的话题、联系人和归纳、通话记录、通话人设、模板和规则、技能、设置等）明文存在本机，随安卓的系统备份和换机时的设备迁移一起带到新手机（`AndroidManifest.xml` 里 `allowBackup`，规则见 `res/xml/data_extraction_rules.xml`，安卓 11 及以下用 `res/xml/backup_rules.xml`）。这些数据以前也用 KeyStore 加密，升级后第一次启动时改写成明文、删掉旧密钥（`PlainData`）。
+This is not a secret data (dialogue, memory and user portrait, task summary, active topic, contact and summary, call logs, caller settings, templates and rules, skills, settings, etc.) that is explicitly available and is being taken to a new mobile phone (`AndroidManifest.xml`, `allowBackup`, `res/xml/data_extraction_rules.xml`, Andre 11 and below). These data were also encrypted by KeyStore, which was changed to a clear and deleted key when it was first upgraded.
 
-系统备份不带：上面那些密钥类数据（换机后重新填）、通知原文（加密、最多留两天）、通话录音、Linux 沙箱、离线语音包、文件库附件、WebView 数据；云备份另外不带运行记录（有大小上限），设备迁移带。要连密钥一起带走，用下面的导出。
+The system backup is not: the key data (refilled after re-entry), the original notice (encrypted, two days maximum), the call recording, the Linux sandbox, the offline voice pack, the file library attachment, the WebView data; the cloud backup is not accompanied by running records (with an upper limit) and equipment is moved. The key is taken together and exported with the following.
 
-## 做了什么
+## What did
 
-`BackupEngine` 遍历 App 的 files 目录和 SharedPreferences，用各自的 KeyStore 密钥解开每个加密文件，把明文和一份 `manifest.json`（备份格式版本 1）打进一个 ZIP。导入先校验整个 ZIP（清单、版本、条目列表、路径），再用新安装的 KeyStore 密钥把每个密钥类数据重新加密。
+`BackupEngine`'s files directory and SharedPreferences, untrace each encrypted file with their respective KeyStore keys, and send the message and a `manifest.json` (back-up format version 1) into one ZIP. Import first to verify the whole ZIP (list, version, entry list, path) and re-encode each key with the newly installed KeyStore key.
 
-## 备份里有什么
+## What’s in the backup
 
-files 目录和 SharedPreferences 里除下面列出的目录以外的全部内容，包括：
+All files directories and SharedPreferencess except for the following directories, including:
 
-- 服务商和模型密钥、聊天、人格、技能、记忆、任务运行记录（不含截图）、主动服务数据、定时计划。
-- 小应用及其数据（导出前先把每个小应用的数据库写回磁盘）。
-- 绑定的渠道账号：微信、Telegram、Discord、Slack。
-- 连接用的凭据：电脑连 ULTRON-PRO MCP 服务用的 token、中转配对、MCP 服务器的凭据、网络代理和容器代理设置。
-- 设备解锁凭据（设过的话，ULTRON-PRO 用来解锁手机的 PIN 或密码）和项目环境变量。
-- 设置，包括联网搜索/网页读取的密钥、语音账号、通话记录和通话设置、设备目录设置和 App 语言。
+- Service provider and model keys, chat, personality, skills, memory, task running records (excluding screenshots), active service data, and scheduled plans.
+- Mini applications and their data (write the database of each mini application back to disk before exporting).
+-Bound channel accounts: WeChat, Telegram, Discord, Slack.
+- Credentials for connection: token for connecting the computer to the ULTRON-PRO MCP service, relay pairing, MCP server credentials, network proxy and container proxy settings.
+- Device unlock credentials (the PIN or password that ULTRON-PRO uses to unlock the phone, if set) and project environment variables.
+- Settings, including keys for Internet search/web reading, voice accounts, call history and call settings, device directory settings, and app language.
 
-以上内容在 ZIP 里都是明文。
+The above is all well stated in ZIP.
 
-## 备份里没有什么
+## There is nothing in the backup
 
-- 体积大或只对这台手机有意义、有意不备份的目录（`BackupEngine.excludedDirs`；导入时新安装上的这些目录也原样保留）：
-  - `sandbox`：沙箱工作区；
-  - `library-attachments`：文件库附件；
-  - `voice-models`：离线语音包（恢复后重新下载）；
-  - `call-recordings`：通话录音；
-  - `runs/*/screens`：每次任务运行存下的截图（运行记录本身会备份）。
-- 无线调试配对（不在 files 目录里；导入后重新配对）和无障碍服务开关（到 Android 设置里重新打开）。
-- 缓存和 WebView 数据（Cookie、网站存储）：它们不在 files 目录里。
+- Directories that are large or meaningful only to this phone and are intentionally not backed up (`BackupEngine.excludedDirs`; these directories on the new installation are also retained as they are when importing):
+  - `sandbox`: sandbox workspace;
+  - `library-attachments`: file library attachments;
+  - `voice-models`: offline voice package (re-download after recovery);
+  - `call-recordings`: call recording;
+  - `runs/*/screens`: Screenshots saved each time the task is run (the running record itself will be backed up).
+- Wireless debugging pairing (not in the files directory; pair again after importing) and accessibility service switch (go to Android settings and turn it back on).
+- Cache and WebView data (cookies, website storage): they are not in the files directory.
 
-解不开的服务商密钥或加密的偏好值会被跳过（在清单里记成 `skippedProviderKeys` / `skippedPrefs`），导出照常完成，页面会说跳过了几项。其他加密文件解不开时整次导出失败。
+The unsolved service key or encryption preference is overwritten (in the list) `skippedProviderKeys` / `skippedPrefs`) The export is done as usual, and the page says that several jumps have been made. Other encrypted files fail to unopen.
 
-## 限制
+## Limitations
 
-- **128 MB 上限。** 导出的数据超过 128 MB 时报错停止；导入也拒绝内容超过 128 MB 的 ZIP（写入任何东西之前要把整个备份读进内存校验）。
-- **拒绝更新版本的备份。** 比当前安装更新的 ULTRON-PRO 导出的备份不导入，页面提示先升级 ULTRON-PRO。格式版本不认识的备份也拒绝。
-- **全部替换。** 这台安装上已有聊天或服务商时，导入要确认「全部替换」；备份里没有的文件会被删掉（上面不备份的目录除外）。
-- **覆盖同名文件。** 没有聊天和服务商，但备份里有文件会盖掉本机已有、内容不同的文件时（偏好按值比，其余文件按明文比），导入要确认「导入并覆盖」；只换备份里有的文件，本机独有的保留。本机损坏的偏好也算不同，可以确认后用备份恢复。App 自己也会写一些状态（时区、更新检查记录等），所以在用过的手机上、包括刚装好的新手机上恢复备份，通常会问这一次。
+- **128 MB limit. ** An error will occur if the exported data exceeds 128 MB; the import will also reject ZIPs whose content exceeds 128 MB (the entire backup must be read into memory for verification before writing anything).
+- **Reject backups of newer versions. ** The exported backup of ULTRON-PRO that is newer than the current installation will not be imported, and the page prompts to upgrade ULTRON-PRO first. Backups whose format version is not recognized are also rejected.
+- ** is replaced. When a chat or service is already installed on this table, import to confirm "Replacement"; files that are not available in the backup are deleted (except for directories not backed up on them).
+- ** covers files with the same name. ** does not have chats and service providers, but when there are files in the backup that cover documents with different content (value-based, and the rest of the files are specified), import to confirm "import and overwhelm " ; only to change the files in the backup, which is uniquely reserved. The preferences of this machine are different, and can be confirmed and restored with backup. App also writes some status (time zone, updated check records, etc.) so it is restored on used mobile phones, including newly loaded new ones, usually once.
 
-ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享、导入后删除。不会上传到任何地方。
+All key contents in ZIP are clear. The page reminds users to keep them safe, not share them, and then delete them after import. They are not uploaded anywhere.
 
-## 导入之后
+## After importing
 
-服务商、聊天和记忆在启动时读一次并缓存在内存里，所以恢复的数据要重启后才生效。导入对话框提供关闭 App 的按钮；用户重新打开 App、重新配对无线调试、重新打开无障碍服务。
+Service providers, chats and memories are read once on startup and are slowly in memory, so the restored data is only valid after restarting. The import dialogue box provides a button to close App; users reopen App, rebug the wireless debugging, and re-open the accessibility service.
 
-## 代码
+## code
 
-- `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`：ZIP 引擎、不备份的目录、加密文件登记、大小上限和清单。纯 JVM，不用 Android API，单测用假的 `KeyCipher` 跑。
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值的唯一登记表（整个值是密文，或 JSON 对象里每个值是密文），以及导出时解密、导入时重新加密的 XML 转换。
-- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；导入时按引擎要求确认「全部替换」或「导入并覆盖」）。
-- `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`：两把不同密钥的往返、损坏的 ZIP、未来的格式版本、覆盖已有数据导入。
+- `app/src/main/java/com/wangzan101/ultronpro/backup/BackupEngine.kt`: ZIP engine, directories not backed up, encrypted file registration, size limit and manifest. Pure JVM, no Android API is used, single test is run with fake `KeyCipher`.
+- `app/src/main/java/com/wangzan101/ultronpro/backup/BackupPrefs.kt`: A unique registration table of SharedPreferences values stored in base64 ciphertext (the entire value is ciphertext, or each value in the JSON object is ciphertext), as well as XML conversion for decryption when exporting and re-encryption when importing.
+- `app/src/main/java/com/wangzan101/ultronpro/backup/ui/BackupScreen.kt`: Set the page (exported by the System File Selector; confirmed " All Replace " or " Import and Overwrite " when importing as required by the engine).
+- `app/src/test/java/com/wangzan101/ultronpro/backup/BackupEngineTest.kt`: Round trip of two different keys, corrupted ZIP, future format version, overwriting existing data import.

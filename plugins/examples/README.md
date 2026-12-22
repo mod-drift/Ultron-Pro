@@ -1,45 +1,45 @@
-# 插件示例
+# Plug-in example
 
-这两个示例都以飞书为例，分别对应插件系统的两类形态：
+Both examples are given in the Flying Book, which corresponds to two types of plugin system:
 
-| 目录 | 形态 | 现在能做什么 | 依赖 |
+| Contents | Form | What can I do now? | Dependency |
 |---|---|---|---|
-| [`com.example.feishu/`](com.example.feishu/) | capability pack（能力包） | `manifest.json` 是纯技能插件，可以直接装；`manifest.full.json` 加了一个 webhook 工具，是旧形状，现在装不上（见下） | 技能；工具 |
-| [`com.example.feishu-connector/`](com.example.feishu-connector/) | connector（外部连接器） | 只是 manifest 形状样例，展示安装指引/命令/状态字段；不运行 App 内代码，App 现在不收 `kind: "connector"` | — |
+| [`com.example.feishu/`](com.example.feishu/) | capability pack (Capacity Pack) | `manifest.json` is a purely skilled plugin that can be installed directly; `manifest.full.json` added a webhook tool, which is old shape and is not available (see below) | Skills; tools |
+| [`com.example.feishu-connector/`](com.example.feishu-connector/) | connector (external connector) | Only a manifest shape sample showing the installation guidance for / command / status field; no App in code, App not accept `kind: "connector"` now | — |
 
-## 和官方飞书连接器的关系
+## Relationship with the official Feishu connector
 
-官方飞书连接器跑在电脑上（`mika-feishu` / `/api/v1`），负责把飞书私聊转成 Mika 任务、再把结果发回飞书。按规格，它属于 `kind: "connector"`，**不把代码搬进 App**。
+Official book connectors run on computers (`ultronpro-feishu` /T2KT) to convert the book into a ULTRON-PRO mission and send back the results. As required, it belongs to `kind: "connector"`, ** does not move the code into App**.
 
-`com.example.feishu/` 是另一条路：一个装在 App 里的能力包，提供飞书操作技能，并可选用自定义机器人 webhook 直接发消息。两者可以并存：
+`com.example.feishu/` is another route: a capacity package loaded in App, which provides flying book skills and selects a custom robot to send a direct message to webhook. Both can be added to:
 
-- 私聊消息由电脑端连接器接进来；
-- 定时提醒、群通知这类「主动发一条」用能力包里的 webhook 工具；
-- 读消息、回消息仍走手机上的飞书 App 或连接器。
+- Private chat messages are received through the computer connector;
+- The webhook tool in the "proactive" capability kit is regularly reminded and the group is informed
+- Read and reply to messages using the Feishu App or connector on your phone.
 
-## 安装技能版
+## Install skill version
 
-1. 生成 zip：
+1. Generate zip:
 
    ```bash
    python plugins/examples/com.example.feishu/build.py
    ```
 
-   产物在 `plugins/examples/com.example.feishu/dist/com.example.feishu-skill-0.1.0.zip`。
+   The product is in `plugins/examples/com.example.feishu/dist/com.example.feishu-skill-0.1.0.zip`.
 
-2. 在 App 里打开 设置 › 高级 › 插件 › 安装插件，选这个 zip。
-3. 启用后，下一次任务里 `skill_search` 能搜到 `com.example.feishu/feishu`，`skill_read` 能读，正文前会带「第三方插件技能」标记。
+2. Opens the Settings for Advanced Plugin Plugin in App. Select this zip plugin.
+3. When enabled, `skill_search` can find `com.example.feishu/feishu`, `skill_read` can read and the main text will be marked with "third party plugin skills".
 
-## 工具版
+## Tool version
 
-App 已经支持插件带工具（官方插件 [`mika.translate`](../mika.translate/) 就是一个能装的工具插件，照它写）。`build.py` 同时生成的 `com.example.feishu-full-0.2.0.zip` 还是早期写的形状，现行校验会拒收：工具脚本必须是 `.sh`（`script_not_sh`，示例是 `send.py`），权限只认 `run-scripts`、`rewrite-prompt`（`invalid_permission`，示例写的是 `sandbox.run`、`network`）。要让它能装，按 `mika.translate` 的写法把脚本换成 `.sh`、权限换成 `run-scripts`。
+App has supported plugin-loading tools (official plugin KK0KL is a tool plugin that can be installed. `build.py` is also a form of `com.example.feishu-full-0.2.0.zip` that is created at the same time, and is also written earlier. Current verifications reject: tool scripts must be `.sh` (`script_not_sh`, for example `send.py`), with only `run-scripts`, `rewrite-prompt` (`invalid_permission`, for example `sandbox.run`, `network`). To be able to load, replace scripts with `.sh`, with permission to `run-scripts`, using the `ultronpro.translate` writing method.
 
-## connector 样例
+## connector sample
 
-`com.example.feishu-connector/manifest.json` 里的 `installDocs`/`command`/`statusApi` 来自计划中的形状。官方飞书连接器已经在仓库里（[`companions/mika-feishu`](../../companions/mika-feishu/)，用法见 [`docs/feishu.md`](../../docs/feishu.md)），走电脑端 `/api/v1`，不经插件安装。校验器只接受 `kind: "capability"`，所以这份样例不能安装，只作形状参考。
+`installDocs`/`command`/`statusApi`KTK from the shape of the plan. The official flybook connection is already in the warehouse ([`companions/ultronpro-feishu`](../../companions/ultronpro-feishu/), LD1KL), taking the computer to the `/api/v1` without plugins. The checker accepts `kind: "capability"` only, so this example cannot be installed and only used for shape reference.
 
-## 安全约定
+## Security Agreement
 
-- 技能和工具都不能改 App 全局设置、模型/Key、个人技能或其他插件的数据。
-- webhook、secret 不应写进日志或对话；示例工具从参数读取。
-- 示例只调用飞书官方自定义机器人域名；脚本不重试、不跟随任意跳转。
+- Neither skills nor tools can change App global settings, model/Key, personal skills or other plug-in data.
+- webhook, secret should not be written to logs or conversations; sample tools read from parameters.
+- Example: Only the official robotic domain name of the flybook is called; scripts do not retest and follow random jumps.

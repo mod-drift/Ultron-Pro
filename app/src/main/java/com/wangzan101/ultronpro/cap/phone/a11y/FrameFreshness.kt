@@ -1,0 +1,33 @@
+package com.wangzan101.ultronpro.cap.phone.a11y
+
+/**
+ * Freshness of the Agent screen (frame time, see [AgentDisplay.lastFrameAt]): the screen handed to the model after starting an App must come from the rendering frame after the start.
+ * Compare the timestamp of the virtual screen producer with the homologous monotonic clock (nanoseconds) recorded at startup to avoid releasing old frames that have been queued before startup and read after startup.
+ * Wait budgets are individually timed in milliseconds.
+ * The clock, wait, and latest frame time are all injected by the caller to facilitate testing on the JVM (same as [StillFrameRead]).
+ */
+internal object FrameFreshness {
+    /** The upper limit of the first frame after this startup at the end of startup: most of the first frame of cold startup and startup page animation are within this. */
+    const val FRAME_WAIT_MS = 1_500L
+    const val POLL_MS = 60L
+
+    /** Return true when the frame is later than [since]; return false when there is still no frame by [timeoutMs] (or there has been no frame). */
+    suspend fun awaitNewFrame(
+        now: () -> Long, sleep: suspend (Long) -> Unit, frameAt: () -> Long?, since: Long, timeoutMs: Long = FRAME_WAIT_MS,
+    ): Boolean {
+        val deadline = now() + timeoutMs
+        while (true) {
+            if ((frameAt() ?: 0L) > since) return true
+            if (now() >= deadline) return false
+            sleep(minOf(POLL_MS, deadline - now()))
+        }
+    }
+
+    /** Can the latest existing frame be handed over to the model at this moment: [Fresh] Yes; [Guarded] means there is no new frame after startup, and the old frame will not be given. */
+    fun serve(frameAt: () -> Long?, since: Long?): Serve = when {
+        since == null || (frameAt() ?: 0L) > since -> Serve.Fresh
+        else -> Serve.Guarded
+    }
+
+    enum class Serve { Fresh, Guarded }
+}

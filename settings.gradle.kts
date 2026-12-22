@@ -1,6 +1,6 @@
-// Maven Central 对 GitHub Actions 会限流(429)。Gradle 只在 404 时换下一个仓库,限流时不会兜底,
-// 所以 CI 上先走 Maven Central 的 GCS 镜像;本机照旧先走 Maven Central,镜像只在找不到时兜底(有的网络连不上 GCS)。
-// settings 里 pluginManagement 先于别的块单独求值,两处各自判断。
+// Maven Central for GitHub Actions is restricted. Gradle will only switch to a warehouse at 404, and will not go down when the flow is limited
+// So CI goes first on the Maven Central mirror; this machine goes first on the Maven Central, and the mirror ends only when it is not found (some networks are not connected to GCS).
+// pluginManagement in settings starts with a separate request for value from the other block, and is judged separately.
 pluginManagement {
     val gcs = "https://maven-central.storage-download.googleapis.com/maven2/"
     val ci = System.getenv("CI") == "true"
@@ -23,5 +23,5 @@ dependencyResolutionManagement {
         if (!ci) maven(gcs)
     }
 }
-rootProject.name = "Mika"
+rootProject.name = "Ultron-Pro"
 include(":core", ":app")

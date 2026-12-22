@@ -1,0 +1,168 @@
+package com.wangzan101.ultronpro.capsule.ui
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import com.wangzan101.ultronpro.ui.components.Hairline
+import com.wangzan101.ultronpro.ui.theme.UltronProType
+import com.wangzan101.ultronpro.assistant.ui.AssistantRoleRow
+import com.wangzan101.ultronpro.i18n.tr
+import com.wangzan101.ultronpro.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import com.wangzan101.ultronpro.settings.FeatureFlags
+import androidx.compose.foundation.layout.size
+import com.wangzan101.ultronpro.ui.components.UltronProSwitch
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.wangzan101.ultronpro.capsule.CapsuleCardScale
+import com.wangzan101.ultronpro.capsule.CapsuleIdleOpacity
+import com.wangzan101.ultronpro.capsule.CapsuleMode
+import com.wangzan101.ultronpro.capsule.CapsuleTileService
+import com.wangzan101.ultronpro.ui.components.FooterNote
+import com.wangzan101.ultronpro.ui.components.GroupCard
+import com.wangzan101.ultronpro.ui.components.GroupLabel
+import com.wangzan101.ultronpro.ui.components.ListRow
+import com.wangzan101.ultronpro.ui.components.PageScaffold
+import com.wangzan101.ultronpro.ui.components.RadioRow
+import com.wangzan101.ultronpro.ui.components.RowChevron
+import com.wangzan101.ultronpro.ui.components.RowValue
+import com.wangzan101.ultronpro.settings.ui.SettingsFocusKey
+import com.wangzan101.ultronpro.ui.components.focusHighlightTarget
+import com.wangzan101.ultronpro.ui.theme.UltronProIcons
+import com.wangzan101.ultronpro.ui.theme.UltronProTheme
+import kotlin.math.roundToInt
+
+/** Settings › Text for the suspended capsule. */
+object CapsuleSettingsCopy {
+    val TITLE: String get() = tr(R.string.capsule_settings_title)
+    /** The system may close the background app and the capsule disappears: please allow the user to allow it in the system settings. */
+    val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
+    val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
+    val CARD_SIZE: String get() = tr(R.string.capsule_card_size)
+
+    fun scaleLabel(scale: CapsuleCardScale): String = when (scale) {
+        CapsuleCardScale.Small -> tr(R.string.capsule_card_size_small)
+        CapsuleCardScale.Normal -> tr(R.string.capsule_card_size_normal)
+        CapsuleCardScale.Large -> tr(R.string.capsule_card_size_large)
+        CapsuleCardScale.XLarge -> tr(R.string.capsule_card_size_xlarge)
+    }
+
+    fun label(mode: CapsuleMode): String = when (mode) {
+        CapsuleMode.Off -> tr(R.string.capsule_mode_off)
+        CapsuleMode.DuringTasks -> tr(R.string.capsule_mode_tasks)
+        CapsuleMode.Always -> tr(R.string.capsule_mode_always)
+    }
+
+    fun detail(mode: CapsuleMode): String = when (mode) {
+        CapsuleMode.Off -> tr(R.string.capsule_mode_off_detail)
+        CapsuleMode.DuringTasks -> tr(R.string.capsule_mode_tasks_detail)
+        CapsuleMode.Always -> tr(R.string.capsule_mode_always_detail)
+    }
+}
+
+/** Settings › Suspension Capsule: Close / Show when there is a task (default) / Always show, selected to take effect on the spot; static opacity and size of expanded card; click the entrance after opening the capsule ([onOpenEntries] to enter that page). */
+@Composable
+fun CapsuleScreen(
+    mode: CapsuleMode,
+    onMode: (CapsuleMode) -> Unit,
+    onBack: () -> Unit,
+    idleOpacity: CapsuleIdleOpacity = CapsuleIdleOpacity.DEFAULT,
+    onIdleOpacity: (CapsuleIdleOpacity) -> Unit = {},
+    cardScale: CapsuleCardScale = CapsuleCardScale.DEFAULT,
+    onCardScale: (CapsuleCardScale) -> Unit = {},
+    onOpenEntries: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val flags = remember { FeatureFlags.get(context) }
+    val hideAtEdge by remember(flags) { flags.capsuleHideAtEdgeChanges() }.collectAsState(flags.capsuleHideAtEdge())
+    val hideFullscreen by remember(flags) { flags.capsuleHideFullscreenChanges() }.collectAsState(flags.capsuleHideFullscreen())
+    var quickSettings by remember { mutableStateOf(CapsuleTileService.isAvailable(context)) }
+    fun setQuickSettings(on: Boolean) {
+        CapsuleTileService.setAvailable(context, on)
+        quickSettings = CapsuleTileService.isAvailable(context)
+    }
+    PageScaffold(CapsuleSettingsCopy.TITLE, onBack) {
+        GroupCard {
+            CapsuleMode.entries.forEachIndexed { i, m ->
+                RadioRow(
+                    CapsuleSettingsCopy.label(m), selected = m == mode, onClick = { onMode(m) },
+                    subtitle = CapsuleSettingsCopy.detail(m), first = i == 0,
+                )
+            }
+        }
+        // When the capsule is closed, the styles and behaviors are put away, and only "ULTRON-PRO without capsules" are left
+        if (mode != CapsuleMode.Off) {
+            GroupCard {
+                ListRow(UltronProIcons.More, stringResource(R.string.capsule_entries_title), first = true, onClick = onOpenEntries,
+                    modifier = Modifier.testTag("capsule-entries")) { RowChevron() }
+            }
+            GroupLabel(stringResource(R.string.capsule_look_group))
+            GroupCard {
+                StepSlider(
+                    CapsuleSettingsCopy.IDLE_OPACITY, "${idleOpacity.percent}%",
+                    CapsuleIdleOpacity.entries.indexOf(idleOpacity),
+                    onStep = { onIdleOpacity(CapsuleIdleOpacity.entries[it.coerceIn(CapsuleIdleOpacity.entries.indices)]) },
+                    Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_IDLE_OPACITY), tag = "capsule-idle-opacity",
+                )
+                Hairline(start = 16.dp)
+                StepSlider(
+                    CapsuleSettingsCopy.CARD_SIZE, CapsuleSettingsCopy.scaleLabel(cardScale),
+                    CapsuleCardScale.entries.indexOf(cardScale),
+                    onStep = { onCardScale(CapsuleCardScale.entries[it.coerceIn(CapsuleCardScale.entries.indices)]) },
+                    Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_CARD_SIZE), tag = "capsule-card-size",
+                )
+            }
+            GroupCard {
+                ListRow(UltronProIcons.EyeOff, stringResource(R.string.capsule_hide_at_edge), first = true,
+                    onClick = { flags.setCapsuleHideAtEdge(!hideAtEdge) },
+                    modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_HIDE_AT_EDGE)) {
+                    UltronProSwitch(hideAtEdge, flags::setCapsuleHideAtEdge, Modifier.testTag("capsule-hide-at-edge"))
+                }
+                ListRow(UltronProIcons.Screens, stringResource(R.string.capsule_hide_fullscreen),
+                    onClick = { flags.setCapsuleHideFullscreen(!hideFullscreen) },
+                    modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_HIDE_FULLSCREEN)) {
+                    UltronProSwitch(hideFullscreen, flags::setCapsuleHideFullscreen, Modifier.testTag("capsule-hide-fullscreen"))
+                }
+                ListRow(UltronProIcons.Apps, stringResource(R.string.capsule_tile_enabled),
+                    onClick = { setQuickSettings(!quickSettings) },
+                    modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_QUICK_SETTINGS)) {
+                    UltronProSwitch(quickSettings, ::setQuickSettings, Modifier.testTag("capsule-quick-settings"))
+                }
+            }
+        }
+        GroupLabel(stringResource(R.string.capsule_assistant_group))
+        AssistantRoleRow()
+        if (mode != CapsuleMode.Off) FooterNote(CapsuleSettingsCopy.BACKGROUND)
+    }
+}
+
+/** Four-position slider: the name and current value are on the same line, and the slider is below. */
+@Composable
+private fun StepSlider(title: String, value: String, index: Int, onStep: (Int) -> Unit, modifier: Modifier, tag: String) {
+    val c = UltronProTheme.colors
+    Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = UltronProType.Body, color = c.ink)
+            Text(value, style = UltronProType.Value, color = c.ink3)
+        }
+        Slider(
+            value = index.toFloat(),
+            onValueChange = { onStep(it.roundToInt()) },
+            valueRange = 0f..3f,
+            steps = 2,
+            modifier = Modifier.testTag(tag),
+        )
+    }
+}

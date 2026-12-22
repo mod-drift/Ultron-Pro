@@ -1,10 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_record_brief">خلاصه وظیفه</string>
-    <string name="calls_record_goal">نتیجه مطلوب</string>
-    <string name="calls_record_questions">سؤالاتی که باید پرسید</string>
-    <string name="calls_record_context">زمینه</string>
-    <string name="calls_record_constraints">محدودیت‌های وعده‌ها و اقدامات</string>
-    <string name="calls_record_reuse">استفاده به‌عنوان وظیفه جدید</string>
-    <string name="calls_record_result_unconfirmed">تماس پایان یافت. برای تأیید نتیجه، متن گفتگو را بررسی کنید؛ علامت‌گذاری به‌عنوان رسیدگی‌شده به معنای دستیابی به هدف نیست.</string>
+    <string name="calls_record_brief">This mission is to be answered</string>
+    <string name="calls_record_goal">What do you want to do?</string>
+    <string name="calls_record_questions">What do you have to know?</string>
+    <string name="calls_record_context">Additional information</string>
+    <string name="calls_record_constraints">Something you can't promise or implement</string>
+    <string name="calls_record_reuse">Use this as a new task</string>
+    <string name="calls_record_result_unconfirmed">The call has been closed and if the target has been reached, please check for questions and answers; the tags have been processed and the non-representative target has been completed.</string>
 </resources>

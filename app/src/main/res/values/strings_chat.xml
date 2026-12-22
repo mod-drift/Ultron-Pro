@@ -238,7 +238,7 @@
     <string name="chat_quote_remove">Remove quote</string>
     <string name="chat_quote_note_hint">Add a note</string>
     <string name="chat_quote_select">Quote &amp; annotate</string>
-    <string name="chat_quoting_mika">Quoting ULTRON-PRO: %1$s</string>
+    <string name="chat_quoting_ultronpro">Quoting ULTRON-PRO: %1$s</string>
     <string name="chat_quoting_you">Quoting you: %1$s</string>
     <string name="chat_edit_message">Edit message</string>
     <string name="chat_withdraw_message">Withdraw message</string>
@@ -299,7 +299,7 @@
     <string name="plus_clipboard_empty">Nothing to paste from the clipboard</string>
     <string name="plus_skill_directive">Use the “%1$s” skill: </string>
     <string name="drawer_calls">AI calls</string>
-    <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
+    <!-- Example of inspiration in empty dialogue scrollbar; fill box is requested -->
     <string name="chat_idea_maps">Navigate to the nearest coffee shop</string>
     <string name="chat_idea_camera">Open the camera and take a photo</string>
     <string name="chat_idea_sms">Text Mom: I\'m home</string>
@@ -309,7 +309,7 @@
     <string name="chat_idea_email">What do my latest emails say?</string>
     <string name="chat_idea_screenshot">Find my most recent screenshot</string>
     <string name="chat_idea_meeting">Add a meeting tomorrow at 3 pm</string>
-    <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
+    <!-- A statement on the empty dialogue outreach card; complete hints are filled in the input box -->
     <string name="chat_example_share_title">Share ULTRON-PRO with a friend</string>
     <string name="chat_example_share">Share the ULTRON-PRO project link https://github.com/mod-drift/Ultron-Pro with a friend, and tell them it can operate the phone for them.</string>
     <string name="chat_video">Video</string>

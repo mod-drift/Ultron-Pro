@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_auto_standby_short">Siaga</string>
-    <string name="calls_none_added">Tidak ada</string>
-    <string name="calls_not_set">Belum diatur</string>
-    <string name="calls_numbers_count">%1$d nomor</string>
-    <string name="calls_scope_all_short">Semua panggilan</string>
-    <string name="calls_scope_strangers_short">Nomor tak dikenal</string>
-    <string name="calls_allowlist_empty_short">Daftar kosong</string>
-    <string name="calls_list_count_short">%1$d di daftar</string>
-    <string name="calls_task_more">Pertanyaan, latar belakang, batasan</string>
+    <string name="calls_auto_standby_short">Stand by</string>
+    <string name="calls_none_added">Not added</string>
+    <string name="calls_not_set">Not set</string>
+    <string name="calls_numbers_count">%1$d number</string>
+    <string name="calls_scope_all_short">Call them all</string>
+    <string name="calls_scope_strangers_short">Strange number</string>
+    <string name="calls_allowlist_empty_short">The list is empty</string>
+    <string name="calls_list_count_short">%1$d entries</string>
+    <string name="calls_task_more">Problems, additional information, non-commitment</string>
 </resources>

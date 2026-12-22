@@ -1,47 +1,47 @@
-# 几种整理结果的写法
+# Several ways to sort out the results.
 
-时间一律写成「分:秒」,超过一小时写「时:分:秒」。估出来的时间前面加「约」。
+:,:min:
 
-## 摘要
+## Summary
 
-五到十句,第三人称、现在时,讲清这期内容的主题、主要论点和结论。不加评价。
+Five or ten sentences.,,
 
-## 章节目录
+## Chapter Directory
 
-每行一个时间加一个短标题,标题不超过十五个字:
-
-```
-00:00 开场与话题
-03:40 为什么会有这个问题
-09:15 两种做法的对比
-21:30 实际数据
-35:05 听众提问
-```
-
-## 分章节摘要
-
-章节标题后面括号写这一章大约多长,下面两三句写这一章实际讲了什么:
+One time per row with a short title,The title is no more than fifteen words.:
 
 ```
-### 03:40 为什么会有这个问题(约 5 分钟)
-主讲人回顾了这个问题的由来,举了两个常见的例子。
-
-### 09:15 两种做法的对比(约 12 分钟)
-比较了做法甲和做法乙的成本和效果,结论是……
+00:00 Opening and topic
+03:40 Why would this be a problem?
+09:15 Comparison of the two approaches
+21:30 Actual data
+35:05 Questions from the audience
 ```
 
-## 引文
+## Summary of chapters
 
-原话照录,后面写出现的时间;是字幕原文还是翻译,要注明:
+How long is this chapter in brackets after the title of the chapter?,What does this chapter actually say in the next two or three sentences?:
 
 ```
-「先把数据弄干净,比换模型更重要。」—— 12:18
+### 03:40 Why would this be a problem?(About 5 min)
+The presenter recalled the history of this problem.,
+
+### 09:15 Comparison of the two approaches(About 12 min)
+Comparison of costs and effects of practice A and B,The conclusion is:……
 ```
 
-## 改写成文章
+## Quoted
 
-- 一个标题
-- 一段开头,说这是根据哪一期内容整理的
-- 每个主要话题一个小标题,下面成段叙述
-- 关键原话用引文格式,带时间
-- 结尾一段:要点或可以照着做的建议
+I'm taking the original.,The time of the appearance.;Subtitles or translation?,To specify:
+
+```
+,—— 12:18
+```
+
+## Rewrite it as an article
+
+- A title.
+- ♪ One paragraph at the beginning ♪,Says it's based on what issue.
+- A subheading for each major topic,We'll start with a paragraph.
+- Key originals in quotation format,Time
+- End paragraph:Points or recommendations that could be followed

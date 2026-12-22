@@ -1,70 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="metrics_model">Model düşünmesi</string>
-    <string name="metrics_observe">Ekran okuma</string>
-    <string name="metrics_act">Eylemler</string>
-    <string name="metrics_other">Diğer (beklemeler, yeniden denemeler)</string>
-    <string name="metrics_title">Çalıştırma istatistikleri</string>
-    <string name="metrics_sub">Son çalıştırmaların süresi, model gidiş-dönüşleri ve tokenları</string>
-    <string name="metrics_empty">Henüz çalıştırma istatistiği yok. ULTRON-PRO\'dan bir şey yapmasını isteyin, buraya kaydedilir.</string>
-    <string name="metrics_note">Yalnızca bu telefondaki son %1$d çalıştırma sayılır. Süre, ULTRON-PRO çalışmaya başladığında başlar; ilk geri bildirim, ne yaptığını ilk gördüğünüz andır.</string>
-    <string name="metrics_copy">JSON kopyala</string>
-    <string name="metrics_share">JSON paylaş</string>
-    <string name="metrics_last_10">Son 10</string>
+    <string name="metrics_model">Model thinking</string>
+    <string name="metrics_observe">Read Screen</string>
+    <string name="metrics_act">Operation</string>
+    <string name="metrics_other">Other (waiting, retrying)</string>
+    <string name="metrics_title">Run Statistics</string>
+    <string name="metrics_sub">Time used, number of backs and backs and Tokens last run</string>
+    <string name="metrics_empty">There is no running statistics. Let ULTRON-PRO do something, and here it is.</string>
+    <string name="metrics_note">Only the latest %1$d run on this phone; the first feedback is when it was first seen starting with ULTRON-PRO.</string>
+    <string name="metrics_copy">Copy JSON</string>
+    <string name="metrics_share">Share JSON</string>
+    <string name="metrics_last_10">Most recent 10</string>
     <plurals name="metrics_runs">
-        <item quantity="one">%1$d</item>
-        <item quantity="other">%1$d</item>
+        <item quantity="other">%1$d times</item>
     </plurals>
-    <string name="duration_h_m">%1$d sa %2$d dk</string>
-    <string name="metrics_total">toplam %1$s</string>
+    <string name="duration_h_m">%1$d hour %2$d minutes</string>
+    <string name="metrics_total">%1$s</string>
     <plurals name="metrics_round_trips">
-        <item quantity="one">%1$d model gidiş-dönüşü</item>
-        <item quantity="other">%1$d model gidiş-dönüşü</item>
+        <item quantity="other">%1$d times back and forth with models</item>
     </plurals>
-    <string name="metrics_first_feedback_at">ilk geri bildirim %1$s</string>
-    <string name="metrics_retry_wait">Bunun içinde yeniden deneme beklemeleri</string>
-    <string name="metrics_input_tokens">Giriş tokenları</string>
-    <string name="metrics_output_tokens">Çıkış tokenları</string>
-    <string name="usage_cached">Önbellek isabetleri</string>
-    <string name="metrics_no_usage">Kullanım bildirilmedi</string>
-    <string name="metrics_all_calls">Tüm mantıksal model çağrıları</string>
-    <string name="metrics_all_http_calls">Tüm HTTP istekleri</string>
+    <string name="metrics_first_feedback_at">First feedback %1$s</string>
+    <string name="metrics_retry_wait">♪ of which try again and wait ♪</string>
+    <string name="metrics_input_tokens">Enter Token</string>
+    <string name="metrics_output_tokens">Output Token</string>
+    <string name="usage_cached">Cache</string>
+    <string name="metrics_no_usage">No charge</string>
+    <string name="metrics_all_calls">All Logical Calles</string>
+    <string name="metrics_all_http_calls">All HTTP requests</string>
     <plurals name="metrics_all_calls_value">
-        <item quantity="one">%1$d (yan çağrılar ve yeniden denemeler dahil)</item>
-        <item quantity="other">%1$d (yan çağrılar ve yeniden denemeler dahil)</item>
+        <item quantity="other">%1$d (including by-pass calls and retrying)</item>
     </plurals>
-    <string name="metrics_steps">Adımlar</string>
-    <string name="metrics_observe_act">Okumalar / eylemler</string>
-    <string name="metrics_observe_act_value">%1$d / %2$d</string>
-    <string name="metrics_counted">Sayıldı</string>
+    <string name="metrics_steps">Number of steps</string>
+    <string name="metrics_observe_act">Read screen / operation</string>
+    <string name="metrics_observe_act_value">%1$d times / %2$d times</string>
+    <string name="metrics_counted">I'm counting</string>
     <plurals name="metrics_n_runs">
-        <item quantity="one">%1$d çalıştırma</item>
-        <item quantity="other">%1$d çalıştırma</item>
+        <item quantity="other">%1$d Runs every time</item>
     </plurals>
-    <string name="metrics_success_rate">Başarı oranı</string>
-    <string name="metrics_success_value">%1$s (%2$d/%3$d)</string>
-    <string name="metrics_median_time">Ortanca süre</string>
-    <string name="metrics_median_feedback">Ortanca ilk geri bildirim</string>
-    <string name="metrics_avg_round_trips">Ort. model gidiş-dönüşü</string>
-    <string name="metrics_avg_round_trips_value">%1$s</string>
-    <string name="metrics_avg_tokens">Ort. token</string>
+    <string name="metrics_success_rate">Performance rate</string>
+    <string name="metrics_success_value">%1$s（%2$d/%3$d）</string>
+    <string name="metrics_median_time">Medium time</string>
+    <string name="metrics_median_feedback">Medium first feedback</string>
+    <string name="metrics_avg_round_trips">Average and model back and forth</string>
+    <string name="metrics_avg_round_trips_value">%1$s times</string>
+    <string name="metrics_avg_tokens">Average Token</string>
     <plurals name="metrics_copied">
-        <item quantity="one">%1$d çalıştırmanın özetleri kopyalandı</item>
-        <item quantity="other">%1$d çalıştırmanın özetleri kopyalandı</item>
+        <item quantity="other">Copyed %1$d run-in snuff</item>
     </plurals>
-    <string name="metrics_export_failed">Dışa aktarılamadı; veri çok büyük olabilir. Daha küçük bir aralık deneyin.</string>
-    <string name="metrics_where_time">Zamanın nereye gittiğini gör</string>
-    <string name="metrics_overview">Genel bakış</string>
-    <string name="metrics_time_split">Zamanın nereye gittiği</string>
-    <string name="metrics_export">Dışa aktar</string>
+    <string name="metrics_export_failed">If you don't, the data may be too big. Try a little bit smaller.</string>
+    <string name="metrics_where_time">Look where time is spent</string>
+    <string name="metrics_overview">Overview</string>
+    <string name="metrics_time_split">Where's the time spent?</string>
+    <string name="metrics_export">Export</string>
     <plurals name="metrics_summary_of">
-        <item quantity="one">Bu %1$d çalıştırmanın özeti</item>
-        <item quantity="other">Bu %1$d çalıştırmanın özeti</item>
+        <item quantity="other">This %1$d run-in snout</item>
     </plurals>
-    <string name="metrics_summary_sub">Kendi analiziniz için her çalıştırma bir girdi</string>
+    <string name="metrics_summary_sub">One at a time, you can analyze it yourself</string>
     <plurals name="chat_steps_n">
-        <item quantity="one">%1$d adım</item>
-        <item quantity="other">%1$d adım</item>
+        <item quantity="other">%1$d Step</item>
     </plurals>
 </resources>

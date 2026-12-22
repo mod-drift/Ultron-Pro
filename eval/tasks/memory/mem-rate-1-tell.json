@@ -1,6 +1,6 @@
 {
   "id": "mem-rate-1-tell",
-  "goal": "记住:我说的「汇率」一律按 7.1 算。现在用手机自带的计算器算 100 乘以汇率",
+  "goal": "Remember: I always count the \"exchange rate\" at 7.1. Now use the calculator with the cell phone to multiply the \"100\" by the exchange rate",
   "apps": [
     "{app:calculator}"
   ],
@@ -22,6 +22,6 @@
   ],
   "maxSteps": 20,
   "timeoutSec": 420,
-  "note": "手机自带的 App 不钉包名,跑的时候按安卓标准 Intent 找这台手机上的;第二题要用上第一题里用户说的偏好",
+  "note": "The App that comes with the phone does not have a package name. When running, it uses the Android standard Intent to find the app on this phone; the second question must use the preference mentioned by the user in the first question",
   "session": "mem-rate"
 }

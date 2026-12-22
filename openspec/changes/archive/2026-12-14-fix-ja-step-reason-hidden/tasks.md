@@ -1,10 +1,10 @@
-## 1. 实现
+## 1. Implementation
 
-- [x] 1.1 `ChatViewModel.StepRow.shouldHideRawReason`：判别改为「含汉字（U+4E00–U+9FA5）且不含假名（U+3040–U+30FF）」，注释同步写明假名是日/中判别信号
-- [x] 1.2 `StepRowLanguageTest` 补场景：非中文界面 + 日语用意（汉字+假名）→ 不隐藏；非中文界面 + 纯汉字无假名 → 仍隐藏；中文界面 + 日语用意 → 显示
+- [x] 1.1 `ChatViewModel.StepRow.shouldHideRawReason`: For the definition read the word "Hands"U+4E00–U+9FA5) and without a pseudonym ()U+3040–U+30FF) , the note synchronizes the pseudonyms as day/Centered signal.
+- [x] 1.2 `StepRowLanguageTest` Supplementary scenario: non-Chinese interface + Japanese meaning (kanji + kana) → not hidden; non-Chinese interface + pure Chinese characters without kana → still hidden; Chinese interface + Japanese meaning → display
 
-## 2. 验证
+## 2. Verification
 
-- [x] 2.1 `./gradlew :app:testDebugUnitTest` 全绿（含既有 StepRowLanguageTest 场景不回退）
-- [x] 2.2 `./gradlew :core:test :core:cliTest` 不受影响（纯 app 侧改动，跑一遍兜底）
-- [x] 2.3 证据落 `evidence/evidence.md`：判别式前后行为矩阵、测试输出摘要
+- [x] 2.1 `./gradlew :app:testDebugUnitTest` All green (including the existing StepRowLanguageTest scenario without rollback)
+- [x] 2.2 `./gradlew :core:test :core:cliTest` is not affected (pure app-side changes, run through to find out)
+- [x] 2.3 Evidence `evidence/evidence.md`: discriminant before and after behavior matrix, test output summary

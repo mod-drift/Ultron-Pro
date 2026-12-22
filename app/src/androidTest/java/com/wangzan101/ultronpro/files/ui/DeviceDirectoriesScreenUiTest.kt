@@ -1,0 +1,69 @@
+package com.wangzan101.ultronpro.files.ui
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.wangzan101.ultronpro.ChineseUi
+import com.wangzan101.ultronpro.cap.phone.PhoneServices
+import com.wangzan101.ultronpro.core.cap.sandbox.FolderFiles
+import com.wangzan101.ultronpro.settings.DeviceDirectoryStore
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DeviceDirectoriesScreenUiTest {
+    @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun downloadSwitchAndDescriptionSaveClearPersistAcrossStoreInstances() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("device-directories-ui-test", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        try {
+            val store = DeviceDirectoryStore(prefs)
+            compose.setContent { DeviceDirectoriesScreen(store, PhoneServices.of(context).hub, onBack = {}) }
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Add Folder") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+            }
+            val downloadLabel = "Read files in download directory"
+            assertFalse(DeviceDirectoryStore(prefs).download().enabled)
+            compose.onNodeWithContentDescription(downloadLabel).performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(prefs).download().enabled && compose.onAllNodesWithText("Folder Profile").fetchSemanticsNodes().isNotEmpty() }
+
+            compose.onNodeWithText("Folder Profile").assertIsDisplayed().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("Document saved")
+            compose.onNodeWithText("Save").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(prefs).description(FolderFiles.DOWNLOAD) == "Document saved" }
+            compose.waitForIdle()
+
+            compose.onNodeWithText("Folder Profile").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("")
+            compose.onNodeWithText("Save").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(prefs).description(FolderFiles.DOWNLOAD).isEmpty() }
+            compose.waitForIdle()
+
+            compose.onNodeWithContentDescription(downloadLabel).performClick()
+            compose.waitUntil(10_000) { !DeviceDirectoryStore(prefs).download().enabled }
+            assertTrue(DeviceDirectoryStore(prefs).download().revision > 0)
+            assertFalse(DeviceDirectoryStore(prefs).download().enabled)
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+}

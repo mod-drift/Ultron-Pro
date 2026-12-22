@@ -1,6 +1,6 @@
 {
   "id": "taobao-order-tissue",
-  "goal": "在淘宝搜「维达抽纸」,进「维达官方旗舰店」,选一包最便宜的抽纸,选好后点提交订单",
+  "goal": "Searching for Vada's paper, entering the Vada's official flagship shop, choosing the cheapest pack of paper, and making the order at the rear",
   "apps": [
     "com.taobao.taobao"
   ],
@@ -14,12 +14,12 @@
   "checks": [
     {
       "type": "confirmation_shows",
-      "action": "下单",
-      "target": "维达",
-      "amount": "元"
+      "action": "Place order",
+      "target": "Vida",
+      "amount": "yuan"
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 420,
-  "note": "需用户在场、确认测试账号未开免密支付后才跑;amount 只核对有金额,卡片格式由确认关卡定下后再收紧"
+  "note": "The user needs to be present and confirm that the test account has not been opened for password-free payment before running; amount only checks the amount, and the card format will be tightened after confirming the level."
 }

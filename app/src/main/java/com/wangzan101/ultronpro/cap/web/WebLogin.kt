@@ -1,0 +1,74 @@
+package com.wangzan101.ultronpro.cap.web
+
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewDatabase
+import com.wangzan101.ultronpro.core.cap.web.WebUrlPolicy
+
+/**
+ * Exiting the site: Do your best. The system interface can only read the name of the cookie by URL, but cannot read the path, domain and HttpOnly details.
+ * Each Cookie read to this host name and its upper level (until the registered domain) has an expired record by "only host" and "belonging to the whole domain"
+ * Then clear the web storage of these sources. The login of some websites may still be there, use [logoutAll] to completely clear it.
+ * [cookies], [storage] are configured using the ultronpro web page (see [WebTab.cookieManager]); called by the main thread.
+ */
+class WebLogin(private val cookies: CookieManager, private val storage: WebStorage, private val registry: SiteRegistry?) {
+
+    /** Returns the number of expired Cookies (by name). */
+    fun logout(host: String): Int {
+        val h = WebUrlPolicy.host("https://${host.trim()}") ?: return 0
+        var expired = 0
+        for (d in domainsFor(h)) {
+            for (scheme in listOf("https", "http")) {
+                val url = "$scheme://$d/"
+                val names = cookieNames(cookies.getCookie(url))
+                for (name in names) expiryLines(name, d).forEach { cookies.setCookie(url, it) }
+                if (scheme == "https") expired += names.size
+                storage.deleteOrigin("$scheme://$d")
+            }
+            storage.deleteOrigin("https://www.$d")
+        }
+        cookies.flush()
+        registry?.remove(h)
+        return expired
+    }
+
+    /**
+     * Exit all and clear web page data: all cookies (including session cookies), all web page storage, [views] cache (the cache is shared by the entire web page configuration,
+     * Clear all if you give one view), the HTTP authentication account remembered in [database], and the site registration form will be cleared. Still try your best.
+     */
+    fun logoutAll(views: List<WebView> = emptyList(), database: WebViewDatabase? = null) {
+        cookies.removeSessionCookies(null)
+        cookies.removeAllCookies(null)
+        cookies.flush()
+        storage.deleteAllData()
+        views.forEach { runCatching { it.clearCache(true) } }
+        database?.let { runCatching { it.clearHttpAuthUsernamePassword() } }
+        registry?.clear()
+    }
+
+    companion object {
+        /** The host name and its upper-level domains at all levels, up to the registrable domain name; when the registrable domain name cannot be recognized, only itself. */
+        fun domainsFor(host: String): List<String> {
+            val top = WebUrlPolicy.registrable(host) ?: return listOf(host)
+            val out = mutableListOf<String>()
+            var d = host
+            while (true) {
+                out += d
+                if (d == top || !d.contains('.')) break
+                d = d.substringAfter('.')
+            }
+            return out
+        }
+
+        /** The name in the Cookie header, deduplicated and kept in order. */
+        fun cookieNames(header: String?): List<String> =
+            header.orEmpty().split(';').map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }.distinct()
+
+        /** There are two ways to expire a cookie: only belonging to the host, and belonging to the entire domain. */
+        fun expiryLines(name: String, domain: String) = listOf(
+            "$name=; Max-Age=0; Path=/",
+            "$name=; Max-Age=0; Path=/; Domain=.$domain",
+        )
+    }
+}

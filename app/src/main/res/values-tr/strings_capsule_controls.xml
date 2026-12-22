@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="capsule_edge_reveal">Kapsülü göster</string>
-    <string name="capsule_hide_at_edge">Ekran kenarında otomatik gizle</string>
-    <string name="capsule_hide_fullscreen">Tam ekranda kapsülü gizle</string>
-    <string name="capsule_tile_label">ULTRON-PRO kapsülü</string>
-    <string name="capsule_tile_enabled">Hızlı Ayarlar\'da kullanılabilir</string>
-    <string name="capsule_tile_setup">Yüzen kapsülü kullanmak için ULTRON-PRO\'yı açın ve telefon kontrolünü kurun.</string>
-    <string name="pip_size_smaller">Daha küçük önizleme</string>
-    <string name="pip_size_larger">Daha büyük önizleme</string>
-    <string name="pip_size_reset">Önizleme boyutunu sıfırla</string>
+    <string name="capsule_edge_reveal">Show capsules</string>
+    <string name="capsule_hide_at_edge">Auto-hiding Paste</string>
+    <string name="capsule_hide_fullscreen">Hide capsules on fullscreen</string>
+    <string name="capsule_tile_label">ULTRON-PRO capsule</string>
+    <string name="capsule_tile_enabled">Allows addition to shortcut settings</string>
+    <string name="capsule_tile_setup">Please open ULTRON-PRO and use the suspension capsule after you have set up your mobile phone.</string>
+    <string name="pip_size_smaller">Zoom Out</string>
+    <string name="pip_size_larger">Zoom in</string>
+    <string name="pip_size_reset">Restore Default Size</string>
 </resources>

@@ -1,19 +1,19 @@
 <resources>
-    <string name="device_browser_title">Файлы устройства</string>
-    <string name="device_browser_roots">Разрешённые папки</string>
-    <string name="device_browser_retry">Не удалось загрузить файлы</string>
-    <string name="device_browser_empty">Эта папка пуста</string>
-    <string name="device_browser_more">Загрузить ещё</string>
-    <string name="device_browser_add">Добавить выбранные (%1$d)</string>
-    <string name="device_browser_cancel">Отмена</string>
-    <string name="device_browser_history">Импорт в этом диалоге</string>
-    <string name="device_browser_show_files">Просмотр файлов</string>
-    <string name="device_browser_history_hint">Копии из истории могли быть удалены. Проверьте библиотеку файлов.</string>
-    <string name="device_browser_search">Поиск файлов</string>
-    <string name="device_browser_truncated">Результаты могут быть неполными. Для поиска облачных файлов откройте нужную папку.</string>
-    <string name="device_browser_manage">Управление папками</string>
-    <string name="device_browser_no_folders">Добавьте папку, чтобы выбирать файлы на устройстве.</string>
-    <string name="device_browser_no_history">В этом диалоге пока нет импортированных файлов</string>
-    <string name="device_browser_partial">Некоторые объекты могут не отображаться.</string>
-    <string name="device_browser_download">Только файлы верхнего уровня</string>
+    <string name="device_browser_title">Cellular file</string>
+    <string name="device_browser_roots">Authorized Folders</string>
+    <string name="device_browser_retry">Could not read file</string>
+    <string name="device_browser_empty">This folder is empty</string>
+    <string name="device_browser_more">Load More</string>
+    <string name="device_browser_add">Add Selected File (%1$d)</string>
+    <string name="device_browser_cancel">Cancel</string>
+    <string name="device_browser_history">Import records for this dialogue</string>
+    <string name="device_browser_show_files">Browse files</string>
+    <string name="device_browser_history_hint">View the imported file in the file library. After deleting the file, the record will be kept.</string>
+    <string name="device_browser_search">Search for Files</string>
+    <string name="device_browser_truncated">The result may not be complete. When searching for a web file, go to the corresponding folder.</string>
+    <string name="device_browser_manage">Manage Folders</string>
+    <string name="device_browser_no_folders">Add a folder to the list of files on your mobile phone.</string>
+    <string name="device_browser_no_history">This conversation hasn't been imported yet</string>
+    <string name="device_browser_partial">Some documents may not be listed.</string>
+    <string name="device_browser_download">Show only files stored directly here</string>
 </resources>

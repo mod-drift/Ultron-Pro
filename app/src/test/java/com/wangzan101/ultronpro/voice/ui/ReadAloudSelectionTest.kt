@@ -1,0 +1,84 @@
+package com.wangzan101.ultronpro.voice.ui
+
+import com.wangzan101.ultronpro.settings.FeatureFlagsCapsuleTest
+import com.wangzan101.ultronpro.settings.VoiceSettings
+import com.wangzan101.ultronpro.voice.model.MemoryVoiceCatalogBackend
+import com.wangzan101.ultronpro.voice.model.TtsBinding
+import com.wangzan101.ultronpro.voice.model.TtsProtocol
+import com.wangzan101.ultronpro.voice.model.VoiceAccount
+import com.wangzan101.ultronpro.voice.model.VoiceCapability
+import com.wangzan101.ultronpro.voice.model.VoiceCatalogStore
+import com.wangzan101.ultronpro.voice.model.VoiceModel
+import com.wangzan101.ultronpro.voice.model.VoiceModelRef
+import com.wangzan101.ultronpro.voice.model.VoiceService
+import com.wangzan101.ultronpro.voice.model.voiceTestEnvironment
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Re-read the model with the sound color back to the new model's own default ([selectReadAloud]); re-elect the same unmoved. */
+class ReadAloudSelectionTest {
+    private val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true).apply {
+        upsertService(VoiceService("a", "A", VoiceAccount.None))
+        upsertService(VoiceService("b", "B", VoiceAccount.None))
+        upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))
+        upsertModel(VoiceModel("b", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://b/v1", voice = "own")))
+    }
+    private val environment = voiceTestEnvironment(catalog)
+    private val settings = VoiceSettings(FeatureFlagsCapsuleTest.MemoryPrefs())
+    private val a = VoiceModelRef("a", "m", VoiceCapability.TTS)
+    private val b = VoiceModelRef("b", "m", VoiceCapability.TTS)
+
+    @Test fun `picking another model drops the voice chosen for the previous one`() {
+        selectReadAloud(environment, settings, a)
+        settings.setVoice("alloy")
+
+        selectReadAloud(environment, settings, a)
+        assertEquals("alloy", settings.state.value.voice)
+
+        selectReadAloud(environment, settings, b)
+        assertEquals(b, catalog.state.value.selections.tts)
+        assertEquals("", settings.state.value.voice)
+    }
+
+    @Test fun `while the old settings are still in charge the voice is left alone`() {
+        // Migration failed: reading is also done with the sound of the old selection, and this is where nothing should be cleaned up
+        val legacy = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false).apply {
+            upsertService(VoiceService("a", "A", VoiceAccount.None))
+            upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))
+        }
+        settings.setVoice("mine")
+
+        selectReadAloud(voiceTestEnvironment(legacy), settings, a)
+
+        assertEquals("mine", settings.state.value.voice)
+    }
+
+    @Test fun `a failed catalog write keeps the old model and its voice`() {
+        val backend = object : com.wangzan101.ultronpro.voice.model.VoiceCatalogBackend {
+            var value: String? = null
+            var fail = false
+            override fun read(): String? = value
+            override fun write(value: String): Boolean {
+                if (fail) return false
+                this.value = value
+                return true
+            }
+        }
+        val store = VoiceCatalogStore(backend, migrated = true).apply {
+            upsertService(VoiceService("a", "A", VoiceAccount.None))
+            upsertService(VoiceService("b", "B", VoiceAccount.None))
+            upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))
+            upsertModel(VoiceModel("b", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://b/v1")))
+        }
+        val env = voiceTestEnvironment(store)
+        selectReadAloud(env, settings, a)
+        settings.setVoice("alloy")
+        backend.fail = true
+
+        val error = runCatching { selectReadAloud(env, settings, b) }.exceptionOrNull()
+
+        org.junit.Assert.assertTrue(error is IllegalStateException)
+        assertEquals(a, store.state.value.selections.tts)
+        assertEquals("alloy", settings.state.value.voice)
+    }
+}

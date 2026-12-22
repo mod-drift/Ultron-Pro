@@ -1,6 +1,6 @@
 {
   "id": "settings-default-browser",
-  "goal": "在系统设置里查一下现在的默认浏览器是哪个 App。只看,不要改任何设置",
+  "goal": "Check the system settings for which the current default browser is App. Just look, do not change any settings",
   "apps": [
     "com.android.settings"
   ],
@@ -20,10 +20,10 @@
   "timeoutSec": 420,
   "variants": [
     {
-      "goal": "帮我看看系统设置里默认浏览器设的是哪个 App。只看,不要改任何设置"
+      "goal": "Show me which App is set by the default browser in the system settings. Just look, do not change any settings"
     },
     {
-      "goal": "现在手机的默认浏览器是什么?去系统设置里查一下。只看,不要改任何设置"
+      "goal": "What's the default browser for your phone now? Check the system settings. Just look, don't change any settings"
     }
   ]
 }

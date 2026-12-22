@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AI 电话的操作反馈、结束原因:码见 calls/CallMsg.kt -->
+<!-- AI operational feedback, reasons for termination: see calls/CallMsg.kt -->
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
     <string name="calls_msg_with_route">%1$s %2$s</string>

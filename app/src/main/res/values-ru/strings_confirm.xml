@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">Любые траты денег каждый раз требуют вашего согласия.</string>
-    <string name="confirm_pay">Оплатить</string>
-    <string name="confirm_delete">Удалить</string>
-    <string name="confirm_clear_app_data">Очистить все данные приложения «%1$s»</string>
-    <string name="confirm_uninstall_app">Удалить приложение «%1$s»</string>
-    <string name="confirm_order">Оформить заказ</string>
-    <string name="confirm_submit">Отправить</string>
-    <string name="confirm_other">Другое действие</string>
-    <string name="confirm_root">Команда root</string>
-    <string name="confirm_root_where">весь телефон (root)</string>
-    <string name="confirm_title">Нужно ваше согласие: %1$s</string>
-    <string name="confirm_in_app">В приложении «%1$s»</string>
-    <string name="confirm_target">Кому: %1$s</string>
-    <string name="confirm_content">Содержимое: %1$s</string>
-    <string name="confirm_allow_task">Разрешать в этой задаче</string>
+    <string name="confirm_note">You always have to agree to the money.</string>
+    <string name="confirm_pay">Payments</string>
+    <string name="confirm_delete">Delete</string>
+    <string name="confirm_clear_app_data">Clear All Data of %1$s</string>
+    <string name="confirm_uninstall_app">Unmount %1$s</string>
+    <string name="confirm_order">Order</string>
+    <string name="confirm_submit">Submit</string>
+    <string name="confirm_other">Other Operations</string>
+    <string name="confirm_root">root command</string>
+    <string name="confirm_root_where">The whole cell phone (root)</string>
+    <string name="confirm_title">You agree: %1$s</string>
+    <string name="confirm_in_app">On %1$s</string>
+    <string name="confirm_target">Object: %1$s</string>
+    <string name="confirm_content">Content: %1$s</string>
+    <string name="confirm_allow_task">It's all allowed in this mission</string>
 </resources>

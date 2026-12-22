@@ -1,54 +1,54 @@
-# do_each 采用率 Implementation Plan
+# do_each adoption rate Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 模型逐条干活(开详情→动作→返回重复 ≥3 次)时收到机制级的 do_each 建议,并复活 same_state/state_cycle 守卫死代码、给 do_each 说明配真实感示例。
+**Goal:** When the model works step by step (open details → action → return and repeat ≥3 times), it receives mechanism-level do_each suggestions, resurrects the same_state/state_cycle guard dead code, and provides do_each instructions with realistic examples.
 
-**Architecture:** 新增纯状态机 `EachLoopDetector`(core/agent)按动词序列形状识别重复,AgentLoop 轮末喂它,命中后以 `ctx.notice` 追加一条提醒并 `track.markRecovery()` 让下一步回主模型;同时在 `OperationGuards.frame()` 里接回 `arrived()`/`cycle()` 两条既有判定(界面状态维度,与形状维度互补)。
+**Architecture:** Added a new pure state machine `EachLoopDetector` (core/agent) to identify repetitions according to the shape of the verb sequence. AgentLoop feeds it at the end of the round. After hitting it, add a reminder with `ctx.notice` and `track.markRecovery()` to return to the main model in the next step; at the same time, receive `arrived()`/`cycle()` in `OperationGuards.frame()` Two existing judgments (interface state dimension, complementary to shape dimension).
 
-**Tech Stack:** Kotlin,JUnit4,Gradle(`:core` 纯 JVM 模块)。
+**Tech Stack:** Kotlin, JUnit4, Gradle (`:core` pure JVM module).
 
 **Spec:** `docs/design/specs/2026-11-21-do-each-adoption-design.md`
 
 ## Global Constraints
 
-- 通用 AOSP 行为,只看动词序列形状与界面状态哈希;**禁止任何 App/品牌特例**。
-- 提示词改动只增不改已发消息(前缀缓存);few-shot 增量 <200 token。
-- 反馈键在 `feedback/loop.md` 与 `feedback/tools.md` 间唯一,且每个键必须有代码以 `"<key>"` 字面量引用(`PromptLayoutTest.noOrphanFeedbackKeys` 强制)。
-- 测试名必须与断言语义一致,不留名不副实的测试。
-- 工作分支 `worktree-do-each-adoption`(worktree),不碰 main;不改版本号(非发版)。
-- 全量回归用 `./gradlew :app:testDebugUnitTest`(**不要用裸 `:app:test`,会 OOM**)。
+- Universal AOSP behavior, only looking at verb sequence shapes and interface state hashes; **No App/Brand exceptions** are allowed.
+- The prompt word change only adds to the sent message but does not change the sent message (prefix cache); few-shot increment <200 tokens.
+- Feedback keys are unique between `feedback/loop.md` and `feedback/tools.md`, and each key must have code referenced with a `"<key>"` literal (`PromptLayoutTest.noOrphanFeedbackKeys` is mandatory).
+- The test name must be consistent with the semantics of the assertion, and there should be no tests with names that do not live up to the facts.
+- Work branch `worktree-do-each-adoption` (worktree), does not touch main; does not change the version number (not released).
+- Use `./gradlew :app:testDebugUnitTest` for full regression (**Do not use naked `:app:test`, it will cause OOM**).
 
 ## Review Focus
 
-1. `frame()` 里 `trail` 必须先于 `arrived()` 更新——顺序反了,`arrived()` 内的 cycle 抑制会用旧轨迹(时序 bug,测试只断言最终结论抓不到,需用例覆盖)。
-2. `EachLoopDetector` 在序列恰满 `REPEATS*l` 时就应触发(L=2 时第 6 个动词即触发,不得等到窗口 15 攒满)。
-3. 纯滚动信息流 `[Observe, Scroll]×N` 与双屏对比 `[Tap?, Back]` 之外的 motif 绝不触发(误报防护)。
-4. `cycleLadder` 首级 2→3 后,确认仓库内没有其他代码/测试依赖旧阈值 2(grep `cycleLadder` 全部引用)。
-5. 批(do_steps)与单步交错时 `eachLoop.reset()` 不漏:批前的半截序列不得拼接到批后。
+1. `trail` in `frame()` must be updated before `arrived()` - in reverse order, cycle inhibition in `arrived()` uses old tracks (time series bug, test asserts that the final conclusion cannot be captured and must be covered by example).
+2. `EachLoopDetector` should trigger when the sequence is exactly full (L=2 when the verb 6 is triggered, not until the window 15 is fully filled).
+3. motif outside of a pure scrolling stream of `[Observe, Scroll]×N` and a double screen contrast will never be triggered (misrepresentation protection).
+4. The first `cycleLadder` level 2→3 confirms that there are no other / tests in the repository that rely on the old 2 (all references for grep `cycleLadder`).
+5. `eachLoop.reset()` is not missing when batch (do_steps) is staggered with one step: the half-serial sequence before batch cannot be spelled after batch.
 
 ---
 
-### Task 1: 复活 same_state / state_cycle 守卫
+### Task 1: Resurrect same_state / state_cycle guard
 
 **Files:**
-- Modify: `core/src/main/kotlin/com/wangzan101/mika/core/safety/guard/OperationGuards.kt`(frame() 169-189 行区域)
-- Modify: `core/src/main/kotlin/com/wangzan101/mika/core/safety/guard/GuardRules.kt`(cycleLadder 57 行 + 类注释兜圈行)
-- Test: `core/src/test/kotlin/com/wangzan101/mika/core/safety/guard/OperationGuardsTest.kt`(114-183 行的三个测试)
+- Modify: `core/src/main/kotlin/com/wangzan101/ultronpro/core/safety/guard/OperationGuards.kt` (frame() 169-189 lines area)
+- Modify: `core/src/main/kotlin/com/wangzan101/ultronpro/core/safety/guard/GuardRules.kt` (cycleLadder 57 lines + class comment circle line)
+- Test: `core/src/test/kotlin/com/wangzan101/ultronpro/core/safety/guard/OperationGuardsTest.kt` (three tests on lines 114-183)
 
 **Interfaces:**
-- Consumes: 现有 `OperationGuards.frame(id: String, hash: Long): List<GuardVerdict>`、`GuardRules.cycle(trail: List<Long>): Cycle?`、`GuardVerdict(code, severity, evidence, nudge)`。
-- Produces: `GuardRules.cycleLadder(budget: Int?): List<Int>` 改为 `[3, 4, lateStop(budget, 5, 6)]`(Task 3 不依赖本任务接口,但同一测试文件)。
+- Consumes: Existing `OperationGuards.frame(id: String, hash: Long): List<GuardVerdict>`, `GuardRules.cycle(trail: List<Long>): Cycle?`, `GuardVerdict(code, severity, evidence, nudge)`.
+- Produces: `GuardRules.cycleLadder(budget: Int?): List<Int>` changed to `[3, 4, lateStop(budget, 5, 6)]` (Task 3 does not depend on this task interface, but the same test file).
 
-- [ ] **Step 1: 改写失败测试**
+- [ ] **Step 1: Rewrite failed tests**
 
-在 `OperationGuardsTest.kt` 中重写三个测试(断言恢复与测试名一致的真实语义;注意 `arrived()` 的 cycle 闸门保持原样——正在兜圈时 same_state 不说,由 state_cycle 单独说,所以第一个测试必须用**不规则**回访序列):
+Rewrite three tests in `OperationGuardsTest.kt` (assumes restoration of the semantics corresponding to the test name; note that the cycle gate of `arrived()` remains the same - same_state is going around in circles - not to say, single-handedly, state_cycle, so the first test must be a ** irregular ** access sequence):
 
 ```kotlin
 @Test fun returningToTheSameScreenWithoutAnythingNewNudgesAtThree() {
     val g = OperationGuards()
     g.frame("s0", 1L)
-    // 每次经不同的新页面回到同一屏(不规则回访,不构成周期):第二次到 1 不提醒,第三次提醒
+    // Every time ( returns to the same screen via different new pages, , does not constitute a second ): to 1 without reminding , of the third reminder
     val out1 = listOf(2L, 3L, 4L, 1L).mapIndexed { i, h -> g.noteAction(); g.frame("a$i", h) }.flatten()
     assertTrue(out1.toString(), out1.none { it.code == "same_state" || it.code == "state_cycle" })
     val out2 = listOf(5L, 6L, 7L).mapIndexed { i, h -> g.noteAction(); g.frame("b$i", h) }.flatten()
@@ -63,7 +63,7 @@
 @Test fun threeStateLoopIsCaught() {
     val g = OperationGuards()
     g.frame("s0", 1L)
-    // 1→2→3 转满三圈(trail 攒到 9)时提醒兜圈;周期循环全程没有 same_state(由 cycle 通道单独说)
+    // 1→2→3 will remind you to circle when it completes three turns (trail reaches 9); there is no same_state in the whole cycle (said by the cycle channel separately)
     val seq = listOf(2L, 3L, 1L, 2L, 3L, 1L, 2L, 3L)
     val verdicts = seq.mapIndexed { i, h -> g.noteAction(); g.frame("s${i + 1}", h) }
     assertTrue(verdicts.dropLast(1).flatten().none { it.code == "state_cycle" || it.code == "same_state" })
@@ -74,7 +74,7 @@
 @Test fun cycleStopFollowsTheStepBudget() {
     val g = OperationGuards(stepBudget = 30)
     g.frame("s0", 1L)
-    // budget 30 → 梯 [3, 4, max(6, 30/5)=6]:第 5 帧(rounds 3)、第 7 帧(rounds 4)提醒,第 11 帧(rounds 6)叫停
+    // budget 30 → ladder [3, 4, max(6, 30/5)=6]: reminder at the 5th frame (rounds 3), 7th frame (rounds 4), stop at the 11th frame (rounds 6)
     var stopAt = 0
     val warnAt = mutableListOf<Int>()
     for (i in 1..11) {
@@ -89,16 +89,16 @@
 }
 ```
 
-并保留 `backAndForthBetweenTwoStatesDoesNotStopProgress` 原样(首级提到 3 后,3 帧 rounds=2 不触发,断言 empty 名副其实)。
+And keep it. `backAndForthBetweenTwoStatesDoesNotStopProgress` As is(First mentioned 3 Back,3 Frame rounds=2 Do not trigger,The assertion. empty It's true.)。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [ ] **Step 2: Run test to confirm failure**
 
 Run: `./gradlew :core:test --tests '*OperationGuardsTest*' --console=plain -q`
-Expected: FAIL——`returningToTheSameScreen…` 拿不到 same_state(死代码),`threeStateLoopIsCaught` 拿不到 state_cycle,`cycleStop…` 的 stopAt 为 0。
+Expected: FAIL - `returningToTheSameScreen…` cannot reach same_state, `threeStateLoopIsCaught` cannot reach state_cycle, `cycleStop…` is 0.
 
-- [ ] **Step 3: 接线 arrived()/cycle() 进 frame(),改 ladder**
+- [ ] **Step 3: Wire arrived()/cycle() into frame(), change ladder**
 
-`OperationGuards.frame()` 的 `if (!same)` 块改为(顺序即语义:trail 先更新,再 arrived,再 cycle):
+`OperationGuards.frame()` block to (sequence: trail first updated, then arrived, then cycle):
 
 ```kotlin
 if (!same) {
@@ -112,47 +112,47 @@ if (!same) {
 }
 ```
 
-`arrived()` 本体**不动**(cycle 闸门保持:「正在兜圈时由 cycle 说,这里不重复」)。
+`arrived()`, the **, does not move ** (cycle gate maintains: "In a circle, cycle says, "Do not repeat here").
 
-`GuardRules.cycleLadder` 改为 `listOf(3, 4, lateStop(budget, 5, 6))`;类注释表格里「在两三个状态之间兜圈(整圈数)| 2、4 |…」一行的提醒列改为「3、4」;「没到过新状态时第 N 次回到同一状态」一行改为「回到同一状态(兜圈时不重复,由兜圈那条说)」。
+`GuardRules.cycleLadder` to `listOf(3, 4, lateStop(budget, 5, 6))`; turn between two or three states in class comment table (whole number)| 2、4 |The line should read "3, 4" and "N returns to the same state once it has not reached a new state" and "Return to the same state (no repetition in the circle, by the circle)".
 
-- [ ] **Step 4: grep 确认没有别处依赖旧首级 2**
+- [ ] **Step 4: grep to confirm that there are no other dependencies on the old header 2**
 
 Run: `grep -rn "cycleLadder" core/src --include="*.kt"`
-Expected: 只有 `GuardRules.kt`(定义)与 `OperationGuards.kt`(调用)两处;无其他阈值假设。
+Expected: has only two parts of `GuardRules.kt` (Definition) and `OperationGuards.kt` (Recall); no other threshold assumption.
 
-- [ ] **Step 5: 运行测试确认通过**
+- [ ] **Step 5: Run the test to confirm it passed**
 
 Run: `./gradlew :core:test --tests '*OperationGuardsTest*' --console=plain -q`
-Expected: PASS(含保留的 `backAndForth…`、`manyActionsWithoutANewScreen…` 等全部既有测试)。
+Expected: PASS (with all existing tests of `backAndForth…`, `manyActionsWithoutANewScreen…` etc., which are retained).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add core/src/main/kotlin/com/wangzan101/mika/core/safety/guard/OperationGuards.kt core/src/main/kotlin/com/wangzan101/mika/core/safety/guard/GuardRules.kt core/src/test/kotlin/com/wangzan101/mika/core/safety/guard/OperationGuardsTest.kt
-git commit -m "fix(guard): 接回 same_state/state_cycle 判定,兜圈提醒首级 2→3"
+git add core/src/main/kotlin/com/wangzan101/ultronpro/core/safety/guard/OperationGuards.kt core/src/main/kotlin/com/wangzan101/ultronpro/core/safety/guard/GuardRules.kt core/src/test/kotlin/com/wangzan101/ultronpro/core/safety/guard/OperationGuardsTest.kt
+git commit -m "fix(guard): Take it back. same_state/state_cycle Decision,Roundup alerts the head 2→3"
 ```
 
 ---
 
-### Task 2: EachLoopDetector 纯状态机
+### Task 2: EachLoopDetector pure state machine
 
 **Files:**
-- Create: `core/src/main/kotlin/com/wangzan101/mika/core/agent/EachLoopDetector.kt`
-- Test: `core/src/test/kotlin/com/wangzan101/mika/core/agent/EachLoopDetectorTest.kt`
+- Create: `core/src/main/kotlin/com/wangzan101/ultronpro/core/agent/EachLoopDetector.kt`
+- Test: `core/src/test/kotlin/com/wangzan101/ultronpro/core/agent/EachLoopDetectorTest.kt`
 
 **Interfaces:**
 - Produces:
-  - `internal class EachLoopDetector`,`fun feed(verb: Verb?, ok: Boolean): Boolean`(该提醒返回 true,每任务最多一次),`fun reset()`
-  - 常量 `EachLoopDetector.REPEATS = 3`、`MAX_MOTIF = 5`、`WINDOW = REPEATS * MAX_MOTIF`
-- Consumes: `com.wangzan101.mika.core.tool.Verb`。
+  - `internal class EachLoopDetector`, `fun feed(verb: Verb?, ok: Boolean): Boolean` (this reminder returns true, at most once per task), `fun reset()`
+  - Constants `EachLoopDetector.REPEATS = 3`, `MAX_MOTIF = 5`, `WINDOW = REPEATS * MAX_MOTIF`
+- Consumes: `com.wangzan101.ultronpro.core.tool.Verb`。
 
-- [ ] **Step 1: 写失败测试**
+- [ ] **Step 1: Write failing tests**
 
 ```kotlin
-package com.wangzan101.mika.core.agent
+package com.wangzan101.ultronpro.core.agent
 
-import com.wangzan101.mika.core.tool.Verb
+import com.wangzan101.ultronpro.core.tool.Verb
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -181,7 +181,7 @@ class EachLoopDetectorTest {
 
     @Test fun twoScreenCompareNeverFires() {
         val d = EachLoopDetector()
-        // motif 里必须恰一个 Back 且至少一个 Tap:[Observe, Back] 不含 Tap,不触发
+        // There must be exactly one Back and at least one Tap in the motif: [Observe, Back] does not contain Tap and does not trigger
         assertFalse(d.feedAll(List(4) { listOf(Verb.Observe, Verb.Back) }.flatten()).any { it })
     }
 
@@ -189,7 +189,7 @@ class EachLoopDetectorTest {
         val d = EachLoopDetector()
         assertFalse(d.feedAll(List(2) { listOf(Verb.Tap, Verb.Back) }.flatten()).any { it })
         assertFalse(d.feed(Verb.Tap, false))
-        // 失败后重新攒满 3 次才触发(证明失败前的半截没算进去)
+        // failed to refill 3 until the semi-stop before ( proved failed was not included in )
         val fired = d.feedAll(List(3) { listOf(Verb.Tap, Verb.Back) }.flatten())
         assertEquals(listOf(5), fired.indices.filter { fired[it] })
     }
@@ -218,25 +218,25 @@ class EachLoopDetectorTest {
 }
 ```
 
-(`assertEquals` 需要 `org.junit.Assert.assertEquals` import。)
+(`assertEquals` requires `org.junit.Assert.assertEquals` import.)
 
-- [ ] **Step 2: 运行确认失败**
+- [ ] **Step 2: Run confirmation failed**
 
 Run: `./gradlew :core:test --tests '*EachLoopDetectorTest*' --console=plain -q`
-Expected: FAIL——`EachLoopDetector` 不存在(编译错误)。
+Expected: FAIL - `EachLoopDetector` does not exist (write error).
 
-- [ ] **Step 3: 实现 `EachLoopDetector`**
+- [ ] **Step 3: Implement `EachLoopDetector`**
 
-语义(唯一合理实现):
+Semantics (only reasonably achieved):
 
 ```kotlin
-package com.wangzan101.mika.core.agent
+package com.wangzan101.ultronpro.core.agent
 
-import com.wangzan101.mika.core.tool.Verb
+import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * 逐条干活的识别:最近动词序列里「开详情→动作→返回」的 motif 完整重复 [REPEATS] 次时提醒一次 do_each。
- * 只看形状不看内容;失败、非屏动词都打断;模型自己用了 do_each 就解除武装。纯状态机,每任务一个实例。
+ *, which identifies : as the recent verb sequence "Screen Detailed Actions Return" for motif, reminds [REPEATS] of do_each every time.
+ * Only look at the shape but not the content; failure and non-screen verbs are interrupted; the model itself is disarmed when it uses do_each. Pure state machine, one instance per task.
  */
 internal class EachLoopDetector {
     private val seq = ArrayDeque<Verb>()
@@ -245,7 +245,7 @@ internal class EachLoopDetector {
 
     fun reset() = seq.clear()
 
-    /** 喂一轮的动词([ok] 为这轮成功);该提醒返回 true(每任务最多一次)。 */
+    /** Verb to feed a round ([ok] for successful round); this reminder returns true (at most once per task). */
     fun feed(verb: Verb?, ok: Boolean): Boolean {
         if (verb == Verb.DoEach) disarmed = true
         if (verb == null || !ok || verb !in COUNTED) { reset(); return false }
@@ -257,7 +257,7 @@ internal class EachLoopDetector {
         return true
     }
 
-    /** 最近 [REPEATS]×l 个动词呈 l 周期,motif 恰含一个 Back 且至少一个 Tap(开详情→动作→返回的签名)。 */
+    /** The most recent [REPEATS] × l verbs are in l period, and the motif contains exactly one Back and at least one Tap (signature of opening details → action → return). */
     private fun repeating(): Boolean {
         for (l in 2..MAX_MOTIF) {
             if (seq.size < REPEATS * l) continue
@@ -281,44 +281,44 @@ internal class EachLoopDetector {
 }
 ```
 
-- [ ] **Step 4: 运行确认通过**
+- [ ] **Step 4: Run confirmation passed**
 
 Run: `./gradlew :core:test --tests '*EachLoopDetectorTest*' --console=plain -q`
-Expected: PASS(8 个用例)。
+Expected: PASS (for example 8).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add core/src/main/kotlin/com/wangzan101/mika/core/agent/EachLoopDetector.kt core/src/test/kotlin/com/wangzan101/mika/core/agent/EachLoopDetectorTest.kt
-git commit -m "feat(agent): EachLoopDetector 识别逐条干活的动词形状"
+git add core/src/main/kotlin/com/wangzan101/ultronpro/core/agent/EachLoopDetector.kt core/src/test/kotlin/com/wangzan101/ultronpro/core/agent/EachLoopDetectorTest.kt
+git commit -m "feat(agent): EachLoopDetector Recognize the verb shape of working article by article"
 ```
 
 ---
 
-### Task 3: AgentLoop 接线 + loop.repeating_items 文案
+### Task 3: AgentLoop wiring + loop.repeating_items copywriting
 
 **Files:**
-- Modify: `core/src/main/kotlin/com/wangzan101/mika/core/agent/AgentLoop.kt`(`val track = StepTrack()` 附近 ~515 行、单步路径 `track.after(...)` ~779 行、`batch()` 开头 ~955 行)
-- Modify: `core/src/main/resources/prompts/feedback/loop.md`(末尾追加新键)
-- Modify(再生成): `core/src/test/resources/prompt-surface/feedback-loop.txt`
+- Modify: `core/src/main/kotlin/com/wangzan101/ultronpro/core/agent/AgentLoop.kt` (near `val track = StepTrack()` ~515 lines, single-step path `track.after(...)` ~779 lines, `batch()` beginning ~955 lines)
+- Modify: `core/src/main/resources/prompts/feedback/loop.md` (add new key at the end)
+- Modify (regenerate): `core/src/test/resources/prompt-surface/feedback-loop.txt`
 
 **Interfaces:**
-- Consumes: Task 2 的 `EachLoopDetector.feed/reset`、`EachLoopDetector.REPEATS`;`ctx.notice(source: String, text: String): Message`(ContextBuilder.kt:160);`Feedback.format(key, vararg vars)`;`track.markRecovery()`(StepTrack)。
-- Produces: feedback 键 `loop.repeating_items`,带占位符 `{{count}}`。
+- `EachLoopDetector.feed/reset`, `EachLoopDetector.REPEATS`; `ctx.notice(source: String, text: String): Message` (ContextBuilder.kt:160); `Feedback.format(key, vararg vars)`; `track.markRecovery()` (StepTrack).
+- Produces: feedback key `loop.repeating_items`, with placeholder `{{count}}`.
 
-- [ ] **Step 1: 加反馈文案**
+- [ ] **Step 1: Add feedback copy**
 
-`prompts/feedback/loop.md` 末尾追加(自成一体、首尾无空白、英文):
+Add (self-contained, no blanks at the end, English):
 
 ```
 ## loop.repeating_items
 Your last steps repeat the same cycle — open an item, act on it, go back — {{count}} times in a row. If items remain, finish them in one do_each call instead of one item per turn: item says how to recognize one entry (role/text/resourceId), body is the steps for ONE item with "@item" as targetText, ending with back.
 ```
 
-- [ ] **Step 2: 接线(三处小改)**
+- [ ] **Step 2: Wiring (three minor changes)**
 
-a) `val track = StepTrack()` 之后加:`val eachLoop = EachLoopDetector()`
-b) 单步路径 `track.after(tools.verb(first.name), !isError, ran.verdicts.isNotEmpty() || advice != null, exec.changed, false, exec.place?.name)`(~779 行)之后加:
+a) `val track = StepTrack()` after: `val eachLoop = EachLoopDetector()`
+b) One-step path `track.after(tools.verb(first.name),! isError, ran.verdicts.isNotEmpty() || advice! = null, exec.changed, false, exec.place?.KK5KT) '(~779 Line) Add:
 
 ```kotlin
 if (eachLoop.feed(verb, !isError)) {
@@ -327,22 +327,22 @@ if (eachLoop.feed(verb, !isError)) {
 }
 ```
 
-c) `batch()` 函数开头(`val (parsed, problem) = BatchRunner.parse(...)` 之前)加:`eachLoop.reset()`(Review Focus #5)。
+c) The `batch()` function begins (before `val (parsed, problem) = BatchRunner.parse(...)`) with: `eachLoop.reset()` (Review Focus #5).
 
-companion object 加:`private const val EACH_LOOP_SOURCE = "each loop"`。`Feedback` 的 import 文件里已有(StuckAdvice 用),`EachLoopDetector` 同包无需 import。
+companion object plus: `private const val EACH_LOOP_SOURCE = "each loop"`. `Feedback` has already been included in the import file (StuckAdvice), `EachLoopDetector` and import are not required.
 
-- [ ] **Step 3: 跑 PromptLayoutTest 确认键有引用、无孤儿**
+- [ ] **Step 3: Run PromptLayoutTest to confirm that the key has references and no orphans**
 
 Run: `./gradlew :core:test --tests '*PromptLayoutTest*' --console=plain -q`
-Expected: PASS(`noOrphanFeedbackKeys` 在代码里找到 `"loop.repeating_items"`)。
+Expected: PASS (`noOrphanFeedbackKeys` found `"loop.repeating_items"` in code).
 
-- [ ] **Step 4: 重新生成提示词金样并跑全部 prompt 测试**
+- [ ] **Step 4: Regenerate prompt word samples and run all prompt tests**
 
 Run: `./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots --console=plain -q && ./gradlew :core:test --tests '*PromptSurface*' --tests '*PromptLayoutTest*' --console=plain -q`
-Expected: 第一条命令再生成 `feedback-loop.txt`;第二条 PASS。
-随后 `git diff --stat core/src/test/resources/prompt-surface/` 确认只有 `feedback-loop.txt` 变化(若还有别的文件变,停下核对原因)。
+Expected: ' s first command re-generated `feedback-loop.txt`; second, PASS.
+`git diff --stat core/src/test/resources/prompt-surface/` then confirmed that only `feedback-loop.txt` changes (if there are other documents changing, stop checking the reasons).
 
-- [ ] **Step 5: 跑 AgentLoop 相关测试**
+- [ ] **Step 5: Run AgentLoop related tests**
 
 Run: `./gradlew :core:test --tests '*AgentLoop*' --tests '*StuckAdvice*' --console=plain -q`
 Expected: PASS。
@@ -350,8 +350,8 @@ Expected: PASS。
 - [ ] **Step 6: Commit**
 
 ```bash
-git add core/src/main/kotlin/com/wangzan101/mika/core/agent/AgentLoop.kt core/src/main/resources/prompts/feedback/loop.md core/src/test/resources/prompt-surface/feedback-loop.txt
-git commit -m "feat(agent): 逐条干活重复 3 次时提醒改用 do_each,提醒后回主模型"
+git add core/src/main/kotlin/com/wangzan101/ultronpro/core/agent/AgentLoop.kt core/src/main/resources/prompts/feedback/loop.md core/src/test/resources/prompt-surface/feedback-loop.txt
+git commit -m "feat(agent): Repeated work by article 3 Retrieving a reminder do_each,Alarm Back to Main Model"
 ```
 
 ---
@@ -359,54 +359,54 @@ git commit -m "feat(agent): 逐条干活重复 3 次时提醒改用 do_each,提�
 ### Task 4: do_each.md few-shot
 
 **Files:**
-- Modify: `core/src/main/resources/prompts/tools/do_each.md`(末尾示例句)
-- Modify(再生成): `core/src/test/resources/prompt-surface/tools.txt`(及任何渲染 do_each 描述的金样)
+- Modify: `core/src/main/resources/prompts/tools/do_each.md` (example sentence at the end)
+- Modify: `core/src/test/resources/prompt-surface/tools.txt` (and any rendering do_each described gold samples)
 
 **Interfaces:**
-- Consumes: 无(纯文案);do_each body 的 op 集合以 `DoEach.kt:50` 的 enum 为准(tap/type/clear/scroll/swipe/key/back/wait/assert/observe,`wait` 的参数是 `whenText`/`timeoutMs`)。
-- Produces: 无接口。
+- Consumes: None (plain copywriting); the op set of do_each body is based on the enum of `DoEach.kt:50` (tap/type/clear/scroll/swipe/key/back/wait/assert/observe, the parameter of `wait` is `whenText`/`timeoutMs`).
+- Produces: No interface.
 
-- [ ] **Step 1: 换示例**
+- [ ] **Step 1: Change example**
 
-`do_each.md` 里现有的示例句:
+Existing example in `do_each.md`:
 
 `Example — open each item, read its page, go back: do_each(item={"role":"Button"}, body=[{"op":"tap","targetText":"@item"},{"op":"observe"},{"op":"back"}], reveal="scroll").`
 
-替换为(4 步真实 body,含等待):
+Replace (4 step real body, including waiting):
 
 `Example — open each entry, tap Like on its page, go back: do_each(item={"role":"Button"}, body=[{"op":"tap","targetText":"@item"},{"op":"wait","whenText":"Like","timeoutMs":3000},{"op":"tap","targetText":"Like"},{"op":"back"}]).`
 
-其余文字不动;全段增量 <200 token。
+The rest of the text remains unchanged; the full segment is increased < 200 token.
 
-- [ ] **Step 2: 重新生成金样并跑 prompt 测试**
+- [ ] **Step 2: Regenerate the gold sample and run prompt test**
 
 Run: `./gradlew :core:test --tests '*PromptSurface*' --tests '*PromptLayoutTest*' -PupdateSnapshots --console=plain -q && ./gradlew :core:test --tests '*PromptSurface*' --console=plain -q`
-注意:`sizes.txt` 金样归 `PromptLayoutTest.layerSizesRendered` 所有,再生成必须带上 `--tests '*PromptLayoutTest*'`,只跑 `*PromptSurface*` 不会更新它。
-Expected: PASS;`git diff --stat core/src/test/resources/prompt-surface/` 只动含 do_each 描述的文件(tools.txt,若 layer 类金样含工具全文也可能有,逐个核对 diff 内容确实只是这句示例)。
+Note: `sizes.txt` gold is `PromptLayoutTest.layerSizesRendered` all of which must be regenerated with `--tests '*PromptLayoutTest*'`, only running `*PromptSurface*` will not update it.
+Expected: PASS; `git diff --stat core/src/test/resources/prompt-surface/` only move files containing do_each descriptions (tools.txt, if the full text of the layer type gold-based tool may be available, checking diff content is indeed only an example).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add core/src/main/resources/prompts/tools/do_each.md core/src/test/resources/prompt-surface/
-git commit -m "docs(tools): do_each 示例换成含等待的 4 步真实 body"
+git commit -m "docs(tools): do_each Example to include waiting 4 Step-real. body"
 ```
 
 ---
 
-### Task 5: 全量回归
+### Task 5: Full return
 
-**Files:** 无(验证任务)。
+**Files:** None (verification task).
 
-- [ ] **Step 1: core 全量**
+- [ ] **Step 1: core full quantity**
 
 Run: `./gradlew :core:test --console=plain -q`
 Expected: PASS。
 
-- [ ] **Step 2: app 全量(注意不是裸 :app:test)**
+- [ ] **Step 2: Full app (note not bare :app:test)**
 
 Run: `./gradlew :app:testDebugUnitTest --console=plain -q`
 Expected: PASS。
 
-- [ ] **Step 3: Commit(如有修复)并报告**
+- [ ] **Step 3: Commit (if any fixes are found) and report**
 
-无需提交则直接报告:两个测试任务绿、分支 `worktree-do-each-adoption` 的提交清单(`git log --oneline main..HEAD`)。真机 LiveRun 复测(采用率 ≥1/3)不在本计划内,需用户在场另做。
+Direct reports are not required: the submission list for two test missions green, branch `worktree-do-each-adoption` (`git log --oneline main..HEAD`). Real machine LiveRun (absence rate 1/3) is not included in this program and a user is required to be present to do it.

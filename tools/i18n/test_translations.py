@@ -52,12 +52,12 @@ class TranslationCliTest(unittest.TestCase):
     def test_fixed_strings_file_moves_and_configuration_overlays(self):
         self.write_resources(
             "values",
-            '<string name="app_name" translatable="false">Mika</string>'
+            '<string name="app_name" translatable="false">ULTRON-PRO</string>'
             '<string name="save">Save</string>',
         )
-        self.write_resources("values-zh", '<string name="save">保存</string>', "strings_ui.xml")
+        self.write_resources("values-zh", '<string name="save"> Save </string>', "strings_ui.xml")
         self.write_resources("values-night", '<string name="night">Night</string>')
-        self.write_resources("values-zh-v31", '<string name="versioned">版本</string>')
+        self.write_resources("values-zh-v31", '<string name="versioned"> version </string>')
         result = self.run_cli("check")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("2 UI languages", result.stdout)
@@ -70,8 +70,8 @@ class TranslationCliTest(unittest.TestCase):
         )
         self.write_resources(
             "values-zh",
-            '<string name="date">%1$d 月 %3$d 日</string>'
-            '<string name="greeting">你好 %1$s</string>',
+            '<string name="date">%1$d Month %3$d day </string>'
+            '<string name="greeting"> Hello %1$s</string>',
         )
         result = self.run_cli("check")
         self.assertEqual(1, result.returncode, result.stderr)
@@ -140,7 +140,7 @@ class TranslationCliTest(unittest.TestCase):
         )
         self.write_resources(
             "values-ja",
-            '<string-array name="choices"><item>はい</item></string-array>',
+            '<string-array name="choices"><item>3KT',
         )
         result = self.run_cli("check")
         self.assertEqual(1, result.returncode, result.stderr)
@@ -183,8 +183,8 @@ class TranslationCliTest(unittest.TestCase):
         )
         self.write_resources(
             "values-zh",
-            '<string name="plain">已保存这批的 100%%</string>'
-            '<string name="mixed">已保存 %1$d 个文件，占这批的 100%%</string>',
+            '<string name="plain"> saved this 100% </string>'
+            '<string name="mixed"> saved %1$d files, which account for 100%</string>',
         )
         result = self.run_cli("check")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -194,7 +194,7 @@ class TranslationCliTest(unittest.TestCase):
             "values", '<string name="saved">Saved %1$s, 100%% of the batch</string>'
         )
         self.write_resources(
-            "values-zh", '<string name="saved">已保存这批的 100%%</string>'
+            "values-zh", '<string name="saved"> saved this 100% </string>'
         )
         result = self.run_cli("check")
         self.assertEqual(1, result.returncode, result.stderr)
@@ -208,12 +208,12 @@ class TranslationCliTest(unittest.TestCase):
             "values",
             '<!-- Confirmation action. --><string name="save">Save, &quot;now&quot;\n'
             '<b>please</b>\\n%1$s</string>'
-            '<string name="fixed" translatable="false">Mika</string>'
+            '<string name="fixed" translatable="false">ULTRON-PRO</string>'
             '<plurals name="tasks"><item quantity="one">One</item>'
             '<item quantity="other">Many</item></plurals>'
             '<string-array name="choices"><item>Yes</item><item>No</item></string-array>',
         )
-        self.write_resources("values-zh", '<string name="save">保存</string>')
+        self.write_resources("values-zh", '<string name="save"> Save </string>')
         self.write_resources(
             "values-ar",
             '<string name="save">حفظ</string>'

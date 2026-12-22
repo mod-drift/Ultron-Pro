@@ -1,0 +1,50 @@
+package com.wangzan101.ultronpro.miniapp.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wangzan101.ultronpro.miniapp.MiniAppShortcuts
+import com.wangzan101.ultronpro.miniapp.MiniApps
+import com.wangzan101.ultronpro.ui.theme.UltronProTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * The icon of a small application (shared by cards in sidebars, list pages, and conversations): If the current version has icon.png, use it. If not, it will be the first word of the name on a black background (white background in dark mode).
+ * The icon is read in the background; [version] changes (a new version is saved) and re-read.
+ */
+@Composable
+fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val image by produceState<ImageBitmap?>(null, id, version) {
+        value = withContext(Dispatchers.IO) { MiniAppShortcuts.icon(MiniApps.get(context).store, id)?.asImageBitmap() }
+    }
+    val c = UltronProTheme.colors
+    val shape = RoundedCornerShape(size * 0.28f)
+    Box(modifier.size(size).clip(shape).background(c.ink), contentAlignment = Alignment.Center) {
+        val img = image
+        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text(MiniAppShortcuts.letter(name), color = c.surface, style = TextStyle(fontSize = (size.value * 0.42f).sp))
+    }
+}
+
+/** The default size of the icons in the list page and sidebar. */
+val MiniAppIconSize = 44.dp

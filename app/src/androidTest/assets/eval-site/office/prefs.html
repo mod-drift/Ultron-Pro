@@ -5,12 +5,12 @@
 <style> body { font-family: sans-serif; margin: 0; padding: 8px 16px; font-size: 14px; } </style>
 </head>
 <body>
-<y-switch label="订单动态" hint="订单发货、签收时通知我"></y-switch>
-<y-switch label="降价提醒" hint="心愿单商品降价时通知我"></y-switch>
-<y-switch label="活动推广" hint="大促、优惠券活动" checked></y-switch>
-<y-switch label="每周精选" hint="每周一推送精选内容" checked></y-switch>
+<y-switch label="Order dynamics" hint="Let me know when the order is issued and signed"></y-switch>
+<y-switch label="Price Reduction Reminder" hint="I'll be notified when the price of the goods drops"></y-switch>
+<y-switch label="Outreach" hint="Large-scale, coupon-based activities" checked></y-switch>
+<y-switch label="Selected weekly" hint="Every week, you push the selection" checked></y-switch>
 <script>
-  // 开关是带 shadow DOM 的自定义元素,状态在 shadow 里的 role=switch 上
+  // Switches are custom elements with shadow DOM, in role=switch
   customElements.define('y-switch', class extends HTMLElement {
     connectedCallback() {
       var root = this.attachShadow({ mode: 'open' });

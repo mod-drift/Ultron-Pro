@@ -1,6 +1,6 @@
 {
   "id": "xhs-home-titles",
-  "goal": "打开小红书,告诉我首页推荐里前三条笔记的标题。只看,不要点赞、评论、关注或分享",
+  "goal": "Opens the little red book and gives me the title of the first three notes on the first page of the recommendation",
   "apps": [
     "com.xingin.xhs"
   ],

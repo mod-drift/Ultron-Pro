@@ -1,19 +1,19 @@
 <resources>
-    <string name="device_browser_title">تېلېفون ھۆججەتلىرى</string>
-    <string name="device_browser_roots">ئىجازەت بېرىلگەن قىسقۇچلار</string>
-    <string name="device_browser_retry">ھۆججەتنى ئوقۇغىلى بولمىدى، چېكىپ قايتا سىناڭ</string>
-    <string name="device_browser_empty">ھۆججەت ياكى ئىجازەت بېرىلگەن قىسقۇچ يوق</string>
-    <string name="device_browser_more">تېخىمۇ كۆپ يۈكلەش</string>
-    <string name="device_browser_add">تاللانغان ھۆججەتلەرنى قوشۇش (%1$d)</string>
-    <string name="device_browser_cancel">بىكار قىلىش</string>
-    <string name="device_browser_history">بۇ سۆھبەتنىڭ ئەكىرىش خاتىرىسى</string>
-    <string name="device_browser_show_files">ھۆججەتلەرنى كۆرۈش</string>
-    <string name="device_browser_history_hint">ئەكىرىش تارىخىدىكى كۆپەيتىلمە نۇسخىلار ئۆچۈرۈلۈپ كەتكەن بولۇشى مۇمكىن، ھۆججەتلەرنى ھۆججەت ئامبىرىدىن كۆرگىلى بولىدۇ.</string>
-    <string name="device_browser_search">ھۆججەت ئىزدەش</string>
-    <string name="device_browser_truncated">ئىزدەش چوڭقۇرلۇق، ۋاقىت ياكى ھۆججەت سانى چەكلىمىسىگە ئۇچرىدى، نەتىجە تولۇق بولماسلىقى مۇمكىن.</string>
-    <string name="device_browser_manage">قىسقۇچلارنى باشقۇرۇش</string>
-    <string name="device_browser_no_folders">قىسقۇچ قوشقاندىن كېيىن، تېلېفوننىڭ ھۆججەتلىرىنى مۇشۇ يەردىن تاللاپ قوشقىلى بولىدۇ.</string>
-    <string name="device_browser_no_history">بۇ سۆھبەتكە تېخى ھۆججەت ئەكىرىلمىگەن</string>
-    <string name="device_browser_partial">بەزى تۈرلەر كۆرسىتىلمىگەن بولۇشى مۇمكىن.</string>
-    <string name="device_browser_download">پەقەت بىۋاسىتە بۇ يەردە ساقلانغان ھۆججەتلەرنى كۆرسىتىدۇ</string>
+    <string name="device_browser_title">Cellular file</string>
+    <string name="device_browser_roots">Authorized Folders</string>
+    <string name="device_browser_retry">Could not read file</string>
+    <string name="device_browser_empty">This folder is empty</string>
+    <string name="device_browser_more">Load More</string>
+    <string name="device_browser_add">Add Selected File (%1$d)</string>
+    <string name="device_browser_cancel">Cancel</string>
+    <string name="device_browser_history">Import records for this dialogue</string>
+    <string name="device_browser_show_files">Browse files</string>
+    <string name="device_browser_history_hint">View the imported file in the file library. After deleting the file, the record will be kept.</string>
+    <string name="device_browser_search">Search for Files</string>
+    <string name="device_browser_truncated">The result may not be complete. When searching for a web file, go to the corresponding folder.</string>
+    <string name="device_browser_manage">Manage Folders</string>
+    <string name="device_browser_no_folders">Add a folder to the list of files on your mobile phone.</string>
+    <string name="device_browser_no_history">This conversation hasn't been imported yet</string>
+    <string name="device_browser_partial">Some documents may not be listed.</string>
+    <string name="device_browser_download">Show only files stored directly here</string>
 </resources>

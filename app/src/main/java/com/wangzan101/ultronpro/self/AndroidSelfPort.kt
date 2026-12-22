@@ -1,0 +1,331 @@
+package com.wangzan101.ultronpro.self
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.webkit.WebViewCompat
+import com.wangzan101.ultronpro.BuildConfig
+import com.wangzan101.ultronpro.UltronProApp
+import com.wangzan101.ultronpro.R
+import com.wangzan101.ultronpro.browser.AddressInput
+import com.wangzan101.ultronpro.browser.BrowserFavorites
+import com.wangzan101.ultronpro.browser.FavoriteSite
+import com.wangzan101.ultronpro.browser.UserBrowser
+import com.wangzan101.ultronpro.cap.phone.PhoneServices
+import com.wangzan101.ultronpro.core.agent.TaskState
+import com.wangzan101.ultronpro.core.cap.sandbox.SandboxStatus
+import com.wangzan101.ultronpro.core.self.SelfBrowserState
+import com.wangzan101.ultronpro.core.self.SelfFavorite
+import com.wangzan101.ultronpro.core.self.SelfPort
+import com.wangzan101.ultronpro.core.self.SelfResult
+import com.wangzan101.ultronpro.core.self.SelfScreen
+import com.wangzan101.ultronpro.core.self.SelfSite
+import com.wangzan101.ultronpro.core.self.SelfStatus
+import com.wangzan101.ultronpro.core.device.shell.BuiltinShellStatus
+import com.wangzan101.ultronpro.core.cap.web.WebUrlPolicy
+import com.wangzan101.ultronpro.settings.AccessibilityState
+import com.wangzan101.ultronpro.settings.ProviderConnection
+import com.wangzan101.ultronpro.settings.SystemStatusMonitor
+import com.wangzan101.ultronpro.settings.WebSearchSettings
+import com.wangzan101.ultronpro.task.TriggerRuntime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Android implementation of own port. Only for mobile phones and users with UI main tasks; one copy for each task, read-only status + open display.
+ *
+ * The front desk makes an in-process [SelfUi] request (the interface is opened in the navigation stack); the background only sends notifications, and the user clicks to enter.
+ * Do not start the activity in the background, nor pretend that the user has seen it.
+ */
+class AndroidSelfPort(
+    private val app: UltronProApp,
+    private val conversationId: String,
+    private val runKey: String,
+) : SelfPort {
+    private val nextId = AtomicInteger(1000)
+
+    override suspend fun status(): SelfStatus = withContext(Dispatchers.IO) {
+        val monitor = SystemStatusMonitor(app, PhoneServices.of(app).shellControl)
+        monitor.refresh()
+        val system = monitor.status.value
+        val roles = app.providers.roles.value
+        val config = roles.main?.let { id -> app.providers.configs.value.firstOrNull { it.id == id } }
+        val page = withContext(Dispatchers.Main) { UserBrowser.existing()?.page?.value }
+        val host = page?.url?.let(WebUrlPolicy::host)
+        val run = app.taskState.run(conversationId)
+        val running = run?.state?.value as? TaskState.Running
+        SelfStatus(
+            appVersion = BuildConfig.VERSION_NAME,
+            appBuild = BuildConfig.GIT_HASH,
+            beta = BuildConfig.BETA,
+            sdk = Build.VERSION.SDK_INT,
+            foreground = app.foreground.visible.value,
+            mainModel = config?.let(ProviderConnection::displayName),
+            accessibility = when (system.accessibility) {
+                AccessibilityState.On -> "on"
+                AccessibilityState.EnabledNotRunning -> "enabled_not_running"
+                AccessibilityState.Off -> "off"
+            },
+            builtinShell = shellName(system.builtinShell),
+            notificationsAllowed = system.notificationsAllowed,
+            batteryUnrestricted = runCatching {
+                app.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(app.packageName)
+            }.getOrNull(),
+            browserAvailable = WebViewCompat.getCurrentWebViewPackage(app) != null,
+            webSearchConfigured = WebSearchSettings.get(app).service() != null,
+            userPageHost = host,
+            userPageTitle = page?.title,
+            keptPages = if (app.pageKeeper.page.value != null) 1 else 0,
+            taskState = run?.state?.value?.let(::stateName),
+            taskStep = running?.step,
+            otherRuns = app.taskState.runs.value.count { it.conversationId != conversationId },
+            plans = TriggerRuntime.list(app).count { it.threadId == conversationId },
+            updateVersion = app.updates.state.value.update?.version,
+            sandbox = sandboxName(app.sandboxState.status.value),
+            mcpInbound = app.mcp.settings.enabled.value || app.mcp.usb.enabled.value,
+            mcpServers = app.mcpServers.servers.value.map { it.name },
+            relayEnabled = app.mcp.relaySettings.config.value.enabled,
+        )
+    }
+
+    override suspend fun openScreen(screen: SelfScreen, note: String?): SelfResult = withContext(Dispatchers.Main) {
+        if (app.foreground.visible.value) {
+            app.selfUi.requestOpen(screen = screen, note = note)
+            SelfResult(ok = true, requested = true, foreground = true)
+        } else {
+            val ok = post(
+                title = app.getString(R.string.app_name),
+                body = app.getString(R.string.self_screen_notice, screenLabel(screen)),
+                screen = screen,
+                file = null,
+            )
+            SelfResult(ok = ok, notified = ok, foreground = false, reason = if (ok) null else "notifications_off")
+        }
+    }
+
+    override suspend fun openFile(path: String, name: String?): SelfResult = withContext(Dispatchers.Main) {
+        val file = SelfFileRequest(conversationId, path, name)
+        if (app.foreground.visible.value) {
+            app.selfUi.requestOpen(file = file)
+            SelfResult(ok = true, requested = true, foreground = true)
+        } else {
+            val ok = post(
+                title = app.getString(R.string.app_name),
+                body = app.getString(R.string.self_file_notice),
+                screen = null,
+                file = file,
+            )
+            SelfResult(ok = ok, notified = ok, foreground = false, reason = if (ok) null else "notifications_off")
+        }
+    }
+
+    override suspend fun notify(title: String, body: String, screen: SelfScreen?): SelfResult = withContext(Dispatchers.Main) {
+        val ok = post(title, body, screen, file = null)
+        SelfResult(ok = ok, notified = ok, foreground = app.foreground.visible.value, reason = if (ok) null else "notifications_off")
+    }
+
+    override suspend fun copy(text: String): Boolean = withContext(Dispatchers.Main) {
+        val cm = app.getSystemService(ClipboardManager::class.java) ?: return@withContext false
+        runCatching {
+            cm.setPrimaryClip(ClipData.newPlainText("ULTRON-PRO", text))
+            true
+        }.getOrDefault(false)
+    }
+
+    // ---- User browser ----
+
+    override suspend fun browserState(): SelfBrowserState = withContext(Dispatchers.Main) {
+        browserStateNow()
+    }
+
+    private fun browserStateNow(): SelfBrowserState {
+        val browser = UserBrowser.existing()
+        val page = browser?.page?.value
+        return SelfBrowserState(
+            pageOpen = page != null,
+            host = page?.url?.let(WebUrlPolicy::host),
+            title = page?.title,
+            url = page?.url,
+            loaned = browser?.loans?.current != null,
+            multiTab = true,
+        )
+    }
+
+    override suspend fun openInBrowser(url: String, show: Boolean, reason: String?): SelfResult = withContext(Dispatchers.Main) {
+        val state = browserStateNow()
+        if (state.loaned) return@withContext SelfResult(ok = false, reason = "page_in_use")
+        if (!show && !state.multiTab) return@withContext SelfResult(ok = false, reason = "not_supported")
+        if (app.foreground.visible.value) {
+            app.selfUi.requestOpen(url = url, newTab = state.multiTab, show = show, note = reason)
+            SelfResult(ok = true, requested = true, foreground = true)
+        } else {
+            val ok = post(
+                title = app.getString(R.string.app_name),
+                body = app.getString(R.string.self_browser_notice, WebUrlPolicy.host(url) ?: url),
+                screen = SelfScreen.Browser,
+                file = null,
+                url = url,
+                newTab = state.multiTab,
+                show = show,
+            )
+            SelfResult(ok = ok, notified = ok, foreground = false, reason = if (ok) null else "notifications_off")
+        }
+    }
+
+    override suspend fun searchInBrowser(query: String, show: Boolean): SelfResult {
+        val url = withContext(Dispatchers.Main) {
+            val browser = UserBrowser.of(app)
+            AddressInput.search(query, browser.searchEngine.choices.value.selected)
+        }
+        return openInBrowser(url, show, null)
+    }
+
+    override suspend fun sites(): List<SelfSite> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        app.webSites.list().take(200).map { SelfSite(it.host, it.loggedInByUser, it.challenged(now)) }
+    }
+
+    override suspend fun loginSite(host: String): SelfResult = withContext(Dispatchers.Main) {
+        val browser = UserBrowser.of(app)
+        if (browser.loans.current != null) return@withContext SelfResult(ok = false, reason = "page_in_use")
+        if (app.foreground.visible.value) {
+            val error = browser.openFavorite(FavoriteSite(host, loggedIn = false))
+            if (error != null) return@withContext SelfResult(ok = false, reason = error)
+            app.selfUi.requestOpen(screen = SelfScreen.Browser)
+            SelfResult(ok = true, requested = true, foreground = true)
+        } else {
+            val ok = post(
+                title = app.getString(R.string.app_name),
+                body = app.getString(R.string.self_browser_notice, host),
+                screen = SelfScreen.Browser,
+                file = null,
+                loginHost = host,
+            )
+            SelfResult(ok = ok, notified = ok, foreground = false, reason = if (ok) null else "notifications_off")
+        }
+    }
+
+    override suspend fun confirmLogin(): SelfResult = withContext(Dispatchers.Main) {
+        val browser = UserBrowser.of(app)
+        if (browser.loginHost() == null) return@withContext SelfResult(ok = false, reason = "not_in_login")
+        browser.confirmLogin()
+        SelfResult(ok = true, foreground = app.foreground.visible.value)
+    }
+
+    override suspend fun favorites(op: String, host: String?): List<SelfFavorite> = withContext(Dispatchers.Main) {
+        val browser = UserBrowser.of(app)
+        when (op) {
+            "add" -> host?.let(browser.favorites::add)
+            "remove" -> host?.let(browser.favorites::remove)
+        }
+        BrowserFavorites.combine(browser.favorites.edits.value, app.webSites.list(), limit = 50)
+            .map { SelfFavorite(it.host, it.loggedIn) }
+    }
+
+    /** The background notification opens the corresponding page or file through the internal entrance. */
+    private fun post(
+        title: String,
+        body: String,
+        screen: SelfScreen?,
+        file: SelfFileRequest?,
+        url: String? = null,
+        loginHost: String? = null,
+        newTab: Boolean = false,
+        show: Boolean = true,
+    ): Boolean {
+        if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return false
+        val nm = app.getSystemService(NotificationManager::class.java) ?: return false
+        ensureChannel(nm)
+        val intent = Intent(app, SelfNotificationActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            screen?.let { putExtra(SelfIntents.EXTRA_SCREEN, it.wire) }
+            file?.let {
+                putExtra(SelfIntents.EXTRA_FILE, it.path)
+                putExtra(SelfIntents.EXTRA_FILE_CONVERSATION, it.conversationId)
+                it.name?.let { name -> putExtra(SelfIntents.EXTRA_FILE_NAME, name) }
+            }
+            url?.let { putExtra(SelfIntents.EXTRA_URL, it) }
+            loginHost?.let { putExtra(SelfIntents.EXTRA_LOGIN_HOST, it) }
+            if (newTab) putExtra(SelfIntents.EXTRA_NEW_TAB, true)
+            if (!show) putExtra(SelfIntents.EXTRA_SHOW, false)
+        }
+        val pending = PendingIntent.getActivity(
+            app, nextId.incrementAndGet(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .addAction(R.drawable.ic_notification, app.getString(R.string.self_notify_open), pending)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(app).notify(nextId.incrementAndGet(), notification)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun ensureChannel(nm: NotificationManager) {
+        if (nm.getNotificationChannel(CHANNEL) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, app.getString(R.string.self_notify_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = app.getString(R.string.self_notify_channel_desc)
+            },
+        )
+    }
+
+    private fun screenLabel(screen: SelfScreen): String = when (screen) {
+        SelfScreen.Chat -> app.getString(R.string.app_name)
+        SelfScreen.Settings -> app.getString(R.string.settings_title)
+        SelfScreen.Memory -> app.getString(R.string.memory_memory)
+        SelfScreen.Plans -> app.getString(R.string.drawer_plans)
+        SelfScreen.Browser -> app.getString(R.string.drawer_browser)
+        SelfScreen.Models -> app.getString(R.string.settings_model)
+        SelfScreen.Usage -> app.getString(R.string.usage_title)
+        SelfScreen.About -> app.getString(R.string.settings_about)
+    }
+
+    private fun shellName(s: BuiltinShellStatus): String = when (s) {
+        BuiltinShellStatus.Running -> "running"
+        BuiltinShellStatus.Connecting -> "connecting"
+        BuiltinShellStatus.NotPaired -> "not_paired"
+        BuiltinShellStatus.WirelessDebuggingOff -> "wireless_debugging_off"
+        is BuiltinShellStatus.Failed -> "failed"
+    }
+
+    private fun stateName(s: TaskState): String = when (s) {
+        TaskState.Idle -> "idle"
+        is TaskState.Running -> "running"
+        is TaskState.Held -> "held"
+        is TaskState.WaitingTakeover -> "waiting_takeover"
+        is TaskState.WaitingInput -> "waiting_input"
+        is TaskState.WaitingConfirmation -> "waiting_confirmation"
+        is TaskState.Succeeded -> "done"
+        is TaskState.Failed -> "failed"
+        is TaskState.Cancelled -> "cancelled"
+    }
+
+    private fun sandboxName(s: SandboxStatus): String = when (s) {
+        is SandboxStatus.Ready -> if (s.network) "ready (network)" else "ready"
+        is SandboxStatus.Installing -> "installing"
+        is SandboxStatus.Broken -> "broken"
+        SandboxStatus.NotInstalled -> "not_installed"
+        is SandboxStatus.Unsupported -> "unsupported"
+    }
+
+    private companion object {
+        const val CHANNEL = "ultronpro_self"
+    }
+}

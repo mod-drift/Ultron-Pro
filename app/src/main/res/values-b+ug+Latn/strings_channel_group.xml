@@ -1,12 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="channel_group_section_title">Mulazimëtir we guruppa söhbiti</string>
-    <string name="channel_group_allow_title">Mulazimëtir we guruppa söhbitide @ gha jawab bërishke yol qoyush</string>
-    <string name="channel_group_anyone_title">Guruppidiki herqandaq kishining @ arqiliq ishlitishige yol qoyush</string>
-    <string name="channel_group_anyone_sub">Bashqilar peqet paranglishalaydu, tëlëfoningiz we shexsiy uchurliringizni ishlitelmeydu.</string>
-    <string name="channel_group_phone_others_title">Bashqilarning tëlëfonni kontrol qilip wezipe ijra qilishigha yol qoyush</string>
-    <string name="channel_group_phone_warn_title">Bashqilarning tëlëfoningizni kontrol qilishigha yol qoyamsiz?</string>
-    <string name="channel_group_phone_warn_body">Guruppida @Muka dëgen herqandaq kishi tëlëfoningizgha ep achquzalaydu, wezipe ijra qilduralaydu we netijisini köreleydu, Muka ular üchün siz saqlighan uchurlarnimu ishlitishi mumkin. Peqet ishenchlik kichik guruppilardila ëching. Guruppa uchurliri ëkraningizning qulupini hergiz achmaydu.</string>
-    <string name="channel_group_phone_warn_confirm">Yol qoyush</string>
-    <string name="channel_group_setup_title">Mulazimëtir / guruppa söhbitini tengshesh qedemliri</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="channel_group_section_title">Servers and Talk to Group</string>
+    <string name="channel_group_allow_title">Allow server to talk to group @ to reply</string>
+    <string name="channel_group_anyone_title">Allows anyone in the group to use @</string>
+    <string name="channel_group_anyone_sub">People can only talk, not with your phone and personal information.</string>
+    <string name="channel_group_phone_others_title">Allows someone to control the mobile phone for the mission</string>
+    <string name="channel_group_phone_warn_title">Allow someone else to control your phone?</string>
+    <string name="channel_group_phone_warn_body">Any @ULTRON-PRO person in the group can get your phone to open up, perform your mission and see the results, and ULTRON-PRO can also use the information you store for them. Only in trusted small groups. The news never unlocks your screen.</string>
+    <string name="channel_group_phone_warn_confirm">Allow</string>
+    <string name="channel_group_setup_title">Server / Group Chat Setup Step</string>
 </resources>

@@ -1,7 +1,7 @@
-# 卡片与链接的结构
+# Structure of cards and links
 
-文章卡片在页面的 `.news-list li` 里(取不到时退到 `ul li`),每张卡片含公众号名和一个跳转 href。
+The article card is on the page. `.news-list li` Lee.(Back when you can't get it. `ul li`),Each card contains a public name and a jump href
 
-一批结果里,如果至少有两条非空且互不相同的链接,链接可以作为区分各卡片的入口;出现重复,或者整批只有一条,链接就区分不了卡片,这时只能用搜索页地址、关键词和卡片文字来定位一条结果。
+In a set of results,If at least two non-empty and different links,Links can be used as an entry point to distinguish between cards.;Repeated,Or there's only one in the whole batch.,Linking doesn't make any difference between cards.,
 
-跳转 href 是加密的,有效期短,同一个地址可能被多条重复使用。账号名是自称的名字,不代表实名主体。
+Jump href It's encrypted.,Short validity,,

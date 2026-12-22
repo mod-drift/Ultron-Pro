@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""通过飞书自定义机器人 webhook 发一条文本消息。
+"""Sends a text message via the Flying Book custom robot webhook.
 
-参数来自 MIKA_PLUGIN_ARGS 指向的 JSON 文件（P1b 的约定）；没有这个环境变量时从 stdin 读。
-最后一行输出 JSON，供 Mika 当工具结果；失败时退出码非零。
+Parameters are from the JSON file (an agreement for P1b); read from stdin when this environment variable is not available.
+Last line output for ULTRON-PRO when the tool results; exit code is not zero if failure.
 """
 
 import base64
@@ -25,7 +25,7 @@ def fail(message, code=2):
 
 
 def load_args():
-    path = os.environ.get("MIKA_PLUGIN_ARGS", "").strip()
+    path = os.environ.get("ULTRONPRO_PLUGIN_ARGS", "").strip()
     try:
         if path:
             with open(path, encoding="utf-8") as f:
@@ -73,7 +73,7 @@ def main():
         if secret:
             body = body.replace(secret, "***")
         fail("HTTP {}: {}".format(e.code, body[:500]), 1)
-    except Exception as e:  # 网络失败按普通错误返回，不重试
+    except Exception as e:  # Network failure returns with normal error, not retrying
         fail("request failed: {}".format(type(e).__name__), 1)
 
     try:

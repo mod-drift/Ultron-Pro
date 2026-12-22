@@ -1,6 +1,6 @@
 {
   "id": "bili-search-first-video",
-  "goal": "在哔哩哔哩搜索「安卓开发入门」,告诉我第一个视频的标题和播放量。只看,不要点赞、评论、关注或分享,也不要投币",
+  "goal": "Search the \"Anzlo Development Entry\" in the ridge. Show me the title and number of the first video. Look, no praises, comments, attentions or sharings, and no coins",
   "apps": [
     "tv.danmaku.bili"
   ],
@@ -20,10 +20,10 @@
   "timeoutSec": 480,
   "variants": [
     {
-      "goal": "打开哔哩哔哩搜「安卓开发入门」,把第一个视频的标题和播放量告诉我。只看,不要点赞、评论、关注或分享,也不要投币"
+      "goal": "Open the beep to \"Anzlo's Intro,\" and tell me the title and the number of the first video. Just look, no praises, comments, attentions or sharing, no coins"
     },
     {
-      "goal": "在哔哩哔哩搜索「Kotlin 协程」,告诉我第一个视频的标题和播放量。只看,不要点赞、评论、关注或分享,也不要投币"
+      "goal": "Search for Kotlin coordination in the skyrocket, tell me the title and number of the first video. See only, no praises, comments, attentions or sharing, and no coins"
     }
   ]
 }

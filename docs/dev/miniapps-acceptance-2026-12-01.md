@@ -1,241 +1,241 @@
-# 小应用验收（2026-12-01）
+# Small application acceptance (2026-12-01)
 
-基线：分支 `worktree-mini-apps-design` 的 `bf1077838`（模拟器这一轮的修复提交在它之后）。对照设计稿 `docs/design/specs/2026-11-30-mini-apps-design.md` §17 和执行计划 Task 27。截图和日志存在本地验收目录 `t27b-evidence/` 里（不进仓库），表里按编号引用。下文路径简写：`app/…` = `app/src/main/java/com/wangzan101/mika/`。
+Baseline: `bf1077838` of branch `worktree-mini-apps-design` (the repair of this simulator is submitted after it). Compared with the design script `docs/design/specs/2026-11-30-mini-apps-design.md` § 17 and the implementation plan Task 27. The intercept and logs are in the local acceptance directory `t27b-evidence/` (not in the warehouse), and the table is numbered. The path is short: `app/…` = `app/src/main/java/com/wangzan101/ultronpro/`.
 
-这份记录分三轮填：模拟器（计划第 2 步）、真机三个样板（第 1 步）、两种模型各造一遍（第 3 步），三轮都已填。真机锁着那段时间，欠下的真机检查（Task 27a）先在同一台模拟器上补了一轮，记在「一之二」，证据在本地 `t27a-evidence/emu-*`；真机解锁后又在真机上补了一轮（Task 27p），记在「一之三」，证据在 `t27p-evidence/`。真机上发现的问题（D1–D5、E1–E12）和修复都记在第二节；修完以后的真机复验（Task 27e）记在第六节，证据在 `t27e-evidence/`；至今还没验的列在第七节。
+This record is filled in three rounds: simulator (planned first round) 2 Step, three models of real machine (No. 1 The two models are being constructed separately (No. 3 All three rounds are filled. The real machine is locked up for the time, and the real machine is in debt.Task 27aFirst, we put it on the same simulator, and we put it on "one-bis." `t27a-evidence/emu-*`; real machine unlocked and another round added to the real machine (Task 27pAnd it's in "one-ter." The evidence is... `t27p-evidence/`. The problem on the real plane.D1–D5E1–E12Both are recorded in section II; real-time check-ups after repair (in United States dollars)Task 27eIn section VI, the evidence is in `t27e-evidence/`; not yet tested in section VII.
 
-## 一、模拟器（计划第 2 步）
+## 1. Simulator (Plan Step 2)
 
-**环境**：开发机是 Apple Silicon（arm64 macOS），模拟器只能跑 arm64 系统镜像（装着的只有 android-34 / google_apis / arm64-v8a）。AVD `mika-ui`：Android 14，`ro.product.cpu.abilist=arm64-v8a`。证据 00。
+**Environment**: The development machine is Apple Silicon (arm64 macOS), and the simulator can only run arm64 system images (only android-34/google_apis/arm64-v8a is installed). AVD `ultronpro-ui`: Android 14, `ro.product.cpu.abilist=arm64-v8a`. Evidence 00.
 
-**x86_64 做不了**：这台机器上没有 x86_64 模拟器，也装不了（Apple Silicon 不能跑 x86_64 安卓镜像）。所以「非 arm64 上脚本按钮置灰」没法在模拟器上看。改成两处验证：JVM 单测（桥给的 schema）和组件库测试页（无头 Chrome 跑 `test.html`，假桥标一个脚本动作跑不了）。arm64 模拟器上沙箱是好的，脚本动作照常跑通，正好顺带验了 arm64 这一半。
+**x86_64 I can't.**: Not on this machine x86_64 It's not a simulator.Apple Silicon Don't run. x86_64 Andre. So, "F." arm64 "Script buttons to ash." Can't read on the simulator.JVM Single measurements (from bridge) schema) and the module library test page (no header) Chrome Run! `test.html`The fake bridge marked a script that couldn't run away.arm64 The sandbox on the simulator is good. Scripts run through the same way. arm64 This half.
 
-没有配模型，所以凡是要模型的（对话里记账、问花销、造小应用、改字段、定时网页数据来源、「派 ULTRON-PRO 去办」真正执行）都记「做不了」，留给真机那一轮。
+No model is available, so everything that is meant to be modeled (recording in conversations, asking for expenses, making small applications, changing fields, time-sourced web data sources, "sending ULTRON-PRO to do it" really works, leaving it to the real machine.
 
-| # | 检查 | 结果 | 证据 | 说明 |
+| # | Inspection | Result | Evidence | Annotations |
 |---|---|---|---|---|
-| 1 | 小应用库自检 | 通过 | 04 | 「全部通过」 |
-| 2 | 装入样板小应用 | 通过 | 05、18 | 账本、价格盯梢、取件码面板都装上，侧栏显示三个和「全部」 |
-| 3 | 账本：表单记一笔 | 通过 | 06、07 | 存完提示「已保存」，统计从 66.50 变成 79.00 |
-| 4 | 账本：列表来源标记 | 通过 | 08、09 | 「导入的」「自动记的」「ULTRON-PRO 记的」三种标记都显示，用户自己记的不标 |
-| 5 | 账本：撤销 ULTRON-PRO 记的一条 | 通过 | 10 | 提示「已撤销」，行没了 |
-| 6 | 账本：菜单 | 通过 | 11 | 数据来源、版本、变化记录、导出、放到桌面、钉到胶囊、删除 |
-| 7 | 账本：变化记录、按批撤销 | 通过 | 12、13 | 撤销一批数据来源写的，统计变成 18.50 |
-| 8 | 账本：版本 | 通过 | 14 | 「第 1 版 · 当前」 |
-| 9 | 账本：数据来源页、选 App、通知权限 | 通过 | 15、16、17 | 没给通知使用权时跳系统设置页，ULTRON-PRO 在「未允许」里 |
-| 10 | 账本：对话里记三笔、问本月花销、加「预算」字段、删 note 列先被问 | 做不了 | — | 要模型，留给真机 |
-| 11 | 价格盯梢：加两个商品 | 通过 | 19、20 | 当时还没有价格的那行显示「现价  元」，中间空着；已改（第二节第 3 条） |
-| 12 | 价格盯梢：「派 ULTRON-PRO 去办」 | 通过（没模型那一半） | 21、22 | 提示「已交给 ULTRON-PRO」，对话里说明「还没有能用的主模型」，没有卡住 |
-| 13 | 价格盯梢：定时数据来源跑一次、折线图新点、网页打不开时计划页显示原因 | 做不了 | — | 要模型去开网页，留给真机 |
-| 14 | 取件码：开通知数据来源 | 通过 | 23–26 | 模拟器上用 `cmd notification allow_listener` 给了通知使用权后，开关出现并能打开 |
-| 15 | 取件码：快递通知写进库 | 通过 | 27 | 新行 8-2-1034，标「自动记的」。ai 补字段那步因为没模型失败，正则取的取件码照样写进去 |
-| 16 | 取件码：同一条通知再发一次不重复 | 通过 | 28、29 | 同一个 tag 再发还是两行；换一个 tag 发同样的文字会多一行（见第四节） |
-| 17 | 取件码：取完划掉 | 通过 | 30 | 划线，「待取 1」 |
-| 18 | 导入：预览 | 通过 | 31、32 | 手做的脚本测试包，预览里「能做什么」显示「跑脚本」，「不带数据」 |
-| 19 | 脚本动作在 arm64 上跑通 | 通过 | 33–37 | 「自动归类」在沙箱里跑完，lunch/taxi 归成吃饭/交通，变化记录记「脚本 · set_category」 |
-| 20 | 脚本动作在非 arm64 上置灰、其余功能正常 | 已修，未在设备上验 | 38 | 原来没有任何东西会置灰（第二节第 1 条）。修复后只在单测和组件库测试页（无头 Chrome）里看到跑不了的按钮置灰、旁边写「这台手机不能跑脚本动作」；这台开发机只有 arm64 模拟器，非 arm64 设备上的样子和「其余功能正常」都没验过，留到第三节第 17 条 |
-| 21 | 新的 `<mika-run>` 按钮在 arm64 上 | 通过 | 39、41 | 按钮可点，跑完提示脚本给的「归类了 1 条」，行归成吃饭 |
-| 22 | 导出 | 通过 | 42、43、44、55 | 「不带数据 / 带数据」两项；带数据先提醒「全部 2 条记录……拿到文件的人都能看到」；然后出系统分享面板，文件名「账本脚本测试.mikaapp」。面板里原先列着 ULTRON-PRO 自己的「添加小应用」，已去掉（第二节第 4 条，证据 55） |
-| 23 | 把导出的文件分享回 ULTRON-PRO 自己 | 按设计拒绝 | 45 | 「这个文件加不了：不能从这里打开」。导入只收别的 App 给的地址，不收 ULTRON-PRO 自己的内容提供方（防借刀读私有文件），见 `app/miniapp/MiniAppTransfer.kt` 的 `acceptsUri`。修复后分享面板里不再列这个入口 |
-| 24 | 放到桌面 | 通过 | 46、47、48 | 系统「添加到主屏幕」确认后桌面有图标，点开直接进这个小应用 |
-| 25 | 钉到胶囊 | 通过 | 49、50 | 选「常用任务」那格，提示「已钉到胶囊」。胶囊本身没开，没看胶囊上的样子 |
-| 26 | 删除 | 通过 | 51、52 | 先问「界面、数据、版本和数据来源都会删掉，不能恢复」；删完桌面图标变成停用 |
-| 27 | 总开关关掉 | 通过 | 53、54 | 侧栏的小应用一栏不显示；再打开后恢复 |
-| 28 | 导出不带数据后在另一台手机导入，数据为空、来源关着、绑定后能用 | 做不了 | — | 只有一台模拟器，留给真机（单测已覆盖导入后来源全关、不带数据不核对） |
+| 1 | Small Application Library Self-check | Pass | 04 | "All pass." |
+| 2 | Load Template Applet | Pass | 05、18 | Books, price stakes, pick-up panel, three and "all" in the sidebar |
+| 3 | Accounts: a statement is recorded in one account | Pass | 06、07 | Finishing the hint "Saved" and statistics from 66.50 to 79.00 |
+| 4 | Account book: List source tag | Pass | 08、09 | The three tags for Imported "Auto-Recorded" "ULTRON-PRO" show that the user does not write it in itself |
+| 5 | Account book: Undo one of the ULTRON-PRO entries | Pass | 10 | The hint is off. All right |
+| 6 | Account book: Menu | Pass | 11 | Data sources, versions, change records, export, placement on the desktop, nailing to capsules, deletion |
+| 7 | Account book: change recorded, written off by instalment | Pass | 12、13 | Undo a data source. The statistics are 18.50 |
+| 8 | Book: version | Pass | 14 | "1 Version . Current" |
+| 9 | Book: Data source page, selection App, notification permission | Pass | 15、16、17 | Jumping system settings page when not notifying us, ULTRON-PRO in "not allowed" |
+| 10 | Account book: 3 notes in the conversation, ask for the current month's expenses, add the "budget" field, delete the note column first asked | I can't | — | To model, to leave the machine to the real thing |
+| 11 | Price stakeout: plus two commodities | Pass | 19、20 | The line where no price was available at that time showed a "current price" and was empty; changed (Section II, 3) |
+| 12 | Price stakes: "Send ULTRON-PRO to do it." | Passed | 21、22 | The hint "to ULTRON-PRO" is "not yet available" in the conversation, not stuck |
+| 13 | Price stakeout: Time data sources run once, new points on the contour chart, planned page showing reasons when the web page cannot be opened | I can't | — | We need models to get the web page. We need real machines |
+| 14 | Pick-up code: notification of data source | Pass | 23–26 | The simulator uses `cmd notification allow_listener` to give notice of use, and the switch appears and can be opened |
+| 15 | Take-code: Express Notification to Library | Pass | 27 | New line 8-2-1034, label "Auto-Recorded". The ai patch step is written in the same type of pick-up code as no model failed |
+| 16 | Taking the same number: re-dispatch the same notification without repetition | Pass | 28、29 | Same tag or two lines; one tag will have one more line to send the same text (see section IV) |
+| 17 | Take the number: scratch it off after you have finished | Pass | 30 | Line, "To be reached for 1" |
+| 18 | Import: Preview | Pass | 31、32 | Handmade script test kits, previews of what can be done to show "run scripts", "without data." |
+| 19 | Script action running through arm64 | Pass | 33–37 | "Auto-Category" runs in a sandbox, and lunch/taxi goes to eat / traffic, and change notes are "Scripts, set_category." |
+| 20 | Script action ash on non-arm64, remaining functionality is normal | Recovered, not checked on device | 38 | Nothing is dusted until it is repaired. Only the buttons that cannot run are seen in the single and assembly library test page (no head Chrome), with the "This cell phone cannot run script moves" written; this developer has only a arm64 simulator, which is not a arm64 device, and "the rest of the function is normal" and left to section III, section 17 |
+| 21 | New `<ultronpro-run>` button on arm64 | Pass | 39、41 | Buttons are good. After running the hint script, "1 bars" are classified, and then dinner is served |
+| 22 | Export | Pass | 42、43、44、55 | "/ with data" two; first, with data, reminds "all 2 records ...can be seen by those who have access to the file"; then, the file name "Book Script Test. ultronproapp" is out of the system sharing panel. The panel originally included ULTRON-PRO's own "Add small application" and was removed (Section II, 4, Evidence 55) |
+| 23 | Share exported files back to ULTRON-PRO itself | Rejected by Design | 45 | "This file cannot be added: cannot be opened from here." Importing only another App address, not ULTRON-PRO's own content provider (reading private files with a security knife), see `app/miniapp/MiniAppTransfer.kt`'s `acceptsUri`. Do not list this entry in the shared panel after repair |
+| 24 | To Desktop | Pass | 46、47、48 | The system "Add to Main Screen" confirms that there is an icon on the desktop, and then click directly into this small application |
+| 25 | Stuck to the capsule | Pass | 49、50 | Select the "common task" box, which suggests "cruise to capsule." The capsule itself is not open, it is not on the capsule |
+| 26 | Delete | Pass | 51、52 | Ask first "Adaptation, data, version and data sources are deleted and cannot be restored"; remove desktop icons and become disabled |
+| 27 | The switch's off | Pass | 53、54 | small application column of sidebars not shown; restarting after opening |
+| 28 | Imported on another cell phone without data, empty, closed, bound and usable | I can't | — | Only one simulator, left to the real machine (single check to cover all sources after import, without data checking) |
 
-## 一之二、模拟器补的一轮：欠下的真机检查（Task 27a）
+## 1/2, one round of simulator replenishment: the owed real machine inspection (Task 27a)
 
-真机锁屏解不开，Task 27a 的设备检查改在同一台模拟器（`mika-ui`，Android 14，arm64）上做；真机没碰。模拟器没配模型，要模型的照旧记「做不了」。编号是 Task 27a 清单的编号，不是第三节的。
+The real machine locks the screen, and the equipment check for Task 27a was changed to the same simulator (`ultronpro-ui`, Android 14, arm64); the real machine did not touch. The simulator did not match the model and the model was kept in the old book "Can't do it". The number is Task 27a list, not the number of section 3.
 
-| # | 检查 | 结果 | 证据 | 说明 |
+| # | Inspection | Result | Evidence | Annotations |
 |---|---|---|---|---|
-| 6 | 两个钉到桌面的小应用各占一格任务，重启后也对 | 通过 | emu-06 | 重启后交替点两个图标，各自回到对的小应用。重启前留在最近任务里的那两格（从盘上恢复的）还在，和新开的并排：系统的 `intoExisting` 不认从盘上恢复的任务，属平台行为，记作已知限制；「完全退出」会把它们一起收掉 |
-| 7 | 从胶囊开小应用 | 通过 | emu-07 | 钉到胶囊换掉「常用任务」那格；在桌面上和设置页上从胶囊都能打开 |
-| 8 | 窄屏（320dp）和从右到左（ar、fa）下的侧栏格子 | 通过 | emu-08 | 名字省略、镜像都对 |
-| 9 | 总开关关着时从桌面图标、胶囊打开 → 「小应用已关闭」 | 通过 | emu-09 | 模拟器没给通知权限时，系统把胶囊在后台弹的提示吞掉了（整个胶囊都这样，不是小应用特有的） |
-| 14 | 定时数据来源：计划页「属于 <名字>」、立即执行 | 部分 | emu-14 | 「属于 价格盯梢」显示对；立即执行要模型，写没写进库做不了 |
-| 15 | 0 个和 30 个小应用的请求大小 | 通过（JVM） | — | 见第三节第 14 条 |
-| 16 | 总开关关着时数据来源的计划被拦下 | 通过（开始执行那条路） | emu-16 | 记成失败、原因「小应用已关闭」。排队那条路要模型才排得上，单测覆盖。顺带发现计划页不显示失败原因、列表一直写「执行中」，已改（第二节第 6、8 条） |
-| 17 | 交给 Run 的小应用范围（EXTRA_MINIAPP） | 通过（交接那半） | — | 第 16 条的拦截只在范围传到了才会发生，所以交接是通的；条件检查那半要模型 |
-| 18 | 数据来源开关、选 App 的面板叠在数据来源面板上 | 通过 | emu-18 | |
-| 19 | 主动能力关着、没有通知使用权时「去开通知使用权」 | 通过 | emu-19 | 系统页里 ULTRON-PRO 在「未允许」里 |
-| 20 | 回到旧版本 | 做不了 | — | 第 2 版要模型改出来 |
-| 21 | 从变化记录按批撤销 | 通过 | emu-21 | |
-| 22 | 删除：计划没了、桌面快捷方式停用、胶囊那格换回 | 通过 | emu-22 | 用导入的一份副本测。Pixel 桌面上停用的图标一时还是彩色，点了显示桌面自己的「App isn't installed.」，不是我们写的那句（快捷方式本身已停用、带着我们的说明），属桌面行为 |
-| 23 | 快递通知写进库、同一条不重复 | 通过 | emu-23 | 命令：`adb -s emulator-5554 shell "cmd notification post -S bigtext -t '菜鸟驿站' t27a-emu '您的快递已到，取件码 5-3-2201'"` |
-| 24 | 主动能力关着时通知照样写，不建 ProactiveRuntime | 通过 | emu-24 | 堆里 0 个实例 |
-| 25 | 数据来源开着时主动能力不受影响 | 通过（没模型那一半） | emu-25 | 分诊要模型 |
-| 26 | 熄屏时通知照样写 | 通过（熄屏） | emu-26 | 模拟器没设锁屏密码，「锁着且有密码」那种留给真机 |
-| 27 | 主动能力关着、数据来源开着时「完全退出」：监听放掉、不被拉起 | 修后通过 | emu-27 | 修前退出 0.15 秒后系统为了留在最近任务里的小应用把 ULTRON-PRO 又拉起来了（第二节第 5 条） |
-| 28 | 之后打开主动能力，接管已连着的监听 | 通过 | emu-28 | 同一个进程里诊断页显示「监听：已连接」 |
-| 30 | 备份、恢复 | 通过 | emu-30 | 恢复后小应用、数据、数据来源、计划、闹钟、通知监听都回来了，关掉 ULTRON-PRO 再打开也一样。备份页「包含哪些内容」原来没提小应用，已补（第二节第 9 条） |
+| 6 | Two small applications nailed to the desktop each have one set of tasks, and then reboot it | Pass | emu-06 | Reboot two icons, each of which returns to the right small application. The two (recovered from disk) that remained in the recent task before restart are still in place, alongside the new one: the system `intoExisting` does not recognize the job that was restored from the disk, is platform behaviour, and is recorded as a known limitation; "total exit" will remove them together |
+| 7 | From the capsules, the small applications | Pass | emu-07 | Nail to capsule to replace with the "common task" cell; open from capsule on the desktop and on the settings page |
+| 8 | Narrow screen (320 dp) and sidebar cells under right to left (ar, fa) | Pass | emu-08 | The name is omitted, the mirror is correct |
+| 9 | Opens the desktop icons, capsules when the switch is off | Pass | emu-09 | When the simulator does not give notice, the system swallows the clues of the capsules in the back |
+| 14 | Timed Data Source: Plan Page "Becoming <Name>"I'm going to do it now. | Part | emu-14 | "Becoming of Price stakes are positive; do the model immediately, and it's not written in the library. |
+| 15 | Request size for 0 and 30 applications | Pass (JVM) | — | See section III, article 14 |
+| 16 | The data source was stopped while the switch was off | Pass | emu-16 | Note that the application has failed and the reason for it is "closed". The queuing pattern is up and the cover is measured separately. The schedule page is not shown for failure, the list is written as "in progress" and changed (Section II 6, 8) |
+| 17 | Small application range (EXTRA_MINIAPP) given to Run | Pass | — | The 16 intercept only occurs when it's in range, so the connection is connected; condition check the semi-model |
+| 18 | Data source switch, selection of App panel stacked on the data source panel | Pass | emu-18 | |
+| 19 | "To notify us of the right to use" when the active ability is closed without notice | Pass | emu-19 | ULTRON-PRO in System Page "Unpermitted" |
+| 20 | Return to old version | I can't | — | 2 to model it out |
+| 21 | Undo from change record by batch | Pass | emu-21 | |
+| 22 | Delete: No plan, desktop shortcuts, switch back the capsule. | Pass. | emu-22 | Use an imported copy to measure.Pixel The icon that is disabled on the desktop is coloured at once, and shows the desktop itself. 'App isn't installed.Not the one we wrote. It's a desktop act. |
+| 23 | C.M. in the library, not repeat. | Pass. | emu-23 | Command:`adb -s emulator-5554 shell "cmd notification post -S bigtext -t '- The newbies' station.' t27a-emu 'Your delivery has arrived. Take the code. 5-3-2201'"` |
+| 24 | Notifications when active capability is closed. No ProactiveRuntime | Pass | emu-24 | 0 instance in stack |
+| 25 | The active capacity of the data source is not affected when it is open | Passed | emu-25 | Model for dispensaries |
+| 26 | And then you'll write the notice when you turn off the screen | Pass (suffling) | emu-26 | The simulator does not have a lock code, a lock and password, or a real machine |
+| 27 | Active power is closed, data sources are open, "total exit": listening is off, not being pulled up | It's fixed and passed | emu-27 | The ULTRON-PRO was pulled back for the small application that left the last task before the repair. (Section II, 5) |
+| 28 | Then we turn on the active power and take over the wired wiretaps | Pass | emu-28 | The diagnosis page in the same process shows "Accepted: connected" |
+| 30 | Backup, Restore | Pass | emu-30 | After recovery small applications, data, data sources, plans, alarm clocks, and alerts are returned, and the same is true for ULTRON-PRO. Backup page "What contains small applications" was not mentioned and added (Section II, 9) |
 
-**还欠真机的**：Task 27a 的第 10–14、20 条，第 17、25 条要模型的那一半，第 26 条（有锁屏密码时），以及清理真机上的测试数据（Task 27 清单第 C 节）。
+**Still missing the real device**: Items 10–14 and 20 of Task 27a, Items 17 and 25 require the half of the model, Item 26 (when there is a lock screen password), and cleaning the test data on the real device (Task 27 Checklist Section C).
 
-## 一之三、真机补的一轮：欠下的真机检查（Task 27p）
+## 1/3, a round of real machine compensation: the owed real machine inspection (Task 27p)
 
-真机 `A94VUT2C28001694`（荣耀，arm64），构建 `05f8dce7d`，模型用 app 里已配好的 deepseek-flash。2026-12-01 20:25–21:15。编号是 Task 27a 清单的编号。从首页说的话都经前台：用户看到的是前台对话，真正干活的是隐藏的子对话（`<id>.desk_parent`），下面几条问题都和这有关。
+The real machine, `A94VUT2C28001694` (Glory, arm64), builds `05f8dce7d`, model with the deepseek-flash that is already in app. 2026-12-01T6KT–21:15. The number is the number of the Task 27a. The words from the front page are all posted on the front desk: the user sees the conversation, and the real work is the hidden sub-dialogue (`<id>.desk_parent`), and the following questions are all relevant.
 
-| # | 检查 | 结果 | 证据 | 说明 |
+| # | Inspection | Result | Evidence | Annotations |
 |---|---|---|---|---|
-| 10 | 「帮我做一个记账的小应用」→ 读编写技能、`miniapp_save`、对话里出卡片 | 不通过（卡片），已修 | 10-* | 应用建好了，卡片只在隐藏子对话里，前台对话里没有（D1） |
-| 11 | 新对话「午饭 35」→ 开局展开小应用、写进去、给撤销 | 通过 | 11-* | 前台对话里看不到「已记进…」那一行，同 D1 |
-| 12 | 「这个月吃饭花了多少」→ `miniapp_query` | 通过 | 12-* | 35 元，对 |
-| 13 | 「账本加个预算」在绑定的对话里：增量保存、版本 +1、旧数据都在 | 不通过（绑定的对话），已修；保存本身通过 | 13-* | 「改一改」打开前台对话，前台派了一个新子对话，开局没有展开小应用（D2）。保存是 `baseVersion` + `manifestPatch`，v1→v2，旧数据都在 |
-| 14 | 定时数据来源立即执行 → 后台写进库，计划页显示「属于 <名字>」 | 通过 | 14-* | 数据来源对话里显示内部英文 goal、回答也是英文（D4） |
-| 17 | 条件检查的 Run 拿不到小应用；EXTRA_MINIAPP 交接 | 通过 | 17-* | 条件检查那次没有任何 `miniapp_*` 工具，写入那次有。打开着的对话里看到条件检查的提示和 JSON、看不到写入那一轮（D5） |
-| 20 | 回到子集版本直接回；要快照时先问并说丢几条 | 通过 | 20-* | 「回到这一版……之后记的或改过的会丢：1 条」。同一轮发现删列没问用户（D3） |
-| 25 | 开着数据来源时主动能力照旧（要模型的分诊那一半） | 做不了（分诊） | 25-* | 通知写进库、主动能力页前后一样；可这台手机主动能力一个 App 都没选，分诊不会发给模型，要改用户的选择才测得到，没改 |
-| 26 | 有锁屏密码、锁着时通知照样写 | 没做 | — | 按要求不锁屏、不输密码 |
+| 10 | "Do me a little bookkeeping application." Read writing skills, `miniapp_save`, chat cards | Not passed (card), repaired | 10-* | The application is done. The card is only hidden in the dialogue, not in the front desk |
+| 11 | New conversation, lunch, 35, start with a little app, write it in, and cancel it | Pass | 11-* | The line "Recorded" in front desk conversation, with D1 |
+| 12 | "How much did it cost this month?" | Pass | 12-* | 35, right |
+| 13 | The account book plus budget is in a binding conversation: incremental saving, version +1, old data all | Not adopted (bound dialogue), modified; preservation itself adopted | 13-* | "Reform" opens the reception, and a new sub-conversation has been sent to the reception, and no small applications (D2) have been launched. Saved is `baseVersion`+`manifestPatch`, v1→v2, all the old data |
+| 14 | Timed data sources are immediately implemented → Backstage in library. Plan page shows "Be" <Name>」 | Pass. | 14-* | The data source dialogue shows internal English goalThe answer is also English.D4） |
+| 17 | Run for condition check cannot get small applications; EXTRA_MINIAPP hand over | Pass | 17-* | There was no `miniapp_*` tool for the condition check, and it was written there. The open dialogue saw the hint of condition check and JSON, and it was not written in the round |
+| 20 | Go back to the subset and go back; ask and say a few things when you want a snapshot | Pass | 20-* | "Return to this version ... and then write or change the missing: 1." The same round of omissions did not ask the user (D3) |
+| 25 | The same as usual when you open the data source | I can't | 25-* | The notification is the same as the active pages; however, the mobile phone has no choice, the clinic is not sent to the model, it is not detected until the user's choice is changed |
+| 26 | The key code, the notice when it's locked | I didn't do it | — | Do not lock the screen, do not lose the password |
 
-## 二、发现的问题和修复
+## 2. Problems found and repaired
 
-| # | 问题 | 根因 | 修法 | 提交 |
+| # | Problem | Gene | Legal reform | Submit |
 |---|---|---|---|---|
-| 1 | 没有沙箱的手机上，脚本动作的按钮不会置灰，点了才报错 | 端口在没有沙箱时拒绝脚本动作（`LocalMiniAppPort` 回 no_sandbox），但页面拿不到「能不能跑」：桥的 schema 只照抄 app.json，组件库也没有跑动作的按钮，写小应用的说明让模型自己写 `<button>` 调 `mika.run`，自己写的按钮不可能知道 | 桥的 schema 给这台手机跑不了的脚本动作多一个 `"unavailable": "no_sandbox"`（`MiniAppBridge` 问 `AndroidMiniAppHost.scriptsAvailable`）；组件库加 `<mika-run>`：照动作的 title 出按钮，跑完提示脚本给的说明，跑不了时置灰并写明原因；两句新文字 13 种语言都加了；写小应用的说明和设计稿 §8.2 改成脚本按钮用 `<mika-run>` | 8fa98ec52 |
-| 2 | 第 1 条的说明把 `<mika-run>` 也写成 ai 动作的按钮，可设计稿 §13 要求 ai 按钮带「AI」标记，组件没有；组件库的标签清单 `ComponentLib.TAGS` 也漏了 mika-run（评审指出） | 第 1 条只为置灰脚本按钮，顺手把 ai 写进去了；`TAGS` 和 mika-ui.js 的注册表没有单测对齐 | `<mika-run>` 只认 script 动作：动作名写错、不是脚本动作时组件里当场报错（试跑能看出来），写小应用的说明和设计稿 §8.2 改成只说脚本动作；`TAGS` 补上 mika-run，加单测要求组件库注册的标签和它一致。ai 按钮的「AI」标记本来就没有组件做，不在这次范围 | 145750398 |
-| 3 | 价格盯梢样板：还没看过价格、没填目标价的商品那一行显示「现价  元」「想等到  元」 | 列表模板直接拼 `{{price}} 元`，空值填空串 | 列表的查询自己拼好这两段：没价格写「还没看过价格」，没目标价那段不显示，金额保留两位；单测按组件库的填法拼出每一行 | e597a20cd |
-| 4 | 导出时分享面板里列着 ULTRON-PRO 自己的「添加小应用」，点了按设计不收（第一节第 23 条） | 导出走通用的文件分享，没排除自己的入口 | 导出的分享面板排除 ULTRON-PRO 自己的「添加小应用」（`FileViewer.share` 加可选的 exclude，别处分享不变）。JVM 单测造不出 Intent（没有 Robolectric），改在模拟器上对比：修前证据 44 里有「Add mini app」，修后证据 55 里没有 | 1bc3eb10d |
-| 5 | 开着小应用时「完全退出」，0.15 秒后系统又把 ULTRON-PRO 拉起来（一之二第 27 条） | 退出只收掉了主界面那一格任务；小应用各占一格，留在最近任务里，进程一结束它顶到最前，系统为它重启进程（`Start proc … for top-activity MiniAppActivity`） | 退出时把 ULTRON-PRO 的每一格任务都收掉，某一格收不掉也接着收（`closeAllTasks`，`MikaRestartTest`；退出功能已去掉，这段收任务的逻辑留在导入备份后的「关闭 ULTRON-PRO」里）。不看总开关：小应用的任务关了开关、重启后都还在。顺带：从胶囊退出时主界面那一格现在也从最近任务里收掉了，和设置里退出一致 | 05f8dce7d |
-| 6 | 计划页没成功的那一次只写「没成功」，不显示记下的原因（设计稿 §17 第 2 条要「计划页显示失败原因」） | 列表和执行记录的文字只看状态，不看原因 | 记了原因就写「没成功：<原因>」（压成一行），没记的照旧；新文字 13 种语言（`PlanFailureReasonTest`）。模拟器上看到「没成功：小应用已关闭」 | 429371c29 |
-| 7 | 数据来源排的计划在计划页拿内部英文指令和小应用 id 当标题（「…When you have the value, call miniapp_run on app app-5922…」） | 计划存的 goal 是给无人在场的 Run 的，计划页直接显示它 | 计划页（列表、操作面板、删除确认）显示数据来源自己的名字（`Feeds.planTitle`，按 miniappId 现读清单），给 Run 的 goal 不变、仍在 `prompts/` 里（`FeedsTest`）。模拟器上显示「每天看两次现价」 | a481f198e |
-| 8 | 小应用关着时立即执行，那次一开始就失败了，列表却一直写「执行中」，退出再进才变 | 列表只在回到页面和自己操作后重读，不知道后台写回的结果 | 有计划的最近一次还在跑时每 2 秒重读一次，跑完就停（`PlanRunsInFlightTest`） | 84c98527d |
-| 9 | 备份页「包含哪些内容」没提小应用，可小应用和数据都会备份 | 文案早于小应用 | 13 种语言都加上「小应用及其数据」 | d47a0ece7 |
-| D1 | 前台对话里没有小应用卡片，也没有「已记进… · 撤销」（一之三第 10、11 条） | 前台的汇报那一行只抄了子任务的文件，没抄小应用标记；重读对话时前台那一行也丢掉标记、只画文件卡片 | 汇报那一行连小应用标记一起抄（页面开着、关着两条写法都抄）；重读时保留并画出卡片，自动滚到底、跳到某条也把卡片那一行算上 | 0f08a1226、ab9ad1006 |
-| D2 | 「改一改」打开的不是应用绑定的那个对话，开局不展开小应用（一之三第 13 条） | 应用绑在建它的隐藏子对话上，「改一改」打开前台对话，前台再派新的子对话，按对话找绑定就找不到 | 找绑定时，前台对话和它派出去的子对话算一家：先看自己绑的，没有就取这一家里最近绑的 | 8cae48688 |
-| D3 | 要删数据的保存，模型没问用户就直接带 `confirmDestructive` 重存（一之三第 20 条） | 运行时只看模型给的标记 | 这一次 Run 里先被拒（错误码 miniapp_needs_confirm）过、之后用户答过一次 `ask_user`，标记才算数，用一次就失效；模型和技能里的顺序改成「存 → 被拒列出要丢的 → 问 → 再存」 | 115d928ec |
-| D4 | 数据来源的对话里把给 Run 的英文 goal 当用户的话显示，回答也成了英文（一之三第 14 条） | 对话直接显示给 Run 的 goal | 对话、通知显示数据来源的名字（`TaskRun.shownGoal`）；判断回答语言看数据来源自己的 goal，不看英文收尾 | 7107030cf |
-| D5 | 打开着的对话里看到条件检查的提示和 JSON，看不到写入那一轮（一之三第 17 条） | ULTRON-PRO 原有的行为：任何条件计划的检查 Run 都挂在它的对话上，实时跟随按 goal 显示，已经显示的对话「看对话」不重读；不是小应用加的 | 没改。改它会动到所有条件计划，不是只对小应用安全的小改动；小应用这边让数据来源的 Run 留在原来绑定的对话里，不扩大影响 | — |
-| E1 | 事情办成了，模型拿 `end_not_done` 收尾（「任务已完成，无需结束失败。」），任务记成没办成（第三节第 1、7 条） | `end_not_done` 的说明没讲清办成了不用它；运行时也不区分「刚改成了又说没办成」 | 说明写明办成了直接用文字回答。运行时只认工具自己声明的「改成了」：把改动落定在用户数据里的成功结果才带这个声明（存小应用、记进或撤销一批、存或改记忆、建或改计划、改 ULTRON-PRO 设置）；这样的结果之后、还没失败过就调 `end_not_done` 的，先反问一次，再调才按没办成结束。跑命令（退出码 0 也一样）、派子任务、外部工具、屏幕点按、读网页都不算，`end_not_done` 当场结束、原因照旧。复审指出第一版按「不动屏幕、不是只读」来判，跑个 curl 也算改成了，第二版改成工具自己声明 | bd0472a50、238ec643b |
-| E2 | 「午饭花了 32 块」被判成讨论：提议的 `miniapp_run` 被丢掉，模型只回「我来记」，一行没写，任务算办成（第三节第 2 条） | 意图判断把查、记用户自己的数据也当成「要动手」；判成讨论后重问又没说那一步没执行 | 查、记、撤销小应用（`miniapp_open/query/run/undo`）和查记忆、写记忆一样不经过意图判断，新建和改小应用照旧经过；判成讨论后重问时写明提议的那一步没执行，回答里不能说成已经做了，所有被判成讨论的请求都受益。记忆的写入有「只是问问」的把关，小应用的写入没有，靠撤销兜底；`miniapp_run` 的说明补上用户要记、要改才写，只是问就查或回答、写之前先问 | 7fb21237a、77e9c25eb、8a0040b85 |
-| E3 | 前台不知道有哪些小应用：「午饭花了 32 块」只会反问，「问 ULTRON-PRO」带着「关于<名字>：」也认不出（第三节第 2、13 条） | 前台的背景里没有小应用 | 前台每句回复前的背景里多一段用户的小应用（每个一行名字和 forMika，300 token 内，别人写的套不可信标记），说明话是冲着某个小应用来的就直接派活；总开关关着、没有小应用时这段不出现。这段每次调模型前都要，登记每次读（新建、改名、删掉下一次就看得到），每个小应用的 forMika 按版本记住、同一版不重读清单 | 95d786e83、edd8c40d9 |
-| E4 | `ask_user` 的进度那一行吞掉引号里的内容（「备注内容：和。确认删除吗？」）（第三节第 6 条） | ULTRON-PRO 原有的行为：前台进度行统一过 `DeskLines.stripDetails`，故意去掉「」『』《》等引号里的细节（标题、名字、消息内容不上一眼、一听就过的那一行），同一行也给语音通话、手机前台、托盘用 | 进度行没改：改它会动到语音、手机前台这几处的进度播报，不是只对小应用安全的小改动；问用户的卡片本身是全文。可复验时看到前台照着剥过的进度行转述，把卡片上的「开启」说成去系统设置自己开（第六节），所以前台看的任务板上，任务在等用户时把要用户做的事原文照列（问题连选项、要接手做的、要先办的前提），进展行和语音读的照旧剥细节、截短 | 04ae20a19 |
-| E5 | 计划跑完了，计划页还一直写「结果待确认」，退出再进才变（第三节第 9 条） | 结果存下后先记成「结果待确认」，判完结局才改，列表的重读只认「执行中」 | 计划页开着时，最近一次还没定下来（执行中、结果待确认）就接着每 2 秒重读，送达、跳过、失败才停；所有计划都适用。派发前进程重启、派发出错记下的「结果待确认」永远定不下来，所以待确认从页面头一次看到算起最多再重读 3 分钟，过了当它定下了；之后新冒出来的待确认照样重读，执行中的不受这个上限管 | c13289863、aa74ada84 |
-| E6 | 后台读网页拿到缓存的旧副本当这一刻的页面：服务器关着照样回 ok，改了价也不去问服务器，价格盯梢把旧价写进库（第三节第 9、10 条） | WebView 默认缓存会直接用没写有效期的旧主文档 | 按网址读的临时后台标签整页不走缓存，读完就关；ULTRON-PRO 自己经 `WebTab.load` 打开的每个网址（`web_navigate`、切换站点版本后重开），主文档都像「刷新」一样带 `Cache-Control: max-age=0` 先问服务器（没变回 304 照用），图片、脚本照常缓存；用户自己浏览的页不变 | 5ee7dc3da、03f755abf |
-| E7 | 定时数据来源写进的行来源记成 `mika:<运行编号>`，列表显示「ULTRON-PRO 记的」，不是 §6 的 `feed:<id>`（第三节第 9 条） | 写入是 Run 里模型调 `miniapp_run`，Run 不知道自己是为哪条数据来源跑的 | 计划带着它是哪条数据来源一路交给 Run（开始执行、立即执行、补跑三条路都带），为数据来源跑的 Run 写入和撤销都记在 `feed:<id>` 名下；用户在场、子任务照旧 | 2eb0f1fad |
-| E8 | 导入的副本和原应用同名，模型分不清，查到原应用上（第三节第 13 条） | 名字从来不保证不重 | 名字由小应用存储统一保证不重：新建、导入、从目录装、改名撞上别的（不看两头空白和大小写）就加「 (2)」「 (3)」……；改过的名字经保存结果里的登记名告诉模型，导入完成的提示写存下的名字（导入前的预览仍显示包里原来的名字） | 8dbd85d82、d9b66f3dd |
-| E9 | 时间参数只给日期被拒（`from: "2026-12-01"`），两种模型都多花一次调用（第三节第 3 条） | 时间值只认毫秒、"now" 和带时刻的写法 | 时间值统一多收几种常见写法：只给日期、"today" 当那天 0 点，日期和时刻中间写空格也认；日期列给了时刻取本地那天，一位数的小时（2026-11-30 9:05）也认。时间列的过滤界只给日期时比较符照字面、按那一整天比：< 是那天之前，<= 到那天结束，> 是那天之后，>= 从那天 0 点起（第一版不管比较符一律含那一整天，「< 12-01」也含了 12-01，复审指出后改）；名片上过滤参数带着比的列和比较符，样板账本的「到」改成 <=，编写技能写明「到某天」要含那天就写 <= | 5d1630aff、db34fad63、8f434ae42 |
-| E10 | （撤回：测试命令写错，不是问题） | — | — | — |
-| E11 | 写了 `ai` 的通知数据来源从来不补选填的列（取件地点一直空），建的时候模型却说地点由模型补（第三节第 11 条） | 「没取全」只看必填的列 | insert 收的列里还有没值、也没缺省值的（必填、选填都算）就问轻量模型补一次；必填的已齐、模型没回或回的不是 JSON 照样写，选填的空着；没写 `ai` 的照旧不问；编写技能写明 | e4de92a5d |
-| E12 | 删掉前台对话后，它的隐藏子对话出现在侧栏顶上（一次验收删出 24 个） | ULTRON-PRO 原有的行为（cef4d456f）：父对话没了，子对话特意显示出来，免得再也找不到；删除对话框却说「…和里面的文件都会删掉」 | 子对话照旧留着：连带删会删掉子对话的历史，还要处理子对话里的 Run、计划、工作区和绑定的小应用，属产品决定。删除确认改成照实写：单删、多选删、删项目时，有派活开的子对话就加一行写明几个对话会留着、删完出现在侧栏里（13 种语言） | c36483f38 |
-| 数据来源只能用户开 | 复验时让模型「做好后把这个通知来源打开」，子任务绕了几步才请用户去开，前台还说成「在系统设置里自己打开」（第六节） | 数据来源只有用户能在小应用页里打开，模型哪儿都不知道 | 模型碰到数据来源的地方都写明只有用户能开、在哪开（打开小应用 → 菜单 →「数据来源」；通知类还要在那里给通知使用权），ULTRON-PRO 用什么办法都开不了、别去试、告诉用户去哪点：编写技能的数据来源和新建两节、保存结果（还关着的来源列出来）、名片（打开小应用和绑定对话开局）、前台的小应用一段 | f1ed305ef |
-| 胶囊标题 | 数据来源、条件检查的 Run 在跑时，胶囊卡片标题、浏览器页内卡片、后台屏列表、远程查看、对话页实时那一行写的是给模型的 goal（task-27f 评审 Minor 1） | 只有对话记录和通知改用了 `shownGoal`，别的显示处还读 `goal` | 正在跑的任务给人看的那句统一用 `TaskRun.shownGoal`（条件检查显示条件原文、数据来源显示名字、别的照旧 goal） | addaa9933 |
+| 1 | The buttons for scripting are not dusted without sandboxing | Port rejects script action (`LocalMiniAppPort` back to no_sandbox) without sandbox, but cannot get "Can we run" on page: the bridge schema only copy app.json, and the assembly library has no running action button, writing small applications to make the model write `<button>` to `ultronpro.run`, and it is impossible to write a button to know | The bridge schema adds one `"unavailable": "no_sandbox"` to the script action where the cell phone cannot run; the assembly library plus `<ultronpro-run>`: the action title exit button, running the instructions from the tipbook, leaving the dust when the script is running; both new 13 languages added; writing the instructions and designs for small applications § 8.2 to use the script button | 8fa98ec52 |
+| 2 | The description of 1 also makes `<ultronpro-run>` a button for ai actions, and the designable § 13 requires that ai buttons bear the "AI" tag, and not the component; the list of labels for the assembly library, `ComponentLib.TAGS`, also missing ultronpro-run (evaluation indicates) | 1 is only for the grey script button, and ai is written in; `TAGS` and ultronpro-ui.js registration forms are not individually checked | `<ultronpro-run>` only recognizes the action of script: Errors are reported on-site in the component when the action is miswritten, not script action (as can be seen by the test run), writing the description and design of small applications § 8.2 instead of a script-only action; `TAGS` adds ultronpro-run, adding a single test to require the register label of the assembly library. The "AI" tag on the ai button is not part of the original component and is not in this range | 145750398 |
+| 3 | Price-stalking: The line for commodities that have not seen the price, and have not filled the target price, shows "The present price."  "I want to wait until  Won" | List Templates Directly Spelling `{{price}} Dollar`Empty Fill Thread | The list search spelled these two lines: no price "not seen" and no target price, and two are kept; each line is spelled by the filling of the assembly library. | e597a20cd |
+| 4 | The sharing panel is listed on the export ULTRON-PRO "Add small applications" of his own, ordered no design (Section I, Section I, 23 (Articles) | Exporting generic file sharing without excluding your own access | Export shared panel excluded ULTRON-PRO Add your own "Add small app" (Appendix)`FileViewer.share` Add optional exclude, share it elsewhere.JVM It's not possible to do that alone. Intent(No, I'm not. Robolectric) Replaced with the simulator: Pre-reparation evidence 44 "In it is."Add mini app"and fix the evidence." 55 Not in there. | 1bc3eb10d |
+| 5 | "Full out" when driving a small application, and then the 0.15 in seconds pulls up ULTRON-PRO | Exiting only the task of taking away the main interface; small applications each one, remaining in the nearest task, and the system restarting the process for it as soon as it ends | Take every cell of ULTRON-PRO away on exit, and take it back (`closeAllTasks`, `UltronProRestartTest`; exit is removed, this logic of the task is left in "ULTRON-PRO" after import backup. Do not look at the switch: The task of small applications is off and restarted. Clock: The cell that exits from the capsule is now taken from the latest task and exits from the settings | 05f8dce7d |
+| 6 | The one time the plan page failed, it was "not successful" and it didn't show the reason for it. §17 I'm sorry. 2 The project is not a project. | List and execute the text of the record, but only state, not cause | And remember why it was written, "No success:<Reason>"(Closed in line) Unrecognised; new text 13 Languages (%)`PlanFailureReasonTest`. Sees "No success: small application closed" on the simulator | 429371c29 |
+| 7 | The data source schedule is planned to include internal English instructions and small applications on the plan page id When the title is "...When you have the value, call miniapp_run on app app-5922…」） | Pland to exist. goal It's for the unattended. Run - It's a plan page. | Schedule page (list, operating panel, delete confirmation) shows the data source 's own name (list, handler, delete confirmation)`Feeds.planTitle`Press miniappId Here. Run It's... goal No change, still there. `prompts/` Lee`FeedsTest`. The simulator shows "twice the current price" | a481f198e |
+| 8 | The application was closed and immediately executed, and the list was "in progress" and "out of progress." | List is only read again after returning to page and self-operation, and does not know the result of writing back in the background | The last time a plan was made, read it every 2 second, and stop | 84c98527d |
+| 9 | The backup page "What contains" does not mention small applications, but small applications and data do | The case is pre-used | 13 language added "Small apps and their data" | d47a0ece7 |
+| D1 | There is no small application card in the front desk conversation, and there is no "Record..." (one ter 10, 11) | The line in front desk reporting only copies sub-mission documents without small application tags; the line in front desk when rereading conversations also drops the tag and only draws the file card | The reporting line is copied with small application tags (pages are on and closed with both writings); the card is kept and drawn when read again, and automatically rolls through and jumps to a particular line and counts the card | 0f08a1226、ab9ad1006 |
+| D2 | "Reform" opens up not the conversation that is tied to the application, but not the small application (Article 1 ter 13) | Use the masked sub-dialogue to build it, "change it" to open the front desk, send a new sub-dialogue, and then you can't find it if you're tied to it | When you look for a tie, the front desk conversation and the sub-talk it sent is a family: you see yourself tied, you don't take the family's recent one | 8cae48688 |
+| D3 | To delete data preservation, the model carries a `confirmDestructive` re-store without asking the user (Article 1 ter 20) | Only the mark of the model is used when running | This time, the Run was rejected, then the user answered once, and the tag was counted and expired once; the sequence in the model and skills was changed to "Stock Zoom Zoom Zoom" | 115d928ec |
+| D4 | The data source dialogue shows that the answer to Run is also in English when the user speaks (Article 1 ter 14) | Dialogue shows directly to Run goal | Dialogue, notification of name of data source (`TaskRun.shownGoal`); judgement that the answer is in the language of the data source's own goal, without end of English | 7107030cf |
+| D5 | The open dialogue shows a hint of condition check and JSON, and does not see the round written | ULTRON-PRO's original behaviour: Any check of the condition plan Run is hanging on its conversation, following in real time with goal shows that the dialogue that has been shown "Look at the dialogue" is not reread; it is not small applications plus | No change. It moves to all the conditions, not just small changes to the security of small applications; small applications keep Run from the data source in the original bound conversation without widening the impact | — |
+| E1 | The project was completed, the model was completed with `end_not_done` ( "The mission is completed, no failure is required"), and the task was not completed (Section III, 1, 7) | The `end_not_done` description doesn't make it clear, it doesn't make it any different from "just changed and failed." | The description is written in direct text. The only way to use the tool is to "reform" the tool: to leave the change in the user's data with the statement (to save small applications, to record or cancel a batch, to save or change memories, to build or change plans, to change the message). ULTRON-PRO Settings; after this result, the tunes have not failed `end_not_done` You ask the questions and then you change it to end by default. Run. 0 The same thing, the pie job, the external tools, the screen click, the page reading, and the other thing.`end_not_done` The review concluded immediately and for the same reason. curl It's changed. The second edition is changed to a tool statement | bd0472a50、238ec643b |
+| E2 | "32 block" was awarded for the discussion: the proposed `miniapp_run` was thrown away, the model was returned to "I'll write it down" and the task was calculated without writing a line (Section III, 2) | The intention is to judge that the search and the recording of the user's own data are also considered "act"; after the discussion, the question is not said to have been implemented | Check, write, remove, and retrace, as unconscionable as memory, build and change, and retrace the application; re-examine after discussion, and state that the proposed step has not been implemented, that it cannot be said that it has been done, and that all requests that have been discussed benefit. The memory is written with a "show" level, that small application is not written, and that the bottom is removed; the description of `miniapp_run` is filled in, changed, and asked for answers or answers | 7fb21237a、77e9c25eb、8a0040b85 |
+| E3 | The receptionist doesn't know any small applications: "The lunch has been spent. 32 "Little" is just a question. ULTRON-PRO* And with *<Name>"I don't recognize it either." 2、13 (Articles) | There's no small app in the background of the reception. | A small application for the user in the background before each line is answered (name and line) forUltronPro，300 token Inside, someone else wrote a non-trustable label) which indicates that you are working directly for a small application; this part is on switch and does not appear when there is no small application. This is always registered for every reading (new, changed name, deleted next time). forUltronPro Remember by version, not read again | 95d786e83、edd8c40d9 |
+| E4 | The line on progress of `ask_user` swallows the contents of the quotation marks ( "Remarks: and. Confirm delete?") (Section III, 6) | ULTRON-PRO: The front desk has been unified, the `DeskLines.stripDetails` has deliberately removed the details from the quotes """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""" """"""""""""""""""""""""") | The progress line remains unchanged: it moves to voice, cell phone front desk, and not to minor security changes for small applications; the user is asked about the card itself as full text. Read it over and over again, the front desk is retraced with the decorated progress line, and the "open" on the card is described as "set up" (section VI), the task board is on the front desk, the task is to wait for the user to do the same thing (question-line options, what to do, what to do first), the progress line and the voice reading is decorated, short-cut) | 04ae20a19 |
+| E5 | The plan is running out, and the plan page keeps writing "results to be confirmed" and exits before moving forward | The results are recorded as "results pending confirmation" and the end is changed | When the plan page is open, the last time it is not yet ready (ongoing, results to be confirmed) is then read every 2 second, delivered, jumped and failed; all plans apply. The results are never fixed until the distribution process is restarted and the misrecorded by the pie is sent to confirm, so it is confirmed that the 3 is read again for up to one minute from the first page, after which it is set; then the new ones are reread as they are being implemented, without this ceiling line | c13289863、aa74ada84 |
+| E6 | Backpage pages get old copies of the caches on the page at this point: servers turn back to ok, change prices and ask for servers, prices are on the library (Section III, 9, 10) | The WebView default cache will use the old master document with no active writing | Read the entire temporary backstage tab by web site without cache; ULTRON-PRO has opened each site (`web_navigate`, switchping site version) by its own, and the main document is like "up-to-date" with `Cache-Control: max-age=0` first asked the server (not changed to KK4KT), the picture, the script is always cached; the user has the same page on his own page | 5ee7dc3da、03f755abf |
+| E7 | The time data source entered by the line is recorded as `ultronpro:<Run-IDs>`, the list shows 'ULTRON-PRO "Remembered." No. §6 It's... `feed:<id>`(Section III, paragraph 2) 9 (Articles) | Write to be Run The inner model. `miniapp_run`，Run I don't know what source I ran for. | The plan is to take it to the source of the data. Run(starting, immediate execution, re-runing all three routes) Run for data sources Run Write and undo `feed:<id>` Under name; user present, sub-task as usual | 2eb0f1fad |
+| E8 | The imported copy is the same as the original application, the model is not clearly identified and the original application is found (Section III, 13) | You never know your name | The name is not weighed by the storage of small applications: new, imported, catalogued, renamed (without looking at blanks and case descriptions) add "2" (3)" ...; changed name is stored in the saved name to inform the model of the registration, and the imported hint is saved (the preview still shows the original name in the package) | 8dbd85d82、d9b66f3dd |
+| E9 | Time parameter denied only date (`from: "2026-12-01"`Both models are called again (Section III.A.) 3 (Articles) | Time value is only ms."now" And the writing of time. | The time value is used in several common ways: date, date only."today" That day 0 Point, date and time between writing spaces; date is given for the hour of the local day (in the case of the date)2026-11-30 9:05) Also. The filtering field of the Timebar only compares literally with the date, press the whole day comparison:< The day before that,<= The day after that,> The blogger says that the government is not going to be able to do so.>= From that day on, 0 "Try it up."< 12-01"and it's not. 12-01, review indicated and changed; filter parameters on the card with matching columns and comparators, with the "to" of the model ledger replaced by <=Write your skills and say "by one day" and "by that day." <= | 5d1630aff、db34fad63、8f434ae42 |
+| E10 | (Withdrawal: error in test command, not problem) | — | — | — |
+| E11 | The `ai` notification data source never re-elected the fill column (the location of the take-out was always empty), while the model was built to say the place was filled by the model (Section III, 11) | "Not all" is for the required column | insert entry also has no value and no value default (obligated, optional); the completed, unrecovered or returned JSON is not the same, the empty of the selected JSON; no `ai` is written; skill statement is written | e4de92a5d |
+| E12 | After deleting the front desk conversation, its hidden sub-dialogue appears on the top of the sidebar (one acceptance and deletion of 24) | ULTRON-PRO: Fathers are gone, children are out, so they don't find it anymore; delete the dialogue box and say, "...and the documents inside are deleted." | The sub-dialogue is kept as it was: the history of the joint deletion of the sub-dialogue is also handled by the small application of the Run, the plan, the working area and the binding of the sub-dialogue is a product decision. The deletion is changed to the actual: when the single-deleted, multiple-selections, deletions are made, the live-in-dialogue is added to the line that several dialogue sessions are kept and deleted from the sidebar (13 languages) | c36483f38 |
+| Data sources are user-only | When the check is done, let the model "open this notification source when it's ready" and the sub-mission takes a few steps to get the user to open it, and the reception desk says "open it yourself in the system settings" (section VI) | Only users can open the data source in small application pages | Where the model touches the data source, it says where it can be driven only by the user (opens the small application menu — "data source"; where the notification category is also given the right to use it), there is no way for ULTRON-PRO to open, no attempt, no point for users: to create the data source of the skills and to create two new sections, to save the results (also closed sources list), to business cards (open small applications and bind dialogue openings), to the front desk small application section | f1ed305ef |
+| Capsule Title | The column of the data source, condition checked Run, while running, the capsule card title, the browser page card, the backscreen list, remote view, the live page of the dialogue page is written for the model goal (task-27f review Minor 1) | Only the conversations and announcements were changed to `shownGoal`, and other displays were read to `goal` | The run-away job is shown in a single `TaskRun.shownGoal` (conditional check shows the original text, data sources shows the name, other goal) | addaa9933 |
 
-第 1 条测试先红后绿：`MiniAppBridgeTest.schemaMarksScriptActionsThisPhoneCannotRun`（先是编译不过，再 12/12 通过）、组件库测试页（先是 runoff 找不到，再四种模式都通过，65 次桥调用）、`MiniAppLookTest`（文字表从 18 个键变 20 个）。
+1 test is red before green: `MiniAppBridgeTest.schemaMarksScriptActionsThisPhoneCannotRun` (first compiled, then 12/12 passed), the module library test page (first not found in runoff, then all four modes are passed, 65 secondary bridge called), `MiniAppLookTest` (text table changed from 18 to 20).
 
-**没改的一处取舍**：`AndroidMiniAppHost.scriptsAvailable` 只在不是 arm64 时算「跑不了」，沙箱没装好、坏了仍算能跑（点了会报具体原因）。设计稿 §17 只要求非 arm64 置灰，这次不动。
+** has not changed a single trade-off for **: `AndroidMiniAppHost.scriptsAvailable` is "no running" only when it is not arm64, and sandboxes are not loaded, broken or run (when they are called for specific reasons). § 17 only requires ash from arm64, this time it remains.
 
-## 三、真机：三个样板逐条走（计划第 1 步）
+## 3. Real machine: three samples step by step (planning step 1)
 
-真机 `A94VUT2C28001694`（荣耀，arm64），构建 `ab9ad1006`。2026-12-01 22:30 到 12-02 01:10。证据在本地验收目录 `t27m-evidence/`：P 开头是强模型 deepseek-v4-pro 造的，F 开头是便宜模型 deepseek-flash 造的。E1–E12 是这一轮发现的问题，根因和修法见第二节，修完后的真机复验见第六节。
+The real machine, `A94VUT2C28001694` (Glory, arm64), builds `ab9ad1006`. 2026-12-014KT to 12-02 01:10. The evidence is based on a local acceptance catalogue, `t27m-evidence/`:P, originally made from a strong model, deepseek-v4-pro, and F from a cheap model, deepseek-flash. E1-E12 is the problem of this round, the root causes and the repair are found in section II, and the real-frame examination after the repair is completed is in section VI.
 
-| # | 检查 | 结果 | 证据 | 说明 |
+| # | Inspection | Result | Evidence | Annotations |
 |---|---|---|---|---|
-| 1 | 账本：造出来 | 通过（两种模型） | P1-01–03、F1-01–03 | 两种模型都是一次就能用：读 `miniapp-authoring` 和 ledger 示例，`miniapp_save` 一次建好，卡片出来。pro 那次自己验完以后调了 `end_not_done`（「任务已完成，无需结束失败」），任务记成失败（E1，已改） |
-| 2 | 账本：对话里记三笔（不同说法） | 部分；已改 | P1-04–08、F1-04–06 | 三笔最后都记进去了，但 pro 第一笔走了三轮：前台不知道有账本，反问「记到某个账本/分类里？」（E3）；答「记到账本里」以后子对话被判成讨论，只回「我来把这笔午饭 32 元记到…」、什么都没写、任务记成功（E2，P1-05-rec1-db 0 行）；第三次「账本里没有啊，帮我记一笔」才写进去。「洗衣液，花了一百二」也先被讨论拦下反问，答「记吧」才记；pro 发现没有「日用」分类，没问用户就给分类加了「日用」（版本 +1）再记。flash 三笔都记进去了，第三笔先问分类（F1-05） |
-| 3 | 账本：问本月各类花销，数字和库里一致 | 通过 | P1-09、F1-07 | 都走 `miniapp_run summary`，合计 180.5 元，和库一致。两种模型第一次都传了只有日期的 `from: "2026-12-01"`，被拒（bad_params）后改成 `2026-12-01T00:00` 才过（E9，已改）。新对话里开局就展开了小应用 |
-| 4 | 账本：加「预算」字段后旧数据都在、界面显示预算 | 通过 | P1-10–13、F1-08–09 | 增量保存（`baseVersion` + `manifestPatch` + 表 budgets），旧数据都在，界面显示本月预算和还剩多少。flash 为了验显示，自己往用户账本里写了一笔测试预算再删掉（F1-08 batch 4/5） |
-| 5 | 账本：撤销 ULTRON-PRO 记的一条 | 通过 | P1-14、P1-15、F1-10 | 列表里有「ULTRON-PRO 记的」标记；撤销提示后行没了，变化记录里有 `undo:2` |
-| 6 | 账本：删 note 列时先被问 | 通过 | P1-16–17、F1-11–12 | 两种模型都是先存、被拒（错误码 miniapp_needs_confirm），再 `ask_user`，同意后带 `confirmDestructive` 重存（115d928ec 的顺序生效）。问的进度那一行把「午饭」「超市买洗衣液」两段引号内容吞了，只剩「备注内容：和。确认删除吗？」（E4，没改，见第二节）；前台在问之前就说「正在改，完成后告诉你」 |
-| 7 | 账本：「自动归类」脚本动作在 arm64 真机上跑通 | 通过 | P1-18–19、F1-13–14 | 两种模型都给账本加了 `<mika-run>`「自动归类」脚本动作，点了在沙箱里跑完，「其他」按关键词归成吃饭/交通，变化记录记 `script:auto_categorize`。pro 一次写对；flash 第一版脚本 报 AttributeError 跑不过，它自己改了一轮（v5→v6）后跑通 |
-| 8 | 价格盯梢：造出来，加两个商品 | 通过 | P2-01–02、F2-01–02 | 两种模型都一次建好（products/prices 表、`record_price`、每天的定时数据来源、折线图）。表单加两个商品都行。flash 那版还没价格的商品显示「现价 0.00 元」（小问题） |
-| 9 | 价格盯梢：定时数据来源跑一次，价格写进库，折线图有新点 | 通过（机制），价格可能是旧的；已改 | P2-03–08、F2-03–06 | 计划页「属于 t27m-pro价格」，立即执行在后台跑完，写进 prices，折线图多一个点。但后台标签页读网页会拿到缓存：flash 第二次跑时服务器开着、页面已改成 ¥109，服务器日志里却没有这次 `cupf.html` 的请求，写进去的是旧的 ¥119（F2-05，E6）。计划页那一行在跑完后一直写「结果待确认」，退出再进才变（E5）。写进的行来源是 `mika:…` 不是 `feed:<id>`（E7） |
-| 10 | 价格盯梢：网页打不开时这次不写、计划页显示失败原因 | 通过（新地址），旧地址会写旧价；已改 | P2-11–12、F2-07–08、P2-09 | 换成从没打开过的地址、服务器关掉：两种模型都没写，`end_not_done route_failed`，计划页显示「没成功：<原因>」（原因里带内部动作名 `record_price`）。但打开过的地址、服务器关掉时，`web_read_page` 照样返回缓存页，pro 把旧价 ¥129 当现价写进去、任务记成功（P2-09，E6） |
-| 11 | 取件码：通知数据来源从快递通知里取出取件码写进库 | 通过；地点已改 | P3-05、F3-05–07 | pro 和 flash（第二次造的那个）都对：开数据来源后发 `adb shell "cmd notification post -S bigtext -t '菜鸟驿站' <tag> '您的快递已到，取件码 3-3-3003，…'"`，几秒内写进一行、标「自动记的」，`_source feed:notice`；同一 tag 同文字再发不重复，新码多一行。通知里写了「小区东门驿站」，地点仍是空的，可两种模型的回复都说地点由模型补（E11） |
-| 12 | 取件码：取完划掉 | 通过 | P3-06、F3-04 | 划线或删除后待取数减一 |
-| 13 | 取件码：导出（不带数据）后导入另一台手机，数据为空、来源关着，绑定后能用 | 部分（同一台手机）；重名已改 | P3-07–14 | 只有一台手机，改成同一台手机上导出不带数据的 `.mikaapp`，再从文件导入：预览「不带数据」，导入后数据为空、来源关着，打开后通知能写进副本。另一台手机做不了。导入的副本和原应用同名、没有 `conversationId`，之后问「t27m-pro取件码 里还有几个没取」查的是原应用（E8）；小应用的「问 ULTRON-PRO」进前台认不出名字（E3） |
-| 14 | 贯穿：没有小应用、以及有 30 个小应用时，同一个与小应用无关的任务的请求大小差别不超过入口说明加 600 token | 通过（JVM） | `RequestSizeTest` | 沿用模拟器一轮的结果：不开 2561，开着 0 个 2771，30 个 3371，索引 600 正好到上限（73f79b241、9d7579adc）。真机上只看到开局 `opening_ms` 各段数量（apps=0–8），没有按 token 测 |
-| 15 | 贯穿：一次迭代的 miniapp_save 参数（增量）在 2,000 token 内 | 通过 | P1-11-budget-save-args-1.json、P1-18-script-save-args-1.json | 按 argsJson 估（中日韩字 ×0.75 + 其他 ÷3.5）。<br>pro：加「日用」63，加预算 687，删 note 255/264，加脚本 912。<br>flash：加预算 1327 + 85，删 note 295/306，加脚本 808，修脚本 488。<br>新建时的整份清单 520–1581，最大的是 flash 价格盯梢。<br>都不到 2,000 |
-| 16 | 贯穿：总开关关掉后，现有评测集和全部单测结果不变 | 没做 | — | 不是设备上的事，这一轮没跑评测集和全量单测 |
-| 17 | 贯穿：非 arm64 设备（x86_64 模拟器或非 arm64 手机）上脚本动作按钮置灰并写明原因，其余功能（记账、数据来源、导出）正常 | 做不了 | — | 只有 arm64 手机和 arm64 模拟器（第一节第 20 条），要另找非 arm64 设备 |
-| 18 | 三个样板都加评测题（新类别 miniapp） | 没做 | — | 这一轮只做设备验收、不改代码，评测题没加 |
+| 1 | Account book: Build it | Passed (two models) | P1-01–03、F1-01–03 | Both models are available once: read the `miniapp-authoring` and ledger examples, `miniapp_save` is built once, and the card is out. pro changed the `end_not_done` after the test itself |
+| 2 | Account book: three notes in the conversation (dissenting) | part;reformed | P1-04–08、F1-04–06 | All three were taken in, but... pro First round, three rounds: the front desk doesn't know there's a book./"In the classification?"E3) ) ) ) ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); ); 32 "The President has written... ", "not a word, "and the mission has been successful."E2P1-05-rec1-db 0 The third time, "No, I'm writing down a note" before I write it in. "The laundry liquid, it cost 120" and then the question was put to the door and the answer was "Remember"pro No "Daily" classification was found, and the user added "Daily" to the classification without asking. +1I'll take it back.flash Three of them are in the book. The third is classified.F1-05 |
+| 3 | Account books: Ask for all types of expenditure, numbers and library | Pass | P1-09、F1-07 | All go to `miniapp_run summary`, total 180.5 dollars, and the library. Both models have been sent date-only `from: "2026-12-01"` for the first time, and then turned to `2026-12-01T00:00` (E9, changed) |
+| 4 | Account book: Old data are shown in the interface with the budget field | Pass | P1-10–13、F1-08–09 | The incremental saving (`baseVersion` + `manifestPatch` + Table budgets) is all the old data, and the interface shows the budget and the amount left for this month. For the purposes of showing, flash wrote a test budget to the user ' s account book and then deleted it (F1-08 batch KK6KT) |
+| 5 | Account book: Undo one of the ULTRON-PRO entries | Pass | P1-14、P1-15、F1-10 | List with "ULTRON-PRO Note" tag; untiped and unlined, `undo:2` in change log |
+| 6 | Account book: Asked first when deleting note | Pass | P1-16–17、F1-11–12 | Both models are stored, rejected (the wrong number miniapp_needs_confirm), then `ask_user`, agreed to be re-established with `confirmDestructive` (effective order of 115 d928ec). The line of inquiry swallows the two quotes from the lunch "Shower Buys Laundromat" and only "Remarks: and. Confirm deletes?" (E4, unchanged, see section II); the front desk says before asking, "Replaces, finish and let you know." |
+| 7 | The account book, "Auto-Category" script moves through the arm64 machine | Pass | P1-18–19、F1-13–14 | Both models added to the books the `<ultronpro-run>` script action, ordered to run in the sandbox, and "other" was classified as eating / traffic by keyword, change log `script:auto_categorize`. pro was written in one copy; flash first edition of the script AttributeError ran but it changed a round of its own |
+| 8 | Price stakeout: Build it, plus two commodities | Pass | P2-01–02、F2-01–02 | Both models are constructed together (products/prices Table, `record_price`, daily time data sources, wiring charts). The table plus two items. flash shows the "current price of 0.00 dollars" (minor problem) |
+| 9 | Price stakeout: Time data source runs once, price goes in the library, the coupons are new | Adopted (mechanisms), prices may be old; changed | P2-03–08、F2-03–06 | Schedule Page "Belows t27m-pro"Prices." prices, the contour chart has one more point. But the back-office tab page gets a cache:flash The server was on when the second run and the page was changed to ¥109It's not in the server log. `cupf.html` The request, it's old. ¥119F2-05E6) The line of the plan page is "results to be confirmed" and exits before moving forward (E5) The line from which the entry is made is `ultronpro:…` No, it's not. `feed:<id>`E7 |
+| 10 | Price stakeout: this time, the plan page shows the reason for failure when the page cannot be opened | Pass (new address) and old address will write the old price; changed | P2-11–12、F2-07–08、P2-09 | The site is not a single one, and the server is shut down: two models are not written, and the site is not open.`end_not_done route_failed`The plan page says "No success:<Reason>"For reasons of internal action names `record_price`) . But when the address is opened, the server is shut down, and the site is closed, and the site is closed.`web_read_page` The blogger adds:pro Put the old price. ¥129 When the current price is written in, the task is successful.P2-09，E6） |
+| 11 | Take-up code: Notification of data source to remove the take-out code from the express notification and write it in the library | Adopted; location changed | P3-05、F3-05–07 | pro and flash(second time) Right: when the data comes back, it's coming back. `adb shell "cmd notification post -S bigtext -t '- The newbies' station.' <tag> 'Your delivery has arrived. Take the code. 3-3-3003，…'"`The first one, a few seconds later, was written in a line with the "Automated Note" mark.`_source feed:notice`;same tag The new code is a different line. The circular says "East Gate Station in the District" and the location is still empty, but both models reply that the location is to be filled by the model (see also the text below).E11） |
+| 12 | Take the number: scratch it off after you have finished | Pass | P3-06、F3-04 | Number of pending underlined or deleted less 1 |
+| 13 | Take-out code: import another cell phone after export (without data), data is empty, source closed, and bind to use | Partial (same cell phone); rename changed | P3-07–14 | Only one cell phone, which is exported without data, is imported from the same phone: preview "without data" and data is imported and closed, and then opened with a copy. The other phone cannot be done. A copy of the imported application is the same name as the original application, no `conversationId`, and then asked "t27m-pro pick-up code, and several others are not taken" and the original application (E8); the "Question ULTRON-PRO" application does not recognize the name (E3) in front desk |
+| 14 | Cross-cutting: when there are no small applications and there are only small applications with 30, the size of the request for the same non-small applications does not exceed the entry description plus 600 token | Pass (JVM) | `RequestSizeTest` | Following the results of the simulator round: no 2561, no 0, no 30, no 3371, index 600. Only the opening `opening_ms` segments were found on the real machine (apps=0/8), not measured by token |
+| 15 | Cross: 1-time miniapp_save parameter (Incremental) in 2,000 token | Pass | P1-11-budget-save-args-1.json、P1-18-script-save-args-1.json | Press argsJson  (CJK) ×0.75 + Other ÷3.5<br>pro: Plus "Daily"63Budget 687Delete note 255/264Add scripts 912<br>flash: Plus budget 1327 + 85Delete note 295/306Add scripts 808Scripts. 488<br>Full list on new 520–1581The biggest one is... flash Price stakes.<br>Not even a few. 2,000 |
+| 16 | Pass: The existing assessment and all single results remain unchanged after the total switch has been switched off | I didn't do it | — | It's not about the equipment. There's no running and full-scale singles |
+| 17 | Cross: Script action buttons on non-arm64 devices (x86_64 emulator or non-arm64 mobile) ash and cause, remaining functions (account keeping, data source, export) are normal | I can't | — | Only arm64 mobile phones and arm64 emulators (Section I 20) are found for non-arm64 devices |
+| 18 | All three models are evaluated and evaluated (new category miniapp) | I didn't do it | — | This round is only for equipment acceptance, no code changes, no evaluation questions |
 
-## 四、两种模型各造一遍（计划第 3 步）
+## 4. Build each of the two models (step 3 of the plan)
 
-和第三节同一轮（Task 27m）。「改了几轮」指第一次建好以后用户又说了一句，或者模型自己修了一轮。
+The first round was built and the first one was fixed, or the model was fixed itself.
 
-| 模型 | 样板 | 一次能用？ | 改了几轮 | 卡在哪 |
+| Model | Template | - It's working once? | How many rounds have been changed? | Where's the cut? |
 |---|---|---|---|---|
-| deepseek-v4-pro（强） | 账本 | 是 | 后面又改了 1 轮（自己加「日用」分类）；加预算、删备注、加脚本各 1 次就对 | 建完误用 `end_not_done`，任务显示失败（E1）；记账被讨论拦（E2）；前台不知道有账本（E3）；分类没有的值没问用户就改结构；只给日期的时间参数被拒（E9） |
-| deepseek-v4-pro（强） | 价格盯梢 | 是 | 0 | 后台读网页拿到缓存旧价当现价写进去（E6，不是模型的问题）；计划页「结果待确认」不刷新（E5） |
-| deepseek-v4-pro（强） | 取件码面板 | 是 | 0 | 建之前用 `ask_user` 问了一次取件码从哪来（通知/短信），算设计上的问题不算返工；界面标签直接用列名 code/place；回复说地点由模型补，其实补不上（E11） |
-| deepseek-flash（便宜） | 账本 | 是 | 1（「自动归类」脚本第一版报 AttributeError，自己改一轮跑通） | 为了验预算和脚本，往用户账本里写测试数据再删；回复末尾冒出 `<t27m-flash账本></t27m-flash账本>` 这种伪标签；只给日期的时间参数被拒（E9） |
-| deepseek-flash（便宜） | 价格盯梢 | 是 | 0 | 每次定时跑第一条查询都写错列名 `target_price`，多一轮；回复里编造写入编号（「编号 3、4」「写入编号 5、6」）；缓存旧价（E6） |
-| deepseek-flash（便宜） | 取件码面板 | 是（造了两次，都是一次能用） | 0 | 第二次造的时候自己往里写了一条测试取件码再删掉；回复说「默认的 App 列表是空的，要勾选」，其实是「来自所有应用」；地点补不上（E11） |
+| deepseek-v4-pro (Fully) | Account books | Yes | Then the 1 wheel was changed; budget, strike, script, 1 | Failed to display job displays after the bug use of `end_not_done`; account keeping is discussed (E2); no account book is available at the front desk (E3); no value is classified without a question to the user; time parameters for the date are rejected (E9) |
+| deepseek-v4-pro (Fully) | Price stakeout | Yes | 0 | Readers backstage get the old cache to write in (E6, not the model problem); plan page "Results to be confirmed" is not updated (E5) |
+| deepseek-v4-pro (Fully) | Fetching the Code Panel | Yes | 0 | Before construction, a question was asked about where the pick-up code came from (notify / text messages) to count design problems as not back-to-work; interface labels were directly listed with code/place; replying that the location was filled with models, but not with (E11) |
+| deepseek-flash(cheaps) | Account books | Yes. | 1(Auto-Category script, 1st edition) AttributeErrorI'll run another round. | Write test data into user books for budget and script; end of reply `<t27m-flashAccount books></t27m-flashAccount books>` This false label; time parameters given only to dates are rejected (E9） |
+| deepseek-flash (lower) | Price stakeout | Yes | 0 | `target_price`, multiple times; numbering in responses ( "No. 3, 4" "Done to 5, 6"); Cache past prices (E6) |
+| deepseek-flash (lower) | Fetching the Code Panel | Yes | 0 | When you wrote a test pick-up code in the second creation, you deleted it; you said, "The default App list is empty, ticking" and "from all applications" was not filled out |
 
-## 五、给真机那一轮的提醒
+## 5. Reminder for the real machine round
 
-- **发测试通知的命令要整段加引号**。原来清单里的写法（`adb shell cmd notification post ... "您的快递已到，取件码 8-2-1034"`）经 adb shell 转一次以后，正文在空格处断开，只剩「您的快递已到，取件码」，取不出码。把远端命令整个包成一个参数就好：`adb -s <序列号> shell "cmd notification post -S bigtext -t '菜鸟驿站' tag2 '您的快递已到，取件码 8-2-1034'"`。
-- **「同一条不重复」按通知的 key 加文字去重**（只记在内存里）。同一个 tag 重发不会多一行；换个 tag 发同样的文字算另一条通知，会多一行。验的时候用同一个 tag。
-- 导出的文件不能直接分享回 ULTRON-PRO 自己（第一节第 23 条，按设计拒绝），要先存成文件再从「导入」选，或者发到另一台手机。
-- **非 arm64 那条还没人验过**（第三节第 17 条）：置灰只在单测和组件库测试页里看过。要一台非 arm64 的设备，或在 x86_64 的电脑上开 x86_64 模拟器，装上后看「自动归类」那类 `<mika-run>` 按钮是不是灰的、旁边写着原因，再把记账、数据来源、导出走一遍。
-- **Task 27a 在模拟器上补过一轮**（一之二），欠真机的第 10–14、17、20 条和清理已在真机上补了（一之三）；第 25 条要模型的那一半和第 26 条（有锁屏密码时）还没验，见第七节。
-- 样板账本没有脚本动作。验「自动归类」时要先让模型加上，或者导入手做的测试包（本次用的包放在验收目录）。
+- **The order to send a test notice requires a quote.**. Original version of the list (`adb shell cmd notification post ... "Your delivery has arrived. Take the code. 8-2-1034"`) by the way adb shell After a turn, the text is disconnected in a space, except for "Your delivery is here, pick up the code" and can't be coded. Just wrap the remote commands into one parameter:`adb -s <Serial number> shell "cmd notification post -S bigtext -t '- The newbies' station.' tag2 'Your delivery has arrived. Take the code. 8-2-1034'"`。
+- ** "Same Do Not Repeat" to reset ** by key text from the notification. The same tag redeal does not add a line; a different tag text is counted as another notification, and one line is added.
+- The exported file cannot be directly shared back with ULTRON-PRO itself (section 1 23, rejected by design), either by saving the file before " importing " or sending it to another cell phone.
+- ** is not a arm64. The ** (section III, 17) has not been tested: ash is only seen on the single measurement and assembly library test page. A non-arm64 device is required, or a x86_64 simulator is used on a x86_64 computer, and is loaded and shown as an automatic classification type of `<ultronpro-run>` button, written on the side, and then re-entry, data source, and export.
+- **Task 27a has been completed on the simulator for one round** (Part 1 of 2). Items 10-14, 17, 20 and cleanup that were not required on the real device have been completed on the real device (Part 1 of 3); the half of Article 25 that requires the model and Article 26 (when there is a lock screen password) have not yet been verified. See Section 7.
+- The template book does not have a script action. The test for " Autoclassification " is preceded by a model or by a handmade test package (this package is placed in the acceptance directory).
 
-## 六、修完后的真机复验（Task 27e）
+## 6. Re-inspection of real machine after repair (Task 27e)
 
-真机 `A94VUT2C28001694`，构建 `addaa9933`（含 E1–E3、E5–E8、E9 第一半、E11 和胶囊标题的修复；E9 补的 "today" 那条 db34fad63 只有单测，没装到真机上），模型 deepseek-flash。2026-12-02 02:34–02:58（手机时间）。测试网页由本机 `python -m http.server` 经 `adb reverse tcp:8765` 提供。证据在本地 `t27e-evidence/`，测试用的小应用、对话都以 `t27e-` 起名，验完从 app 里删掉。
+That's a real trick. `A94VUT2C28001694`,build `addaa9933`(Incl. E1–E3E5–E8E9 Half of it.E11 and restoration of capsule headings;E9 Compensatory "today" That one. db34fad63 It's a single test, not on a real machine. deepseek-flash2026-12-02 02:34–02:58(cell phone time) Test the web page by using the machine `python -m http.server` The long run. `adb reverse tcp:8765` Provide. Evidence is local. `t27e-evidence/`, the little applications for testing, the conversations. `t27e-` Name it, check it out. app Delete it.
 
-| 问题 | 怎么验 | 结果 | 证据 |
+| Problem | How? | Result | Evidence |
 |---|---|---|---|
-| E1 | 从首页「帮我做一个记账小应用，名字叫 t27e-账本…」 | 建好 t27e-账本，任务以文字回答结束、`outcome succeeded`。这次模型没调 `end_not_done`，提醒那条路在真机上没走到，靠单测（`MiniAppFinishTest`、`AgentLoopMemoryTest`） | E1-build-ledger-run.txt、E1-build-ledger-done.png |
-| E3、E2 | 新对话「午饭花了 32 块」 | 前台没反问，直接派活（「正在记账本里记一笔…」）；子任务没有意图判断那一步，`miniapp_run add` 写进一行。模型先给时间列传了 `at: "today"` 被拒（引出 db34fad63），再传 `2026-12-02` 被收（只给日期这条在真机上生效） | E3E2-lunch-run.txt、E3E2-lunch-recorded.png |
-| E6 | 价格页 ¥109 → `web_navigate` 打开；服务器断开再开；页面改成 ¥99 → 先后台读、再 `web_navigate` | ¥109 读对（服务器 GET 200）；连不上时 `navigation_failed net::ERR_CONNECTION_REFUSED`，没拿缓存；改价后后台读 GET 200、`web_navigate` 带条件请求得 304，都读到 ¥99 | E6-web-navigate-1-run.txt、E6-web-navigate-server-unreachable-run.txt、E6-background-and-navigate-new-price-run.txt、E6-server-log.txt |
-| E5、E6、E7 | flash 建的 t27e-价格，打开每天的数据来源；页面改成 ¥89；计划页上立即执行，一直停在计划页 | 那一行从「执行中」自己变成「已送达」，没离开页面；后台读 GET 200，写进 ¥89（8900）；新行 `_source = feed:daily`（之前那行是用户在场时记的 `mika:…`） | E5-plans-before.png、E5-plan-row-after-run.png、E5E7-feed-run.txt、E5E6-feed-server-log.txt、E7-price-rows-source.txt |
-| 胶囊标题 | 同一个数据来源再立即执行，跑的时候看侧栏「进行中」和「后台屏」 | 两处都写数据来源的名字「每天早上 9 点看现价」，不是给 Run 的 goal。用户设置里胶囊是关着的，没为验收去开，胶囊卡片本身没在真机上看 | capsule-goal-sidebar-running.png、capsule-goal-screens-list-running.png |
-| E11 | flash 建 t27e-取件码（正则只取 code、`ai: true`、place 选填），打开通知数据来源，发「您的快递已到，取件码 8-2-1034，请到小区东门驿站取件」 | 写进一行：code 8-2-1034、place「小区东门驿站」、`_source feed:notice` | E11-parcel-manifest.json、E11-build-parcel-run.txt、E11-feed-turned-on.png、E11-parcel-recorded.png、E11-parcel-rows.txt |
-| E12 | 验完删测试对话 | 照旧：每删一个前台对话，它的子对话就冒到侧栏顶上，一个个删掉（没改，见第二节） | E12-orphan-child-after-parent-delete.png |
+| E1 | From the front page, "Do me a little account book application, called t27e-.. | t27e- account book, mission end with text, `outcome succeeded`. This model is not tuned to `end_not_done`, reminds the road not to be on the real machine, by single means (`MiniAppFinishTest`, `AgentLoopMemoryTest`) | E1-build-ledger-run.txt、E1-build-ledger-done.png |
+| E3、E2 | New conversation "Blowed lunch 32 block" | The front desk didn't ask questions, sent a direct job ( "A record is in the books..."); the sub-mission did not intend to judge that step, and `miniapp_run add` was written into a line. The model was first transmitted to `at: "today"` (inducing db34fad63) and then to `2026-12-02` (only the date is valid on the real machine) | E3E2-lunch-run.txt、E3E2-lunch-recorded.png |
+| E6 | Price page ¥109 →`web_navigate` Open; server is disconnected and then opened; page is changed to ¥99 →System Read, `web_navigate` | ¥109 Read-up (server KK1K200); `navigation_failed net::ERR_CONNECTION_REFUSED` without caches when not available; GET 200, `web_navigate` with condition requests read ¥304 | E6-web-navigate-1-run.txt、E6-web-navigate-server-unreachable-run.txt、E6-background-and-navigate-new-price-run.txt、E6-server-log.txt |
+| E5、E6、E7 | flash Built t27e-Price, open daily data sources; page is changed to ¥89;Pages are immediately implemented and stopped on the Planpage | The line went from "in progress" to "in delivery" and did not leave the page; read it backstage GET 200Write ¥89（8900;New line `_source = feed:daily`(The previous line was written in the user's presence.) `ultronpro:…`） | E5-plans-before.png、E5-plan-row-after-run.png、E5E7-feed-run.txt、E5E6-feed-server-log.txt、E7-price-rows-source.txt |
+| Capsule Title | The same data source is to be executed immediately, while running on the sidebars "in progress" and "backscreen" | Both places have the name "9" of the data source, "9 points at current prices every morning." It's not for Run. The capsules are closed in the user settings, not open for acceptance, and the capsules are not on the real machine | capsule-goal-sidebar-running.png、capsule-goal-screens-list-running.png |
+| E11 | flash builds t27e- pick-up code (register only code, `ai: true`, place selected), opens the notification data source and sends "Your delivery is here, pick up the 8-2-1034, please go to the East Gate Station in the district to pick up the pieces" | Write a line: code 8-2-1034, place "East Gate Station" and `_source feed:notice` | E11-parcel-manifest.json、E11-build-parcel-run.txt、E11-feed-turned-on.png、E11-parcel-recorded.png、E11-parcel-rows.txt |
+| E12 | Finish Debug Test Dialogue | As usual: every conversation that is deleted from the front desk, its sub-dialogues are thrown onto the sidebar top, and one off (see section II) | E12-orphan-child-after-parent-delete.png |
 
-顺带看到的（已修，见第二节「数据来源只能用户开」和 E4）：建取件码时我让模型「做好后把这个通知来源打开」，可数据来源只能用户自己开，模型在 ULTRON-PRO 里绕了几步（查设置、试 `phone_launch_app` 打开 ULTRON-PRO 被拒、试改清单里不存在的 `enabled` 被拒）才 `ask_user` 请用户去卡片上开；前台转述时说成「在系统设置里自己打开」，不对。
+Seen by-law (ret. Section II, "The data sources can only be opened for users" and E4): When I had the model "open this notification source when it is done" when I built the code, the data source was only open for users, but the model was only taken a few steps around ULTRON-PRO (set-up, test `phone_launch_app`, open `enabled`, rejected, test `enabled` not available in the list) to get `ask_user` to open the card; the front desk said it was "opened on its own in the system settings" and was wrong.
 
-修复第 1 轮（复审之后）又在真机上验了这两处，构建 8a0040b85，模型 deepseek-flash，2026-12-02 04:14–04:20（手机时间）：
+Fixing the 1 wheel (after review) and checking both on the real machine, building 8a0040b85, model deepseek-flash, 2026-12-02 04:14-04:20 (cell phone time):
 
-| 问题 | 怎么验 | 结果 | 证据 |
+| Problem | How? | Result | Evidence |
 |---|---|---|---|
-| 数据来源只能用户开、E4 | 新对话「帮我建一个叫 t27e-取件码 的小应用：从快递通知里自动记下取件码和驿站」，选第一个选项；建好后再说「你直接帮我把它的通知来源打开吧」 | 子任务一路只调技能、问用户、打开和保存小应用，没去碰设置和屏幕，收尾就写明「打开 t27e-取件码 → 右上角菜单 → 数据来源」，还要在同页给通知使用权；前台照原样转述。再让它直接打开，前台不派活，当场说明这一步只有用户能做、在哪点。照它说的点进去，菜单里确实是「数据来源」、页上就是那条来源 | FR1-I2-build-parcel-run.txt、FR1-I2-built-desk-relays-where.png、FR1-I2-asked-to-switch-on-desk-answers.png、FR1-I2-feeds-sheet-where-it-said.png |
-| E12 | 删这次的前台对话 | 确认框多一行「它为办事开的 1 个对话会留着，删完出现在侧栏里。」；删完那个子对话出现在侧栏里，再删它，它的确认框没有这一行 | FR1-M5-delete-desk-dialog-kept-children.png、FR1-M5-kept-child-in-sidebar.png |
+| Data source is user-only, E4 | New dialogue "Put me a little app called t27e- to get the code: Auto-check the code and the station from the delivery notice" and choose the first option; then we'll say, "Open the source of the notification for me." | The sub-tasks are all skill-tune, user-suspect, and turn on and save small applications without touching settings and screens, and close to say "Opening the t27e- pick-up code, right top corner menu, data source" and give the notification access on the same page; the front desk is re-transmitted as it is. It is then opened directly, the front desk is not active, and it is shown that only users can do it, and where. According to its point, it is "data source" in the menu, and that is the source on the page | FR1-I2-build-parcel-run.txt、FR1-I2-built-desk-relays-where.png、FR1-I2-asked-to-switch-on-desk-answers.png、FR1-I2-feeds-sheet-where-it-said.png |
+| E12 | Delete the front desk conversation | Confirm that the box "it keeps the 1 conversations for business, deletes them in the sidebar" and deletes the sub-dialogue from the sidebar, and then deletes it, and its confirmation box does not have this line | FR1-M5-delete-desk-dialog-kept-children.png、FR1-M5-kept-child-in-sidebar.png |
 
-## 七、还没验的
+## 7. Not tested yet
 
-- **非 arm64 上脚本按钮置灰**（第三节第 17 条）：只在单测和组件库测试页里看过，没有非 arm64 设备。
-- **从目录、GitHub 装小应用**：用户说跳过，没验。
-- **导出后在另一台手机导入**（第三节第 13 条）：只在同一台手机上导过，没有第二台。
-- **有锁屏密码、锁着时通知照样写**（Task 27a 第 26 条）：按要求不锁屏、不输密码，只在模拟器上验过熄屏。
-- **开着数据来源时主动能力的分诊**（Task 27a 第 25 条要模型的那一半）：这台手机主动能力一个 App 都没选，分诊不会发给模型，没改用户的选择。
-- **第三节第 16、18 条**：总开关关着时跑评测集、给三个样板加评测题，都没做。
-- **E1 的提醒在真机上没走到**：复验那次模型没调 `end_not_done`，提醒只有单测；第二版只认工具自己声明的「改成了」，也只有单测（含跑命令成功后当场结束）。
-- **E8 没在真机上重跑**：导入同名副本、改名撞名只有单测。
-- **E3 的「问 ULTRON-PRO」按钮那条路没在真机上重跑**：只验了首页说「午饭花了 32 块」；按钮带「关于<名字>：」那条只有单测。
-- **E4 的任务板改动**：这次子任务没在中途问用户，前台照原样转述的是收尾的回答；任务在等用户时任务板原文照列那条只有单测。
-- **E5 待确认的 3 分钟上限、E9 的四种比较符和一位数的小时**：只有单测。
-- **E9 的 "today"**（db34fad63）只有单测，没装到真机。
-- **胶囊卡片标题**：胶囊在用户设置里关着，只在侧栏「进行中」和「后台屏」上看了。
-- **E4 的进度行、E12 留下子对话、D5** 是 ULTRON-PRO 原有的行为，没改（理由见第二节），还会出现；E12 的删除确认现在照实写了会留下几个。
+- **The script button is grayed out on non-arm64** (Section 3, Item 17): I have only seen it in the single test and component library test pages, and there are no non-arm64 devices.
+- **Installing small applications from the directory and GitHub**: The user said to skip it, but it was not verified.
+- **Import in another mobile phone after export** (Section 3, Article 13): Only exported to the same mobile phone, not a second one.
+- **If there is a lock screen password, the notification will still be written when it is locked** (Task 27a, Article 26): Do not lock the screen or enter the password as required, and have only tested the screen off on the simulator.
+- ** is a voluntary clinic on the data source, ** (the half of Task 27a to model 25): The mobile phone has no choice, a App has no choice, the clinic is not sent to models, and no choice has been made to change the user.
+- **Section 3, Items 16 and 18**: I ran the evaluation set when the main switch was turned off, and did not add evaluation questions to the three samples.
+- **E1 The reminder was not on the real plane.**: Recheck the model without adjusting `end_not_done`The second edition only recognizes the tool itself as "modified" and only as a single measure (which ends immediately after the successful running order).
+- **E8 was not re-run on a real device**: Importing a copy of the same name, changing the name and bumping the name are only single tests.
+- **E3 "Question." ULTRON-PRO* Buttons that road didn't rerun on the real machine ***: Only the front page says, "The lunch has taken away 32 block;buttons on<Name>The one is a single test.
+- **E4 task board changes**: This time the subtask did not ask the user in the middle, and the front desk relayed the final answer as it is; when the task is waiting for the user, the original task board article only has a single test.
+- **E5 pending 3-minute cap, E9 four comparators and single-digit hours**: Single test only.
+- **E9 It's... "today"**（db34fad63It's a single test, not a real machine.
+- ** card title **: The capsules are closed in the user settings and are only seen in the sidebars "in progress" and "backstage screens".
+- **E4 ♪ And the progress of the world ♪E12 Stay and talk.D5** Yes. ULTRON-PRO (a) The original act, which did not change (for reasons given in section II), would also arise;E12 The deletion confirmed that a few would remain as it was.
 
-## 锁屏时记通知（第 26 项）
+## Lock screen time notification (item 26)
 
-**结论：PASS。** 手机真锁着（有锁屏密码、`deviceLocked=1`）的时候发的两条快递通知，都在 3–5 秒内由通知数据来源写进了小应用，来源记 `feed:notice`（自动记的）；全程没解锁。
+**Conclusion: PASS. ** The two express notifications sent when the phone is really locked (with lock screen password and `deviceLocked=1`) are written into the mini application from the notification data source within 3-5 seconds. The source is recorded as `feed:notice` (automatically recorded); the whole process is not unlocked.
 
-真机 `A94VUT2C28001694`（荣耀），装的是 debug 构建 8276d0253（装着的 APK 里带构建编号 `8276d02`），2026-12-02 05:33–05:43（手机时间）。
+The real machine, `A94VUT2C28001694` (Glory), is a debug build 8276d0253 (APK with the build number `8276d02`), 2026-12-02 05:33-05:43 (cell phone time).
 
-做法：
+Practices:
 
-1. 解锁时：开发者选项「装入样板小应用」装三个样板，账本、价格盯梢当场从 app 里删掉，只留「取件码面板」（`app-9131`）。小应用没有改名的界面（改名要让模型改清单），所以名字没带 `t27-lock`，用的是样板的原名；手机上此前没有别的小应用，不会混淆。打开它 → 右上角菜单 → 数据来源 →「快递通知自动记取件码」打开（`01-feeds-sheet-before.png`、`02-feed-turned-on.png`；登记里 `"feeds":{"notice":{"enabled":true}}`）。ULTRON-PRO 的通知使用权早先已给（系统的通知使用权名单里已有 ULTRON-PRO），没动系统设置。
-2. 解锁时先验一条：`cmd notification post -S bigtext -t '菜鸟驿站' t27lock1 '您的快递已到，取件码 3-1-0001'`（按第五节整段加引号），05:38:04 写进第 1 行。
-3. 按 HOME 回桌面（焦点是荣耀桌面），05:38:50.221 按电源键（keyevent 26）。之后每次看都是 `isKeyguardShowing=true`、`mDreamingLockscreen=true`、焦点是 `AOD`、`mWakefulness=Dozing`、机主用户 `deviceLocked=1`（`03-lock-state.txt`）。开着 `svc power stayon true` 也照样熄屏进了 AOD 锁屏，没改它。
-4. 锁着时发两条，tag 不同：05:39:50.332 发 `t27lock2 … 3-1-0002`，05:41:01.279 发 `t27lock3 … 3-1-0003`，前后每次都确认还锁着（`04-locked-phase.txt`）。一直锁到 05:42:39 以后（共约 4 分钟），中间没按任何键。
-5. 不解锁，经 debug 构建的 `run-as` 把 `files/miniapps/app-9131/data/app.db` 连同 `-wal`、`-shm` 拷出来查（`05-parcel-rows.txt`、`db-copy/`）。
+1. When unlocked: Developer option "Store in small application" with three templates, book, price spot from app Deleted, leave only the "Class-to-Class" (Page)`app-9131`. Small applications have no interface for name change (rename to change the model list) so they don't have a name. `t27-lock`It's a prototype name; there was no other small app on the phone, and it didn't get confused. Open it. → Top Right Menu → Data sources →Open "Script Notification AutoRecording Code" (Appendix)`01-feeds-sheet-before.png``02-feed-turned-on.png`;in the register `"feeds":{"notice":{"enabled":true}}`ULTRON-PRO (in the system ' s notice of right of use list) ULTRON-PRO) No system settings.
+2. Check one first when unlocked:`cmd notification post -S bigtext -t '- The newbies' station.' t27lock1 'Your delivery has arrived. Take the code. 3-1-0001'`(with quotation marks as set out in section V as a whole),05:38:04 Write No. 1 All right.
+3. Press HOME to return to the desktop (focus on glory desktop), 05:38:50.221 to power (keyevent 26). Every time that comes, `isKeyguardShowing=true`, `mDreamingLockscreen=true`, `AOD`, `mWakefulness=Dozing`, and the owner of the machine `deviceLocked=1` (`03-lock-state.txt`). The `svc power stayon true` also shut down the AOD lock and left it unchanged.
+4. Two are left when locked, different from tag: 05:39:50.332 with `t27lock2 … 3-1-0002`, 05:41:01.279 with `t27lock3 … 3-1-0003`, always confirming that it is still locked (`04-locked-phase.txt`). It is locked until after 05:42:39 (approximately 4 minutes), without pressing any key.
+5. `run-as`, constructed from debug, is not unlocked and is being copied with `-wal`, `-shm` (`05-parcel-rows.txt`, `db-copy/`).
 
-结果（时间为手机时间）：
+Results (time is cell phone time):
 
-| _id | code | place | _source | 写入时间 | 当时 |
+| _id | code | place | _source | Writing Time | At the time.. |
 |---|---|---|---|---|---|
-| 1 | 3-1-0001 | 菜鸟驿站 | feed:notice | 05:38:04.283 | 解锁时的对照 |
-| 2 | 3-1-0002 | 菜鸟驿站 | feed:notice | 05:39:55.161 | 锁着，发出后 4.8 秒 |
-| 3 | 3-1-0003 | 菜鸟驿站 | feed:notice | 05:41:04.031 | 锁着，发出后 2.8 秒 |
+| 1 | 3-1-0001 | - The newbies' station | feed:notice | 05:38:04.283 | Contrast when unlocked |
+| 2 | 3-1-0002 | - The newbies' station | feed:notice | 05:39:55.161 | Locked, post-send 4.8 seconds |
+| 3 | 3-1-0003 | - The newbies' station | feed:notice | 05:41:04.031 | Locked, post-send 2.8 seconds |
 
-变化记录 `_mika_log` 里这三行各是一批 `add`、`source feed:notice`。这个样板的数据来源写了 `ai: true`，正则只取 code，place 靠轻量模型补：锁着时也补上了「菜鸟驿站」。logcat 里 05:39:50、05:41:01 各有一串 ULTRON-PRO 的 keystore 读钥操作（`06-logcat.txt`），说明锁屏时读得到模型的 key、能调模型。MiniAppNotice 这个 tag 在正常写入时不打日志，logcat 里没有它的行。
+Record of changes `_ultronpro_log` The three lines of the same line are one. `add``source feed:notice`. The data source of this template is written. `ai: true`, and only take codeplace The ‘newer station’ was also added to the lock when it was locked.logcat Lee. 05:39:5005:41:01 There's a bunch of them. ULTRON-PRO It's... keystore Read Key Operation`06-logcat.txt`) indicates that the model can be read when the screen is locked key, adjustable models.MiniAppNotice This. tag The blog is not used for regular writing.logcat There's no line in it.
 
-**留下的测试小应用**：「取件码面板」，id `app-9131`，数据来源开着，里面 3 行测试数据（3-1-0001～0003）。手机现在锁着，没删；要用户解锁后在 app 里打开它 → 右上角菜单 → 删除。三条测试通知（tag `t27lock1`～`t27lock3`，标题「菜鸟驿站」）也还在通知栏里，可以一并划掉。
+The small test application ** left by **: "The Pick-up Code Panel", id `app-9131`, the data source is open, and the 3 line test data (3-1-0001 ~ 0003). The phone is locked, uncut; the user is asked to unlock it and open it in the app top right corner menu. The three test notifications (tag`t27lock1` ~ `t27lock3`, the title "The Rooking Station") are also available in the notice box and can be crossed off.
 
-第七节「有锁屏密码、锁着时通知照样写」这一条由此补上。
+Section 7 "Classed and closed with notification as it is written" is supplemented by section 7.

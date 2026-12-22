@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="dev_deep_links">Открывать нужную страницу напрямую</string>
-    <string name="dev_deep_links_sub">Сразу по ссылке</string>
-    <string name="dev_grounding">Привязка к экрану проверена</string>
-    <string name="dev_grounding_sub">Включите, когда проверено, что модель зрения %1$s точно находит элементы; пока выключено, перед нажатием на отмеченные ею места ULTRON-PRO нужны другие подтверждения.</string>
-    <string name="dev_experiments">Эксперименты</string>
-    <string name="dev_run_log">Журнал запусков</string>
-    <string name="dev_tools">Инструменты</string>
-    <string name="dev_device_files">Импорт файлов устройства</string>
-    <string name="dev_autonomy">Автономный режим</string>
-    <string name="dev_autonomy_sub">Включено — ULTRON-PRO не спрашивает перед оплатой, звонком, удалением или сбросом приложений</string>
+    <string name="dev_deep_links">Open the page to go directly</string>
+    <string name="dev_deep_links_sub">It's a direct link, no layer</string>
+    <string name="dev_grounding">The viewing position is verified</string>
+    <string name="dev_grounding_sub">The image model %1$s is clearly re-opened; when it is closed, the frame will be shown in a location that is supported by other evidence.</string>
+    <string name="dev_experiments">Experiment</string>
+    <string name="dev_run_log">Run Records</string>
+    <string name="dev_tools">Tools</string>
+    <string name="dev_device_files">Import mobile phone file</string>
+    <string name="dev_autonomy">Auto mode</string>
+    <string name="dev_autonomy_sub">Paying, calling, unloading or clearing a App while it's on</string>
 </resources>

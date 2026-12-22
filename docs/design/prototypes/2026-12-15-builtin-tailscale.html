@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>远程连接：内置 Tailscale（免服务器）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Remote connection: built-in Tailscale (without server)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -57,98 +57,98 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
 </defs></svg>
 
-<h1>远程连接：内置 Tailscale，不用买服务器</h1>
-<p class="lead">现在远程连 Mika 要自己租服务器、买域名、用 Docker 部署网关。改后远程页先选连法：<b>用 Tailscale</b>（新的，默认推荐）或 <b>自建网关</b>（现有的，保持不变）。<br>
-选 Tailscale 时，Mika 在手机里跑一个 Tailscale 节点：用户登录自己的免费 Tailscale 账号，在 Tailscale 网页上点一下「Enable Funnel」，手机就有了一个公网 https 地址（形如 <code>https://mika.tailxxxx.ts.net</code>）。后面的东西全部沿用：电脑上的 MCP 客户端照样复制配置，网页版 AI 照样用授权码。<br>
-已在 Honor（电信 Wi-Fi，无代理）实测：登录、开 Funnel、从国内和国外经公网访问手机都通，每次请求约 2–3 秒（含建立加密）。红虚线是新的。</p>
+<h1>Remote connection: internal Tailscale, no server</h1>
+<p class="lead">Now, the remote connection to ULTRON-PRO is to rent servers, buy domain names, and deploy gateways using Docker. Reset the remote page first number:<b>With Tailscale</b>(new, default recommendation) or <b>Self-build gateway</b>(existing, unchanged).<br>
+When choosing Tailscale, ULTRON-PRO runs a Tailscale node on the phone: the user logs in to his free Tailscale account, clicks "Enable Funnel" on the Tailscale page, and has a public network, https address (in the shape of a https) <code>https://ultronpro.tailxxxx.ts.net</code>. Everything follows: the MCP client on the computer copys the configuration, the web version AI uses the authorized code.<br>
+Honor (telecom Wi-Fi, no agent) has been detected: login, access to Funnel, access to mobile phones from within and through the public network, at the national and foreign levels, each request is about 2-3 seconds (including the creation of encryption).</p>
 
 <section>
-<h2>用户要做的事</h2>
+<h2>What the users are going to do</h2>
 <table>
-<tr><th>步骤</th><th>在哪</th><th>做什么</th></tr>
-<tr><td>1</td><td>手机：设置 › 连接电脑 › 更多 › 远程</td><td>点「去登录」（「用 Tailscale」和「允许远程访问」都已默认选好）</td></tr>
-<tr><td>2</td><td>浏览器（Mika 自动打开）</td><td>登录 Tailscale（可用 GitHub、Google、Microsoft 账号，免费）</td></tr>
-<tr><td>3</td><td>浏览器（Mika 自动打开）</td><td>点「Enable Funnel」，一下</td></tr>
-<tr><td>4</td><td>手机</td><td>出现地址，复制给电脑上的 AI，或粘贴到网页版 AI 的「添加连接器」</td></tr>
+<tr><th>Steps</th><th>Where?</th><th>What for?</th></tr>
+<tr><td>1</td><td>Cell: Set up the t-shirt, connect the computer, t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-d-t-d-d-d-d-d-d-d-d-d-d-d-d-d-d-d</td><td>Dot "Go to Login" ("Use Tailscale" and "Access Remote" are both defaulted)</td></tr>
+<tr><td>2</td><td>Browser (ULTRON-PRO automatically opened)</td><td>Login Tailscale (available for GitHub, Google, Microsoft account, free of charge)</td></tr>
+<tr><td>3</td><td>Browser (ULTRON-PRO automatically opened)</td><td>"Enable Funnel", one</td></tr>
+<tr><td>4</td><td>Cell phone</td><td>Show an address, copy to AI on the computer, or paste to the web version of AI 's 'Additional Connector '</td></tr>
 </table>
 </section>
 
 <section>
-<h2>手机：远程页的三个状态</h2>
-<p class="notes">顶部新加「连法」二选一。「允许远程访问」和「允许远程唤醒和解锁」都默认开着，进来就开始连，不用先找开关。选 Tailscale 时，开关下面那一行随状态变：没登录给「登录 Tailscale」，没开公网给「开启公网访问」，都好了给地址。登录和开公网都打开浏览器，回到 Mika 自动刷新。「网页版 AI」一组和上一版相同，地址换成 Tailscale 的。</p>
+<h2>Cell phone: 3 states of remote pages</h2>
+<p class="notes">Add a new "Close" at the top. The "Application of remote access" and "Application of remote awakening and unlocking" are both defaulted to open and are connected to them, without first searching for switches. When selecting Tailscale, the row below the switch changes in its state: it does not log in to KK1KT, it does not open the public web to `Open the public network', and it is all better to give its address. Both login and public network are open to viewers, returning to ULTRON-PRO to automatically refreshing. The "AI" group is the same as the previous version, and the address is Tailscale.</p>
 <div class="pair">
 
-<div class="col"><div class="cap">① 第一次进来</div><div class="capsub">「允许远程访问」默认开着，直接等登录</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">One, first time in</div><div class="capsub">"Aptain remote access" is defaulted to open and is directly accessible</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="tag">新加</div>
-<div class="lab">连法</div>
+<div class="tag">Add</div>
+<div class="lab">Company Law</div>
 <div class="card hl">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div><div class="sub">不用服务器和域名。需要一个免费的 Tailscale 账号。</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div><div class="sub">部署在自己的服务器上，见部署说明。</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">With Tailscale</div><div class="sub">No server or domain name. A free Tailscale account is required.</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-build gateway</div><div class="sub">Deployment on its own server. See statement of deployment.</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">等你登录 Tailscale</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">登录 Tailscale</div><div class="sub">在浏览器里登录或注册（免费），这台手机会加入你的 Tailscale 网络。</div></div></div>
-<div class="acts"><div class="btn">去登录</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow Remote Access</div><div class="sub">Wait for your login</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Login Tailscale</div><div class="sub">Log in or register in the browser (free of charge), this hand-held opportunity to join your Tailscale network.</div></div></div>
+<div class="acts"><div class="btn">Get in there</div></div>
 </div>
-<div class="foot">claude.ai、ChatGPT 和外面的电脑会经公网找到这台手机；每个请求仍要访问令牌或授权。不想要可以关掉。</div>
+<div class="foot">claude.ai, ChatGPT and the outside computer will find the phone via the public network; each request still has to access the token or authorization. Do not want to turn it off.</div>
 </div></div></div>
 
-<div class="col"><div class="cap">② 要开公网</div><div class="capsub">登录好了，Funnel 还没开</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">Two, open the public web</div><div class="capsub">It's on the log, Funnel. It's not open yet</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="lab">连法</div>
+<div class="lab">Company Law</div>
 <div class="card">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">With Tailscale</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-build gateway</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">已登录 wangzan101@github，还差公网访问</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">开启公网访问</div><div class="sub">在打开的网页上点「Enable Funnel」。只要做一次。</div></div></div>
-<div class="acts"><div class="btn">去开启</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow Remote Access</div><div class="sub">Logged in to wangzan101@github, still without Internet access</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Open public access</div><div class="sub">On the page that is opened, click "Enable Funnel".</div></div></div>
+<div class="acts"><div class="btn">Go and turn it on</div></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">③ 就绪</div><div class="capsub">之后每次打开都是这样</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">3 Ready</div><div class="capsub">And then every time I opened it, it was like this</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="lab">连法</div>
+<div class="lab">Company Law</div>
 <div class="card">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">With Tailscale</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-build gateway</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">已连上，等待请求</div></div><div class="sw"></div></div>
-<div class="row hl"><div class="sp"></div><div class="tx"><div class="tt">允许远程唤醒和解锁</div><div class="sub">手机锁着屏时，AI 也能亮屏、解锁后接着操作。</div></div><div class="sw"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">地址</div><div class="mono">https://mika.tail9bf8a8.ts.net/mcp</div></div></div>
-<div class="acts"><div class="btn">复制 MCP 地址</div><div class="btn t">复制配置</div></div>
-<div class="acts" style="padding-top:0"><div class="btn x">退出 Tailscale</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow Remote Access</div><div class="sub">Connected, awaiting request</div></div><div class="sw"></div></div>
+<div class="row hl"><div class="sp"></div><div class="tx"><div class="tt">Allow remote awakening and reconciliation locks</div><div class="sub">When the phone is locked, AI can also light the screen, unlock it and then move on.</div></div><div class="sw"></div></div>
+<div class="row"><div class="sp"></div><div class="tx"><div class="tt">Address</div><div class="mono">https://ultronpro.tail9bf8a8.ts.net/mcp</div></div></div>
+<div class="acts"><div class="btn">Copy MCP Address</div><div class="btn t">Copy Configuration</div></div>
+<div class="acts" style="padding-top:0"><div class="btn x">Exit Tailscale</div></div>
 </div>
-<div class="lab">网页版 AI（claude.ai、ChatGPT 等）</div>
+<div class="lab">Web version AI (claude.ai, ChatGPT, etc.)</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">授权码</div><div class="sub">AI 弹出授权页时输入。用一次就换。</div></div><div class="code">160 557</div></div>
-<div class="acts"><div class="btn t">换一个</div></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Authorization Code</div><div class="sub">AI enters when popuping the authorized page. Switch once.</div></div><div class="code">160 557</div></div>
+<div class="acts"><div class="btn t">- Another one</div></div>
 </div>
-<div class="foot">在 AI 的「添加连接器」里粘贴上面的地址，弹出的授权页里输入授权码。</div>
+<div class="foot">Paste the address above in the "Addition connector" for AI, and enter the authorized number in the popup authorized page.</div>
 </div></div></div>
 </div>
-<p class="notes" style="margin-top:14px">③ 里把上一版「网页版 AI」组里单独的「连接地址」行去掉了，和上面的「复制 MCP 地址」是同一个地址，不再重复。</p>
+<p class="notes" style="margin-top:14px">The last page of the "AI" section, which was "Replicating the MCP address" was deleted from the line and was not repeated.</p>
 </section>
 
 <section>
-<h2>怎么实现（不涉及界面的部分）</h2>
+<h2>How? (part of interface not involved)</h2>
 <table>
-<tr><th>哪里</th><th>做什么</th></tr>
-<tr><td>手机里的网关</td><td>把现有网关程序（companions/relay）编成安卓版随安装包发（约 22 MB，arm64）。它在手机里跑：一头是 Tailscale 的公网 https 入口，一头只在本机 127.0.0.1 上等 Mika 连进来。Mika 用和自建网关完全相同的通道连它，所以授权、令牌、唤醒解锁开关、网页版 AI 全部沿用，不另写一套。</td></tr>
-<tr><td>安卓网络</td><td>安卓不让普通程序读网卡和 DNS，由 Mika 把当前网络、DNS 告诉它，切 Wi-Fi/流量时更新（参考 droidpod 的做法，MIT 许可，署名）。</td></tr>
-<tr><td>登录状态</td><td>Tailscale 的登录状态存在 Mika 自己的目录里；「退出 Tailscale」清掉它，网页版 AI 的授权一并撤销。</td></tr>
-<tr><td>构建</td><td>Gradle 里加一步用 Go 交叉编译（CI 已经装了 Go，跑网关测试用）。</td></tr>
-<tr><td>默认值</td><td>远程访问和唤醒解锁都改成默认开。唤醒解锁不再要求同时打开「允许远程亮屏与解锁」，这一个开关说了算。已经手动关掉的用户保持关。</td></tr>
-<tr><td>不变</td><td>自建网关、USB、Wi-Fi 连法都照旧。</td></tr>
+<tr><th>Where?</th><th>What for?</th></tr>
+<tr><td>The gateway to the phone</td><td>The existing gateway (companions/relay) is made into an Android with a package (approximately 22 MB, arm64). It runs on a mobile phone: the first is the public network https portal, the first is only a 127.0.0.1 connection. ULTRON-PRO is connected to the same channel as the self-built gateway, so the authorization, token, awakening switch, and web page version of AI are all used and no other one is written.</td></tr>
+<tr><td>Andreu Network</td><td>Andre does not allow regular programs to read web cards and DNS, and is told by ULTRON-PRO that the current network, DNS, is updated when cutting Wi-Fi/ traffic (reference droidpod practice, MIT license, signature).</td></tr>
+<tr><td>Login Status</td><td>Tailscale login status is in the ULTRON-PRO's own directory; it's cleared by `exit Tailscale' and the permission of the web version AI is revoked.</td></tr>
+<tr><td>Build</td><td>Gradle is one step to add to the Go cross-compilation (CI is already equipped with Go, running gateway testing).</td></tr>
+<tr><td>Default value</td><td>Remote access and awakening unlocks are replaced by default. Waking unlocks no longer require "permissive long-distance flash screens and unlocks" to be opened simultaneously, which is the key. Users who have been manually shut down keep the switch.</td></tr>
+<tr><td>No change</td><td>The law is the same for self-built gateways, USB, Wi-Fi.</td></tr>
 </table>
 </section>
 </body></html>

@@ -1,7 +1,7 @@
 name: PR policy
 
-# 从 fork 提的 PR 要勾选「Allow edits by maintainers」，维护者才能在 PR 分支上直接补修复后合并。
-# 没勾选时这项检查失败。勾选不会触发新的运行：勾上后推一个提交，或由维护者重新运行这项检查。
+# from fork to tick "Allow edits by maintainers" so that the maintainer can fix it directly on the PR branch.
+# This check fails when not checked. Checking does not trigger a new run: pushing a commit after checking it, or having the maintainer rerun the check.
 on:
   pull_request:
     types: [opened, reopened, synchronize, edited, ready_for_review]
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   maintainer-edits:
     name: maintainer edits allowed
-    # 同仓库分支提的 PR 维护者本来就能改，不用查
+    # The maintainer of the PR raised by the same repository branch can change it without checking.
     if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,12 +26,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-        # 现查 PR 的当前状态，而不是读事件里的旧值：重新运行时能看到作者后来勾上的选项
+        # Now check the current status of the PR instead of reading the old value in the event: when re-running, you can see the options that the author checked later
         run: |
           set -euo pipefail
           read -r state allowed owner_type < <(gh api "repos/$REPO/pulls/$PR" --jq '"\(.state) \(.maintainer_can_modify) \(.head.repo.owner.type)"')
-          # 事件触发和 job 排队之间 PR 可能已经被合并或关闭（比如把草稿标记为就绪后立刻合并），
-          # 这时检查已经没有意义，merged/closed 的 PR 上 maintainer_can_modify 也会变成 false。
+          # The PR may have been merged or closed between the event triggering and the job queuing (such as merging the draft immediately after marking it as ready),
+          # At this time, the check is meaningless, and maintainer_can_modify on the merged/closed PR will also become false.
           if [ "$state" != "open" ]; then
             echo "PR #$PR is already $state; skipping the maintainer-edits check."
             exit 0
@@ -41,7 +41,7 @@ jobs:
             exit 0
           fi
           if [ "$owner_type" = "Organization" ]; then
-            # GitHub 不给组织名下的 fork 提供这个选项，不能要求，只提示
+            # GitHub does not provide this option to fork in the name of the organization. It cannot be requested, only hints
             echo "::warning::This PR comes from an organization-owned fork, where GitHub does not offer \"Allow edits by maintainers\". A maintainer may need to open a separate PR to make fixes."
             exit 0
           fi
@@ -51,7 +51,7 @@ jobs:
             echo "Please check **Allow edits by maintainers** in the right sidebar of this PR, then push a commit or ask a maintainer to re-run this check."
             echo "This lets a maintainer add small fixes on top of your commits and merge, instead of opening a separate PR."
             echo
-            echo "请在 PR 页面右侧栏勾选 **Allow edits by maintainers**（允许维护者编辑），然后推一个提交，或请维护者重新运行这项检查。"
+            echo "Please. PR Check right-bar of the page **Allow edits by maintainers**(Enable the maintainer to edit) and then push one submission or ask the maintainer to rerun the check."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error::\"Allow edits by maintainers\" is off. Check it in the PR sidebar so maintainers can push fixes to this branch."
           exit 1

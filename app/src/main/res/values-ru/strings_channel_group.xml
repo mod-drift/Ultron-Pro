@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="channel_group_section_title">Серверы и группы</string>
-    <string name="channel_group_allow_title">Разрешить упоминания в группах и серверах</string>
-    <string name="channel_group_anyone_title">Разрешить всем при упоминании</string>
-    <string name="channel_group_anyone_sub">Другие могут только общаться — ни телефоном, ни вашими личными данными они не воспользуются.</string>
-    <string name="channel_group_phone_others_title">Разрешить другим задачи на телефоне</string>
-    <string name="channel_group_phone_warn_title">Разрешить другим управлять телефоном?</string>
-    <string name="channel_group_phone_warn_body">Любой участник группы, упомянувший ULTRON-PRO, сможет открывать приложения и выполнять задачи на вашем телефоне и видеть результаты, а ULTRON-PRO сможет использовать для него ваши сохранённые данные. Включайте только в небольших группах, которым доверяете. Сообщения из групп никогда не снимают блокировку экрана.</string>
-    <string name="channel_group_phone_warn_confirm">Разрешить</string>
-    <string name="channel_group_setup_title">Настройка для серверов и групп</string>
+    <string name="channel_group_section_title">Servers and Talk to Group</string>
+    <string name="channel_group_allow_title">Allow server to talk to group @ to reply</string>
+    <string name="channel_group_anyone_title">Allows anyone in the group to use @</string>
+    <string name="channel_group_anyone_sub">People can only talk, not with your phone and personal information.</string>
+    <string name="channel_group_phone_others_title">Allows someone to control the mobile phone for the mission</string>
+    <string name="channel_group_phone_warn_title">Allow someone else to control your phone?</string>
+    <string name="channel_group_phone_warn_body">Any @ULTRON-PRO person in the group can get your phone to open up, perform your mission and see the results, and ULTRON-PRO can also use the information you store for them. Only in trusted small groups. The news never unlocks your screen.</string>
+    <string name="channel_group_phone_warn_confirm">Allow</string>
+    <string name="channel_group_setup_title">Server / Group Chat Setup Step</string>
 </resources>

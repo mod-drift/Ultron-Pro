@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="install_check">Memeriksa perangkat</string>
-    <string name="install_extract">Mengekstrak</string>
-    <string name="install_configure">Mengonfigurasi</string>
-    <string name="install_skills">Menyinkronkan skrip keterampilan</string>
-    <string name="install_interrupted">Penyiapan terhenti; Anda bisa mencoba lagi</string>
-    <string name="install_checksum">Checksum berkas tidak cocok</string>
-    <string name="install_unpack_failed">Gagal mengekstrak lingkungan; silakan instal ulang ULTRON-PRO: %1$s</string>
-    <string name="install_unsupported">Tidak didukung di perangkat ini (perlu arm64)</string>
-    <string name="install_no_space">Ruang tidak cukup: perlu %1$d MB (tersisa %2$d MB)</string>
-    <string name="install_cannot_start">Lingkungan tidak mau mulai: %1$s</string>
-    <string name="install_exit_code">kode keluar %1$d</string>
-    <string name="install_no_client">Perintah mika tidak ada (paket tidak lengkap)</string>
-    <string name="sandbox_resetting">Mereset</string>
-    <string name="sandbox_reset_failed">Gagal mereset: %1$s</string>
-    <string name="sandbox_incomplete">Berkas lingkungan tidak lengkap; Anda bisa meresetnya di Pengaturan → Lanjutan</string>
-    <string name="sandbox_not_finished">Penyiapan belum selesai; Anda bisa mencoba lagi</string>
-    <string name="sandbox_network">Izinkan skrip online</string>
-    <string name="sandbox_network_sub">Bisa mencari info, juga bisa mengirim file obrolan keluar</string>
-    <string name="sandbox_isolation_unavailable">Perangkat ini tidak bisa menjaga skrip tetap offline: ULTRON-PRO hanya bisa mengolah berkas dan menjalankan skrip jika “Izinkan skrip online” aktif</string>
-    <string name="sandbox_reset_title">Reset lingkungan?</string>
-    <string name="sandbox_reset_body">Menghapus lingkungan yang dipakai ULTRON-PRO untuk berkas dan skrip, beserta berkas yang dibuat di setiap obrolan (termasuk yang Anda lampirkan), lalu menyiapkannya kembali secara otomatis. Obrolan dan pengaturan tidak terpengaruh.</string>
-    <string name="sandbox_broken">Penyiapan belum selesai: %1$s</string>
-    <string name="sandbox_reset_sub">Jika ada masalah: hapus lalu siapkan lagi</string>
-    <string name="sandbox_reset">Reset lingkungan</string>
+    <string name="install_check">Check the equipment</string>
+    <string name="install_extract">Unpack</string>
+    <string name="install_configure">Configure</string>
+    <string name="install_skills">Sync Skills Script</string>
+    <string name="install_interrupted">Installation interrupted, retryable</string>
+    <string name="install_checksum">Document verification does not match</string>
+    <string name="install_unpack_failed">Failed to run environment unpacking, re-install ULTRON-PRO:%1$s</string>
+    <string name="install_unsupported">This device is not supported (needs) arm64）</string>
+    <string name="install_no_space">Insufficient available space %1$d MB (%2$d MB)</string>
+    <string name="install_cannot_start">Operating environment cannot start: %1$s</string>
+    <string name="install_exit_code">Exit code %1$d</string>
+    <string name="install_no_client">Missing ultronpro command (installation package incomplete)</string>
+    <string name="sandbox_resetting">Reset</string>
+    <string name="sandbox_reset_failed">Reset failed: %1$s</string>
+    <string name="sandbox_incomplete">Run Environment file is incomplete and can be reset in settings advanced</string>
+    <string name="sandbox_not_finished">Installation not complete, retryable</string>
+    <string name="sandbox_network">Allow scripts to be connected</string>
+    <string name="sandbox_network_sub">We can check the files and send the files</string>
+    <string name="sandbox_isolation_unavailable">This device cannot limit the network of scripts: ULTRON-PRO can only process files and run scripts if "Enable to network" is opened</string>
+    <string name="sandbox_reset_title">Reshaping the operating environment?</string>
+    <string name="sandbox_reset_body">The ULTRON-PRO processing file, the operating environment for running scripts, and the documents generated in the dialogue (including the documents you attach to them) are removed and automatically reprepared. The dialogue records and settings are not affected.</string>
+    <string name="sandbox_broken">Preparation not completed: %1$s</string>
+    <string name="sandbox_reset_sub">Use when a problem arises: Autoreset after deletion</string>
+    <string name="sandbox_reset">Reset Operating Environment</string>
     <string name="reset">Reset</string>
 </resources>

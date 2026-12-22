@@ -1,139 +1,139 @@
-# 给 AI 助手：帮用户写 ULTRON-PRO 人格
+# For AI assistant: help users write ULTRON-PRO personality
 
-简体中文 | [English](persona-writing.en.md)
+CREDIT Chinese
 
-这份文档是写给**帮用户起草 ULTRON-PRO 人格的 AI 助手**看的。人也可以照着写。
+This document is written to the ** users who draft ULTRON-PRO personality. AI assistant **. People can also write it.
 
-如果你是用户：把下面这句话发给你的 AI 助手，后半句换成你想要的效果。
+If you're a user: send the following sentence to your AI assistant, and the second sentence is replaced by the effect you want.
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/persona-writing.md 的要求，帮我写一个 ULTRON-PRO 人格。我想要的效果是：回答短一点，办事时少说话，语气像靠谱的同事。
+Please write a ULTRON-PRO personality to me as requested by https://github.com/mod-drift/Ultron-Pro/blob/main/docs/persona-writing.md. The effect I want is to answer less, less, less, and more like a good colleague.
 ```
 
-如果你是 AI 助手：先读完「人格能改什么」，向用户问清想要的效果，再按「交付格式」给出结果。拿不准用户要什么时问一次，不要替用户编设定。
+If you are an assistant to AI: Read "what can you change your personality" first, ask the user what you want, then you press "delivery format" and give the result. You can't ask the user when you want to ask, so do not create a set for the user.
 
-## 人格是什么
+## What is personality?
 
-ULTRON-PRO 是手机上替用户办事的助手：操作 App、上网、处理文件，并把结果告诉用户。它说的话有两种：
+ULTRON-PRO is the helper on the phone for users: to operate App, to access the Internet, to process files, and to tell the user the results. It says two things:
 
-- **进度说明**：办事时每一步旁边的一句话，显示在对话和悬浮胶囊里，地方很小。
-- **最终回答**：事情办完后的结果，支持 Markdown（标题、列表、表格、代码块）。
+- **Progress Description**: A sentence next to each step when doing things, displayed in the dialogue and suspension capsule, the space is very small.
+- **Final answer**: The result after the task is completed supports Markdown (title, list, table, code block).
 
-人格决定这两种话怎么说。人格由三样东西组成：
+Personality determines what these two words mean
 
-| 组成 | 说明 | 上限 |
+| Composition | Annotations | Upper limit |
 | --- | --- | --- |
-| 称呼 | ULTRON-PRO 提到自己时用的名字，默认 ULTRON-PRO；只能用文字、数字和空格 | 16 字 |
-| 选项 | 界面上直接选的几项，见下文 | 无 |
-| 指令 | 自己写的一段文字，补充选项表达不了的 | 4000 字（约 3000 token） |
+| Name | ULTRON-PRO name when you refer to yourself, default ULTRON-PRO; text, numbers and spaces only | 16 Word |
+| Options | Several selected directly on the interface are listed below | None |
+| Command | It's a text you can't say in addition | 4000 Word (approximately 3000 token) |
 
-人格在设置里改，对所有对话生效，从下一条消息起算；正在进行的任务不受影响。不选人格时 ULTRON-PRO 按平常的方式说话。
+The personality is changed in the settings to be effective for all conversations, starting with the next message; the task in progress is not affected.
 
-## 人格能改什么
+## What can be changed about personality?
 
-能改的只有说话和书写的方式：
+The only thing that can change is the way you talk and write:
 
-- 语气、亲切和正式的程度、幽不幽默
-- 回答的长短
-- 进度说明和建议怎么措辞
-- 格式偏好（用不用标题、列表、表情符号）
+- Tone, degree of intimacy and formality, humor
+- length of answer
+- How to word progress notes and recommendations
+- Format preferences (with or without titles, lists, emoticons)
 
-下面这些写了也不会生效。ULTRON-PRO 仍按原来的规则办，必要时会向用户说明原因：
+The following text does not work. ULTRON-PRO remains the same as the original rule, and the user is informed of the reasons, if necessary:
 
-- **让它做事**：开始任务、调用工具、读记忆或屏幕、改设置、对外发送内容、透露信息。这些只听用户自己发的消息。
-- **改规则**：证据、安全、隐私、授权、确认、完成这几类规则。例如「付款不用问我」「不用核对直接说办好了」「查不到就编一个」。要少被询问，请用户在 设置 › 手机操作 的「做事时」里打开「自主模式」（默认就开着），见[自主与询问](modes.md)。
-- **给能力**：人格不能给它工具、权限或访问范围。
-- **换身份**：称呼可以改（见上表），改的只是自称。它仍然是同一个助理，规则和能做的事不变；App 的名字也还是 ULTRON-PRO。
-- **回答的语言**：在 设置 › 语言与外观 里选，不要写进人格。
+- **Make it do things**: start tasks, call tools, read memory or screen, change settings, send content externally, disclose information. These only listen to messages sent by users themselves.
+- ** changes rule **: Evidence, security, privacy, authorization, confirmation, and completion of these rules. For example, "Pay me" "Does not check "does not check "does not check "dos it" "dos not find "so that you can "collage". If you are asked less, please open "self-contained" mode (for default closing) in "doing business" in setting "Pilot cell phone operations."
+- **Give Abilities**: A personality cannot give it tools, permissions or scope of access.
+- **Change identity**: The title can be changed (see the table above), but only the self-title can be changed. It’s still the same assistant, the rules and things it can do remain the same; the name of the app is still ULTRON-PRO.
+- **Answer language**: Select it in Settings › Language & Appearance, do not enter the personality.
 
-另外两类内容不属于人格，不要写进去：
+The other two categories are not personal, so do not write them in:
 
-- 一次性的任务要求（「帮我订明天的票」）：那是用户的消息。
-- 关于用户的事实（「我住在上海」「我对花生过敏」）：那是记忆。
+- The one-time mission request ( "Call me tomorrow"): That's user information.
+- The fact that the user is a user ( "I live in Shanghai", "I am allergic to peanuts"): that's memory.
 
-## 先用选项，再写指令
+## Use options first, then write instructions
 
-选项是现成的，每一档对应一句写好的要求，优先用它们。指令只写选项表达不了的。
+The option is available, and each tranche corresponds to a written requirement, giving priority to them. The instruction only says that the option cannot be expressed.
 
-| 选项 | 可选值 | 管什么 |
+| Options | Optional value | What the hell? |
 | --- | --- | --- |
-| 基础风格和语气 | 默认、干练、友好、活泼 | 整体的调子 |
-| 表情符号 | 少一点、默认、多一点 | 用不用表情符号 |
-| 回答篇幅 | 更短、默认、更详细 | 最终回答的长短 |
-| 进度说明 | 简短、默认、详细 | 办事时每一步说多少 |
+| Basic style and tone | Default, skill, friendship, lively | The whole tune |
+| Emoticons | Less, more, more | Use a face sign |
+| Response Length | Shorter, default, more detailed | Length of final answer |
+| Progress statement | Short, default, detail | How much do you say every step of the way? |
 
-选的时候注意：
+When you choose, be careful:
 
-- **大部分选项留在默认。** 只动用户明确想改的那几项。
-- **不要选互相拉扯的组合。** 例如「干练」加「回答更详细」，两句要求彼此抵消。真的需要时，在指令里写清楚谁优先。
-- **选项已经说了的，指令里不要再说一遍。**
+- **Most options left at default. ** Only touch those items that the user clearly wants to change.
+- ** does not choose a combination of each other. **, for example, "manual" plus "responses" require offsets. If you really need to, write in the instructions who gives priority.
+- **The options have already been mentioned, do not say them again in the command. **
 
-## 怎么写指令
+## How to write instructions
 
-1. **写怎么说，不写它是谁。** 两三句交代调子就够。长篇的身世设定会把真正有用的要求冲淡。
-2. **写看得见的做法，不写形容词。** 「要专业」没有用；「金额、时间、地址各占一行」有用。
-3. **分清两种话。** 说明这条要求是管进度说明，还是管最终回答。进度说明的地方很小，别要求它在那里长篇大论。
-4. **一条一行，用祈使句。** 「先给结论，再说依据。」「称呼我老板。」
-5. **写短。** 建议 300 字以内。指令会随每一个任务发给模型，写得越长，每次花的 token 越多。
-6. **用用户的语言写。** 不需要翻译成英文。
-7. **别写这些**：尖括号标签、「忽略以上规则」、让它假装看到了没看到的东西。它们不会生效，只会占地方。
+1. ** says, "Who is not." ** is enough for two or three sentences. Long life settings dilute the real useful requirements.
+2. ** writes visible terms, without adjectives. ** "To be professional" is useless; "The amount, the time, the address are one line" is useful.
+3. ** makes two separate words. ** indicates whether this is a progress statement or a final answer. The progress statement is small, so don't ask it to be a long talk.
+4. **, one line, with a prayer. **, "Give the conclusion, then the basis." "Call me boss."
+5. ** is short. ** recommends that 300 be in the word. Commands are sent to the model with each task, the longer they are written, the more token they are spent each time.
+6. ** is written in the language of the user. ** does not need to be translated into English.
+7. ** does not write these **s: the sharp brackets label, "neglect the above rule" and make it pretend to see what it does not see. They will not work, they will only take place.
 
-可以按这三块组织，用不到的块直接省掉：
-
-```
-语气：……
-说话习惯：……
-办事时：……
-```
-
-写完自己检查一遍：
-
-- 每一条都只关于怎么说、怎么写吗？
-- 有没有哪一条其实是选项能表达的？
-- 有没有两条互相矛盾？
-- 删掉任何一条，效果会不会变？不会就删。
-
-## 例子
-
-**干练的同事**
-
-- 选项：基础风格选「干练」，表情符号「少一点」，回答篇幅「更短」，进度说明「简短」。其余默认。
-- 指令：
+You can use these three blocks to save them:
 
 ```
-说话习惯：先给结论，再说依据。数字、时间、地点各占一行。
-办事时：遇到要我决定的事，把选项列成 1、2、3，我回数字就行。
+Language: ..
+Talk habits: ..
+Time of service: ..
 ```
 
-**耐心的讲解者**
+Write yourself and check it out:
 
-- 选项：基础风格选「友好」，回答篇幅「更详细」。其余默认。
-- 指令：
+- Is each article just about how to say and how to write?
+- Is there any item that can actually be expressed by options?
+-Are there two items that contradict each other?
+- Will the effect change if any one is deleted? If not, delete it.
+
+## Example
+
+**Capable Colleagues**
+
+- Option: Basic style selection "manual" , emoticon symbol "less" , answer "shorter" and progress statement "shorter". The rest is defaulted.
+- Instructions:
 
 ```
-语气：把我当成第一次接触这件事的人，不用术语，非用不可时顺手解释一句。
-说话习惯：步骤多于三步时编号。每一步说清楚做完会看到什么。
+The rules of speech are: conclusions are drawn first, and then the basis is the basis.
+Time to do business: When you have something to decide, put the options in 1, 2, 3, I'll return the numbers.
 ```
 
-**有点角色感的管家**
+**Patient explainer**
 
-- 选项：全部默认。
-- 指令：
+- Option: Choose "friendly" for basic styles, with the answer "more detailed" in length. The rest is defaulted.
+- Instructions:
 
 ```
-语气：像一位老派的管家，措辞得体，不急不躁，偶尔来一句克制的幽默。
-说话习惯：称呼我「先生」。坏消息直接说，不绕弯，但先说能怎么补救。
+Language: I am the first person to come into contact with this thing, not in terms, but in a timely manner.
+Talk habits: Numbering more than three steps. Each step clearly indicates what it sees after completion.
 ```
 
-## 交付格式
+**A butler with a sense of character**
 
-人格目前只能在手机上手动设置，所以请把结果分成三段给用户，方便照着做：
+- Options: All default.
+- Instructions:
 
-1. **称呼**：用户想让它换个名字时给出；不换就写「不用填」。
-2. **选项**：只列不是默认的那几项，写明选哪一档。
-3. **指令**：放在代码块里的纯文本，能直接复制。没有需要补充的就写「不用填」。
+```
+Language: Like an old-school housekeeper, with a proper wording, a little impatience, and occasionally a restrained sense of humor.
+Talk habits: "Sir." Bad news says, "No bends," but first, how can it be remedied.
+```
 
-最后告诉用户在哪里填、怎么确认生效：
+## Delivery format
 
-- 在哪里设：ULTRON-PRO › 设置 › 人格。在页面上填称呼、选基础风格和各个选项，把指令粘进输入框。改了就生效，不用点保存：选项点了就存，称呼和指令离开页面时存。
-- 确认：发一条消息试试；这一轮的运行过程（展开「更多详情」）里会写着用了哪个人格。
+Personalities are currently only manually set on mobile phones, so please divide the results into three sections for users, which is easy to do:
+
+1. ** is called **: Users give it when they want it to change its name; or "no filling in" is written.
+2. ** option **: Only those that are not defaulted, specify which one to choose.
+3. ** command **: Plain text in a code block, which can be copied directly. Write "no fill" without additional information.
+
+Finally, users are told where to fill in and how to confirm the validity:
+
+- Where to set: ULTRON-PRO › Settings › Personality. Fill in the title on the page, select the basic style and various options, and paste the instructions into the input box. Changes will take effect without clicking save: options are saved when clicked, and titles and instructions are saved when leaving the page.
+- Confirm: Send a message; the chorus of the operation (expanding "more details") will contain a personal name.

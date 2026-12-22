@@ -1,61 +1,61 @@
 ## ADDED Requirements
 
-### Requirement: 按应用覆盖操作节奏
+### Requirement: Cover operation rhythm by application
 
-用户可以在设置里为单个 App 指定操作节奏档位（快 / 标准 / 像人）。任务运行时，每个 App 的生效档位 SHALL 为「该 App 的覆盖值，无覆盖时为全局档位」，并在任务开始时一次性解析（与全局档位「下一个任务起生效」的既有语义一致）。
+The user can assign an operating rhythm slot to a single App in the settings (Fast / standard / like a person). When a job is run, the current App slot for each App is "the span value of App, which is the global slot when it is not covered" and is deciphered once at the start of the task (in the same language as the global slot "effective for the next job".
 
-#### Scenario: 覆盖优先于全局
+#### Scenario: Override takes precedence over global
 
-- **WHEN** 全局操作节奏为「标准」，用户把某 App 覆盖为「像人」
-- **THEN** 任务里该 App 按「像人」的停留与打字节奏执行，其他未覆盖 App 仍按「标准」执行
+- **WHEN** global temp is standard, and users overwrite a App to "like person"
+- **THEN** tasks that App executes by "like" stop and type rhythms, others not covered App still perform according to "standards"
 
-#### Scenario: 删除覆盖即回到跟随全局
+#### Scenario: Delete the overlay and return to following the global
 
-- **WHEN** 用户删除某 App 的覆盖项，全局档位为「快」
-- **THEN** 该 App 在后续任务里按「快」执行，不再有任何单独节奏
+- **WHEN** User Deletes an item App , the global digit %1 is "fast"
+- **THEN** The App We'll do it fast on the follow-up mission. There's no more single rhythm.
 
-### Requirement: 内置 careful 名单作为列表初始内容
+### Requirement: built-in careful list as the initial content of the list
 
-按应用列表首次初始化时，SHALL 把 App 知识中标记 `pace: careful` 的内置 App 预置为「像人」。初始化之后，手机操作的节奏判定 SHALL 只看按应用列表与全局档位，不再运行时查询 App 知识的 pace；站点（网页）知识的 pace 判定不受影响。
+When initializing an application list, SHALL presets the inside of App knowledge that marks `pace: careful` to "like people". After initializing, the rhythm of mobile phone operations determines that SHALL only looks at pace that asks for App knowledge when running away from the application list and global level; the pace that is not affected by site (webpage) knowledge.
 
-#### Scenario: 首次使用预置内置名单
+#### Scenario: First time using the preset built-in list
 
-- **WHEN** 按应用列表从未初始化过（存储为空）
-- **THEN** 初始化后内置 careful App（微信、小红书、抖音等 8 个）均出现在列表中且档位为「像人」，行为与预置前一致
+- **WHEN** By-app list has never been initialized (stored empty)
+- **THEN** Initialized and Inlined careful App(Wee-in, Little Red, Dancing) 8 All appear in the list and slot is "like human" and behaves in the same way as before preset
 
-#### Scenario: 删除预置项后不再被知识拉回
+#### Scenario: After deleting a preset, it will no longer be pulled back by knowledge.
 
-- **WHEN** 用户删除了预置的某个 careful App 的覆盖项，全局为「标准」
-- **THEN** 该 App 按全局「标准」执行，即使 App 知识仍标记它 careful
+- **WHEN** User deleted one of the presets careful App , the "standard"
+- **THEN** This App executes by global "standards" even though App knowledge still marks it careful
 
-### Requirement: 快档位的按应用语义
+### Requirement: Per-application semantics of fast gears
 
-某 App 生效档位为「快」时，该 App SHALL 不做动作间停留、打字一次写入、不设屏数上限；「像人」时 SHALL 按 careful 停留（更久、按字数读、打字更慢）并设屏数上限；「标准」按正常停留。全局「快」不再使覆盖为「像人」的 App 失去放慢。
+When a App entry slot is "Fast", the AppK2KT does not stop, type and write once, and does not set a screen ceiling; when the SHALL is "like", it stops (more long, read and type slower) and sets a screen cap; and the Standard stops normally. The "Fast" does not slow down App, which covers "like."
 
-#### Scenario: 全局快下覆盖像人的 App 仍放慢
+#### Scenario: Apps that look like people are still slowing down under global fast coverage
 
-- **WHEN** 全局操作节奏为「快」，某 App 覆盖为「像人」
-- **THEN** 该 App 按 careful 停留与打字节奏执行，其余 App 不停留
+- **WHEN** Global tempo is fast, some App Overwrite as "like man"
+- **THEN** This app presses careful to stay and execute at the typing rhythm, other apps do not stay
 
-#### Scenario: 屏数上限只跟覆盖像人走
+#### Scenario: The upper limit on the number of screens only depends on the coverage.
 
-- **WHEN** 全局为「像人」且无任何覆盖
-- **THEN** 所有 App 按 careful 停留与打字，但只有覆盖为「像人」的 App 才计屏数并受上限约束（与现状一致：上限只给限制浏览快慢的 App）
+- **WHEN** with "like Man" in the whole world and without any coverage
+- **THEN** All App Press careful Stay and type, but only those that cover "like people" App Only screen count and ceiling (consistent with status quo: ceiling only for limited viewing App）
 
-### Requirement: 按应用设置界面
+### Requirement: Set interface by application
 
-设置 › 干活时 › 操作节奏下 SHALL 提供「按应用设置」入口：列表展示每个已覆盖 App 的当前档位，支持从已安装 App（带搜索）新增、修改档位、删除覆盖；未列入的 App 说明其跟随全局。
+Sets the working time during the working time The SHALL provides the "Application Settings" entry: The list shows each current slot that has already covered App, supports the addition, modification, removal of the slots from installed App (with search); the non-listed App indicates its global follow-up.
 
-#### Scenario: 修改档位立即写入
+#### Scenario: Modify the gear and write it immediately
 
-- **WHEN** 用户在按应用列表里把某 App 从「像人」改为「快」并确认
-- **THEN** 列表显示更新为「快」，下一个任务起该 App 按「快」执行
+- **WHEN** Users pressing application list to put App "Be like a man" to "be quick" and confirm
+- **THEN**list shows updates as "Quick" and next task starts with App to execute by "Quick"
 
-### Requirement: 评测钩子保持确定性
+### Requirement: Evaluation hooks remain deterministic
 
-评测/验收钩子设置了操作节奏时，SHALL 忽略按应用覆盖，所有 App 按钩子档位执行。
+When evaluating the / hook setting the operational rhythm, SHALL ignores the application-based coverage, and all Apps are executed by the hook slot.
 
-#### Scenario: 评测覆盖按应用列表
+#### Scenario: Review coverage by app list
 
-- **WHEN** 评测钩子设定操作节奏为「快」，用户按应用列表里有「像人」覆盖
-- **THEN** 该评测运行里所有 App 按「快」执行
+- **WHEN** evaluates the hook setting operational rhythms as "fast" and the user has "like" overwrites by using the application list
+- **THEN** All App in this evaluation operation is executed by "Quick"

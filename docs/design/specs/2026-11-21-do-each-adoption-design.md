@@ -1,103 +1,103 @@
-# do_each 采用率:同形状循环提醒 + few-shot + 守卫死代码清理
+# do_each adoption rate: same-shaped loop reminder + few-shot + guard dead code cleanup
 
-日期:2026-11-21
-状态:待批准
+Date: 2026-11-21
+Status: Pending approval
 
-## 意图与为什么
+## Intention and Why
 
-成本结构实测:钱在「轮数 × 历史长度 + 看屏」,轮数是最大杠杆。do_each(对列表每条目跑同一段步骤,N 轮压成 1 轮)是这根杠杆目前唯一的现成抓手,但真机采用率 0/3——该用的场景模型还是逐条 observe→tap→back。
+Cost structure:The money's on the "round." × History length + Watch the screen.",The wheel is the maximum leverage.do_each(Run the same step for each entry in the list,N Wheels in. 1 Wheel)It's the only available catcher of this lever.,But the real chance of adoption. 0/3- The scenery model or the article by article? observe→tap→back。
 
-根因分析(2026-11-21 会话,证据在代码里):
+Ghen analysis (2026-11-21 session, evidence in code):
 
-1. **中途提醒通路是死代码**:`OperationGuards.arrived()` / `cycle()` 自第一个公开提交(093965fcd)起零调用,`trail` / `visits` 从未写入。唯一会在模型逐条干活时建议 do_each 的文案(`guard.same_state`,feedback/tools.md)因此永远不会发出。三个配套测试名(如 `returningToTheSameScreenWithoutAnythingNewNudgesAtThree`)声称触发,断言却是 `isEmpty()`。
-2. **决策动力学不利于自发采用**:逐轮决策下点第一条是局部最优;do_each 要求一次性交出识别规则 + 多步 body + 信任没用过的引擎;手动做 1~2 条后上下文里已立住 observe→tap→back 模式。
-3. **主模型决策窗口窄**:`ModelRouter` 把 step>1 的简单步派给轻量模型,弱模型更构造不出合法 composite 调用。
+1. **The halfway call is a dead code.**:`OperationGuards.arrived()` / `cycle()` Since the first public submission(093965fcd)Start zero call,`trail` / `visits` Never write. The only thing that works on a model by article is to suggest that do_each The Script(`guard.same_state`,feedback/tools.md)So it never comes out. Three test combinations.(Like `returningToTheSameScreenWithoutAnythingNewNudgesAtThree`)Alleged trigger,The assertion is that `isEmpty()`。
+2. ** decision dynamics are not conducive to the spontaneous adoption of **: the first of the next steps of decision-making is local best; do_each requires a single-time surrender of the identification rule + multistep body + trust used engine; manual use of 1 ~2 in the context of the observe→tap →back.
+3. **'s main model decision window narrow **: `ModelRouter` assigns the simple steps of step>1 to the lightweight model, which is less able to construct a valid composite call.
 
-## 目标
+## Target
 
-- 逐条干活(开详情 → 动作 → 返回)重复 ≥3 次时,模型收到一次明确的 do_each 建议——机制级投递,不靠模型自发想起。
-- do_each 工具说明带一个有真实感的调用示例,降低首次构造门槛。
-- same_state / state_cycle 死代码复活(而非删除),测试名与断言恢复一致。
+- When working item by item (open details → action → return) is repeated ≥3 times, the model receives a clear do_each suggestion - mechanism-level delivery, without relying on the model to think of it spontaneously.
+- The do_each tool description comes with a realistic calling example to lower the first-time construction threshold.
+- same_state / state_cycle dead code is resurrected (rather than deleted), and the test name is restored to be consistent with the assertion.
 
-## 非目标
+## non-target
 
-- 不改 do_each 引擎本体(EachRunner / EachCursor / ScrollCursor)。
-- 不改轻量模型路由表(DoEach 保持非 main-only——轻量的 do_each 调用不挡回)。
-- 不做自动触发:建议权在模型,引擎不替它把逐条操作改成 do_each。
-- 不追求 100% 采用率;提醒是 nudge,模型有权继续逐条。
+- Do_each engine body (EachRunner / EachCursor / ScrollCursor) will not be changed.
+- Do not change the lightweight model routing table (DoEach remains non-main-only - lightweight do_each calls are not blocked).
+- No automatic triggering: The suggestion power lies with the model, and the engine does not change the item-by-item operation to do_each for it.
+- Not pursuing 100% adoption rate; reminder is nudge, model has the right to continue item by item.
 
-## 反目标
+## Anti-target
 
-- 提醒滥发:正常双屏来回(比较两个页面)、刷信息流(observe→scroll)不得触发;每个任务最多提醒一次。
-- 提示词膨胀:刚做完提示词瘦身,few-shot 增量必须小(目标 <200 token)。
-- 任何 App 特例:识别只看动词序列形状和界面状态哈希。
-- 再留「名不副实」的测试。
+- Spam reminders: normal dual-screen back and forth (compare two pages) and information flow browsing (observe→scroll) must not be triggered; each task can be reminded once at most.
+- Prompt word expansion: Just finished the prompt word slimming, the few-shot increment must be small (target <200 tokens).
+- Any App special case: recognition only looks at the verb sequence shape and interface state hash.
+- Let’s leave behind tests that “do not live up to their name”.
 
-## 约束
+## Constraints
 
-- 前缀缓存:提醒只作为轮间新消息追加,不改任何已发消息(与所有 notice 同)。
-- 通用性:面向 AOSP 通用行为,按能力检测,不做品牌特例。
-- 修类别不修个案:threeStateLoopIsCaught 等三个测试一起恢复真实语义,不是只改断言过绿。
+- Prefix cache: Reminders are only appended as new messages between rounds and do not change any sent messages (same as all notices).
+- Universality: oriented to AOSP general behaviors, tested based on capabilities, and no brand special cases are made.
+- Modify the category without modifying the case: threeStateLoopIsCaught and other three tests to restore the real semantics together, instead of just changing the assertion to be too green.
 
-## 方案
+## Solution
 
-### A. 同形状循环识别 → do_each 建议(主修复)
+### A. Same shape loop recognition → do_each suggestion (main fix)
 
-新类 `EachLoopDetector`(core/agent),纯状态机,每任务一个实例:
+New `EachLoopDetector` (core/agent), Pure status machine, one example per task:
 
-- **输入**:AgentLoop 每轮结束喂 `(verb, ok)`(挂在现有 `track.after(...)` 附近)。
-- **计数的轮**:一轮一个屏上动词。出现 do_steps 批、do_each、phone_run、复合工具、非屏动词(沙箱/记忆/追问等)时:重置序列、本轮不计——它们本来就是替代方案或打断。
-- **识别**:维护最近动词序列,检测长度 2–5 的重复 motif:
-  - 完整重复 ≥3 次(最近 3×L 个动词呈 L 周期,L∈[2,5])
-  - motif 恰含一个 `Back` 且至少一个 `Tap`——「开详情 → 动作 → 返回」的签名
-  - `ok=false` 的轮打断连续计数
-  - 本任务模型已用过 do_each 则不触发
-- **误报防护**:不含 `Back` 的重复(observe→scroll 刷信息流)永不触发;双屏对比(A B A B)的 motif 不含 Back 也不触发。
-- **触发后**:每任务一次。产出提醒,AgentLoop 在轮末以 `ctx.notice(source, text)` 追加进历史(与 `TurnPolicy.unconfirmed` 同一投递机制,只增不改)。
-- **文案**:新 feedback 键 `loop.repeating_items`(prompts/feedback/loop.md):说清检测到的模式(「最近 N 步在重复 打开→操作→返回」),建议把剩余条目放进一次 do_each,给 item/body 最小写法提示(指向工具说明,不重复全文)。
-- **顺带**:注入建议时 `track.markRecovery()`——下一步强制回主模型,让强模型做这次批量决策(对应根因 3,复用现有「恢复步」语义,零新机制)。
+- **Input**: AgentLoop feeds `(verb, ok)` at the end of each round (hangs near the existing `track.after(...)`).
+- **Counting Rounds**: One on-screen verb in a round. When do_steps batch, do_each, phone_run, compound tools, off-screen verbs (sandbox/memory/question, etc.) appear: the sequence is reset and the current round is not counted - they are inherently alternatives or interruptions.
+- **Identification**: Maintain recent verb sequences and detect repeated motifs of length 2–5:
+  - Complete repetition ≥3 times (the last 3×L verbs are in L period, L∈[2,5])
+  - motif contains at least one `Back` signature - "Show details, Zoom, Zoom Back"
+  - Rounds with `ok=false` interrupt continuous counting
+  - This task model has already used do_each, so it will not be triggered.
+- **False positive protection**: Repeats without `Back` (observe→scroll to refresh information flow) will never be triggered; dual-screen comparison (A B A B) motifs without Back will also not be triggered.
+- **After Trigger**: Once per mission. To generate reminders, AgentLoop appends `ctx.notice(source, text)` to the history at the end of the round (the same delivery mechanism as `TurnPolicy.unconfirmed`, which only adds but does not change).
+- ** file **: New feedback key `loop.repeating_items` (prompts/feedback/loop.md): Describe the detected pattern ( "Recently N step is re-opening the tatter"), and suggest that the remaining entries be placed in do_each at one time, with a minimum text hint for item/body (indicating tool description, not repeating full text).
+- ** is attached to **: When the injection is proposed, `track.markRecovery()` - Next, force the main model to make this batch decision (responding to the root cause, 3, re-enacting the existing "restoration" term, zero new mechanisms).
 
-### B. few-shot(工具说明内)
+### B. few-shot (in tool description)
 
-`prompts/tools/do_each.md`:把现有的一行示例换成一个 4 步真实 body(打开 → 等详情加载 → 动作 → 返回),场景用「列表逐条操作」通用写法。只在工具 description 这一处加,不动 capabilities/batch.md,不两处重复。增量控制在 200 token 内。
+`prompts/tools/do_each.md`: Replace the existing example of a row with a 4 step real body (to load details like → back) with a "list-by-line" common writing. Add only to this part of the tool description, without capabilities/batch.md, or repeat in two places. The incremental control is within 200 token.
 
-### C. same_state / state_cycle 复活
+### C. same_state / state_cycle resurrection
 
-选择复活而非删除:两条通道分工——A 看动词形状,精准负责列表逐条场景(详情页是否同构都覆盖);C 看界面状态哈希,负责「不规则反复回访」(A→B→C→A→D→A 式迷路)与周期性兜圈。
+Choose to be resurrected instead of deleted:Division of labour between the two corridors -A Look at the verb shape.,Accurately responsible list by scene(Whether the details pages are all also covered by the same structure);C Look at the interface state, Hashi.,I'm in charge of "unlawful repeat visits."(A→B→C→A→D→A "Live")With cyclical circles.
 
-- **`frame()` 接线**:新帧 hash 与上一帧不同(且 frameId 更换)时:
-  - `trail` 追加该 hash(相邻不同才追加,封顶 TRAIL_KEEP=64)
-  - hash 已在 `seenStates`(回到旧状态)→ `out += arrived(hash)`
-  - 随后 `out += cycle()`
-- **闸门保持原样(builder check 裁决)**:曾考虑放开 `arrived()` 的 cycle 闸门让列表场景也走 same_state,否决——`cycle()` 对单个来回(rounds=1)就非空,列表场景每次回到列表屏都被抑制;若把闸门放宽到「rounds 达提醒级才抑制」,3-周期循环会连发 3 条 same_state 才轮到 state_cycle,违背提醒滥发反目标。保持「正在兜圈时由 cycle 说」:same_state 覆盖不规则回访,state_cycle 覆盖周期循环,A 通道覆盖列表。
-- **cycleLadder 首级 2→3**:A B A B(2 圈)是合法的双屏对比操作,首级 2 太敏感;提到 3(A B A B A B 三个来回才提醒),4 与 stop 级不变。sameStateLadder [3,6,stop] 不变。
-- **测试恢复真实语义**:
-  - `returningToTheSameScreenWithoutAnythingNewNudgesAtThree`:用不规则回访序列(每次经不同的新页面回到同一屏),断言第 3 次到达时 same_state Warn 且提醒带 do_each 建议。
-  - `threeStateLoopIsCaught`:1→2→3 转满三圈,断言 state_cycle Warn(且全程无 same_state——周期循环由 cycle 通道单独说)。
-  - `cycleStopFollowsTheStepBudget`:budget 30 → stop 级 max(6, 30/5)=6 圈,断言 stop 在对应帧数出现。
-  - `backAndForthBetweenTwoStatesDoesNotStopProgress`:3 帧 2 圈 < 3,首级提高后断言 empty 依然成立,原样保留、名副其实。
+- **`frame()` connection**: new layer hash when the upper layer is different (and frameId is changed):
+  - `trail` appends the hash (append only if adjacent ones are different, capped at TRAIL_KEEP=64)
+  - hash already in `seenStates`(return to old state)→ `out += arrived(hash)`
+  - followed by `out += cycle()`
+- **The gate stays the same.(builder check award)**:I've thought about letting go. `arrived()` It's... cycle The gate lets the list go. same_state,Rejection -`cycle()` Right to each other.(rounds=1)It's not empty.,List scenes are suppressed every time they return to the list screen;If you let the gate go,rounds "Only until the alert.",3-The cycle is re-issued. 3 Article same_state It's only time. state_cycle,Keeps "whose head is going round while the other side is going through the other side of the wall." cycle Say it.":same_state Overwrite irregular return visits,state_cycle Overwrite Cycle,A channel overwrite list.
+- **cycleLadder first level 2→3**: A B A B (2 circles) is a legal dual-screen comparison operation, first level 2 is too sensitive; mentioning 3 (reminds after three rounds of A B A B A B), 4 and stop level remain unchanged. sameStateLadder [3,6,stop] unchanged.
+- **Testing to restore true semantics**:
+  - `returningToTheSameScreenWithoutAnythingNewNudgesAtThree`: Use irregular return sequence (return to the same screen through different new pages each time), assert the same_state Warn when the third time is reached and remind with do_each suggestion.
+  - `threeStateLoopIsCaught`:1→2→3 After three full turns, state_cycle Warn is asserted (and there is no same_state in the whole process - the periodic loop is said by the cycle channel alone).
+  - `cycleStopFollowsTheStepBudget`: budget 30 → stop level max(6, 30/5)=6 cycles, assert that stop occurs at the corresponding frame number.
+  - `backAndForthBetweenTwoStatesDoesNotStopProgress`: 3 frames 2 circles < 3, after the first level is raised, the assertion empty still holds, and is retained as it is, worthy of its name.
 
-### 不做的一个选项(记录备查)
+### An option not to do (record for future reference)
 
-- 「放宽 arrived() 的 cycle 闸门让列表场景走 same_state」:列表每次回屏都被 rounds=1 的半个周期抑制,放开则 3-周期循环连发 3 条 same_state,违背滥发反目标;列表场景由 A 通道负责,弃。
-- 「按旧注释语义(见过新状态就重置 visits)」:会让 same_state 几乎永不触发,复活即失去意义,弃。
+- "Lose cycle gate for arrived() allows the list scene to go same_state": every backscreen in the list is suppressed by rounds=1 half a cycle, and then 3-cycle re-issue 3, same_state, contrary to indiscriminate anti-target; the list scene is run by A channel, abandoned.
+- "In the old syllable (reset visits when you see a new state)": it will make same_state almost never trigger, and the resurrection will be meaningless and abandoned.
 
-## 验证
+## Verify
 
-- JVM:`:core:test` 全绿——守卫测试重写 + EachLoopDetector 单测:
-  - 典型列表模式([Observe,Tap,Back]×3、[Tap,Back]×3)触发一次
-  - observe→scroll 刷信息流不触发;双屏对比不触发
-  - 失败轮打断;触发一次后不重复;模型用过 do_each 后不触发
-  - do_steps/复合工具出现时不计不误触
-- 全量回归:`./gradlew :app:testDebugUnitTest`(注意:裸 `:app:test` 会 OOM)。
-- 真机(需用户在场):LiveRun 3 个列表类任务复测——记录里出现 `loop.repeating_items` 提醒;采用率目标 ≥1/3(提醒后模型发起 do_each 调用)。真机结果回填本文档。
+- JVM:`:core:test` all green - guard test rewrite + EachLoopDetector single test:
+  - Typical list mode ([Observe,Tap,Back]×3, [Tap,Back]×3) triggers once
+  - observe→scroll does not trigger when browsing information flow; dual-screen comparison does not trigger
+  - Failed rounds are interrupted; it will not be repeated after being triggered once; it will not be triggered after the model has used do_each
+  - Do_steps/compound tools will not be accidentally touched when they appear.
+- Full regression: `./gradlew :app:testDebugUnitTest` (note: bare `:app:test` will OOM).
+- Real machine (requires user presence): LiveRun 3 list task retest - `loop.repeating_items` reminder appears in the record; adoption rate target ≥1/3 (the model initiates a do_each call after the reminder). The real machine results backfill this document.
 
-## 风险与缓解
+## Risks and Mitigations
 
-| 风险 | 缓解 |
+| Risk | Mitigation |
 |---|---|
-| 提醒时机偏晚(第 3 次重复才提醒) | 可接受:前 2~3 条本是模型理解列表的必要阶段;过早提醒反而打断正常探索 |
-| 轻量模型收到提醒仍构造不出合法 do_each | 注入建议时 markRecovery,下一步强制主模型 |
-| few-shot 增 token | 只动工具 description 一处,200 token 上限 |
-| 复活 cycle 后对正常双屏操作误报 | 首级 2→3;warn 级只是提醒不叫停 |
-| 提醒进历史后模型仍无视 | nudge 定位即如此;真机采用率复测会给出真实数据,再决定是否升级手段 |
+| Reminder time is late(I'm sorry. 3 Reminder only after repetition) | Accepted:Front 2~3 The article is the necessary stage of the model to understand the list;Early warning interrupts normal exploration. |
+| Lightweight model still not constructed valid do_each | markRecovery, Next to Force Master Model |
+| few-shot Add token | Only tools to move description at one, 200KK2KT cap |
+| Rebirth cycle and subsequent misreporting of normal double screen operation | First 2→3; warn level is just a reminder not to stop |
+| Reminds us that the post-history model is still ignored | This is how nudge is positioned; real time gives real data before deciding whether to upgrade |

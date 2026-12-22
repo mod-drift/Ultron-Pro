@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">دسترسی به برنامه‌ها</string>
-    <string name="appaccess_intro">برنامه‌هایی را که ULTRON-PRO می‌تواند باز کند و با آن‌ها کار کند انتخاب کنید.</string>
-    <string name="appaccess_unavailable">تنظیمات دسترسی به برنامه‌ها خوانده نمی‌شود، پس فعلاً همه برنامه‌ها مجازند. برای تنظیم دوباره، بازنشانی کنید.</string>
-    <string name="appaccess_reset">بازنشانی دسترسی به برنامه‌ها</string>
-    <string name="appaccess_search">جستجوی برنامه‌ها</string>
-    <string name="appaccess_blocked">مسدود</string>
-    <string name="appaccess_revoke_share">لغو اشتراک‌گذاری صفحه برای %1$s</string>
+    <string name="appaccess_title">Apply Access</string>
+    <string name="appaccess_intro">Select the ULTRON-PRO that can open and operate.</string>
+    <string name="appaccess_unavailable">Apply access settings to read, and all are allowed at this time. Reset and reset.</string>
+    <string name="appaccess_reset">Reset Application Access</string>
+    <string name="appaccess_search">Search App</string>
+    <string name="appaccess_blocked">Disabled</string>
+    <string name="appaccess_revoke_share">Undo screen sharing permission for %1$s</string>
 
 
 
 
-    <string name="appaccess_error_save">ذخیره نشد</string>
-    <string name="appaccess_error_load">فهرست برنامه‌ها خوانده نشد</string>
+    <string name="appaccess_error_save">Save Failed</string>
+    <string name="appaccess_error_load">Failed to read application list</string>
 
 
-    <string name="appaccess_share_title">اشتراک‌گذاری صفحهٔ %1$s</string>
-    <string name="appaccess_share_body">این برنامه مسدود است. اشتراک‌گذاری صفحه به شما اجازه می‌دهد عمداً صفحهٔ آن را به اشتراک بگذارید؛ خواندن و کنترل خودکار همچنان مسدود می‌ماند.</string>
-    <string name="appaccess_share_allow">فقط اجازهٔ اشتراک‌گذاری صفحه</string>
-    <string name="appaccess_share_unblock">خارج کردن از فهرست مسدودشده‌ها</string>
-    <string name="appaccess_share_cancel">لغو اشتراک‌گذاری</string>
-    <string name="appaccess_share_expired">مجوز اشتراک‌گذاری صفحه منقضی شد. یک عکس جدید از صفحه بگیرید.</string>
+    <string name="appaccess_share_title">Share screen of %1$s</string>
+    <string name="appaccess_share_body">This application is disabled. Screen sharing permission is only for your own benefit and automatic reading and operation is still forbidden.</string>
+    <string name="appaccess_share_allow">Allow sharing screens only</string>
+    <string name="appaccess_share_unblock">Allow this application</string>
+    <string name="appaccess_share_cancel">Cancel Share</string>
+    <string name="appaccess_share_expired">Screen sharing permission is disabled. Please rescreen</string>
 
-    <string name="appaccess_unavailable_title">دسترسی به برنامه‌ها در دسترس نیست</string>
-    <string name="appaccess_loading">در حال بارگذاری برنامه‌ها…</string>
-    <string name="appaccess_empty_search">برنامهٔ مطابقی پیدا نشد</string>
-    <string name="appaccess_clear_search">پاک کردن جست‌وجو</string>
-    <string name="appaccess_empty_apps">برنامهٔ قابل اجرایی پیدا نشد</string>
-    <string name="appaccess_all_apps">همهٔ برنامه‌ها</string>
-    <string name="appaccess_blocked_count">%1$d مسدود</string>
+    <string name="appaccess_unavailable_title">Application access settings not available</string>
+    <string name="appaccess_loading">Reading application list..</string>
+    <string name="appaccess_empty_search">No matching application</string>
+    <string name="appaccess_clear_search">Clear Search</string>
+    <string name="appaccess_empty_apps">No startable applications found</string>
+    <string name="appaccess_all_apps">All App</string>
+    <string name="appaccess_blocked_count">%1$d is disabled</string>
 </resources>

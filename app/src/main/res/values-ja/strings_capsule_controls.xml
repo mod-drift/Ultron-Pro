@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="capsule_edge_reveal">カプセルを表示</string>
-    <string name="capsule_hide_at_edge">画面端で自動的に隠す</string>
-    <string name="capsule_hide_fullscreen">全画面でカプセルを非表示</string>
-    <string name="capsule_tile_label">ULTRON-PROカプセル</string>
-    <string name="capsule_tile_enabled">クイック設定で利用可能</string>
-    <string name="capsule_tile_setup">ULTRON-PRO を開き、スマートフォン操作を設定してからフローティングカプセルを使ってください。</string>
-    <string name="pip_size_smaller">プレビューを縮小</string>
-    <string name="pip_size_larger">プレビューを拡大</string>
-    <string name="pip_size_reset">サイズをリセット</string>
+    <string name="capsule_edge_reveal">Show capsules</string>
+    <string name="capsule_hide_at_edge">Auto-hiding Paste</string>
+    <string name="capsule_hide_fullscreen">Hide capsules on fullscreen</string>
+    <string name="capsule_tile_label">ULTRON-PRO capsule</string>
+    <string name="capsule_tile_enabled">Allows addition to shortcut settings</string>
+    <string name="capsule_tile_setup">Please open ULTRON-PRO and use the suspension capsule after you have set up your mobile phone.</string>
+    <string name="pip_size_smaller">Zoom Out</string>
+    <string name="pip_size_larger">Zoom in</string>
+    <string name="pip_size_reset">Restore Default Size</string>
 </resources>

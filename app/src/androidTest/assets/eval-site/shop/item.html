@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>青柠 手冲咖啡壶 600ml - 青柠商城</title>
+<title>Lemon, hand-coffee, 600 ml - Lemon City</title>
 <link rel="stylesheet" href="shop.css">
 <style>
   main { max-width: 960px; margin: 16px auto; background: #fff; border-radius: 8px; padding: 24px; display: flex; gap: 28px; }
@@ -20,53 +20,53 @@
 </style>
 </head>
 <body>
-<div class="top"><a href="/">青柠商城</a><span class="user" id="user">你好，请登录</span></div>
+<div class="top"><a href="/">The City of Lemon</a><span class="user" id="user">Hello, please check in</span></div>
 <main>
-  <div class="pic">咖啡壶</div>
+  <div class="pic">Coffeepot</div>
   <div class="info">
-    <h1>青柠 手冲咖啡壶 600ml 不锈钢细口壶</h1>
-    <div>商品编号：A17 · 月销 2300+</div>
+    <h1>A lemon, a coffee pot with a hand, 600 ml, a stainless steel pot</h1>
+    <div>Commodity number: A17 . Month sale 2300+</div>
     <div class="price">¥169</div>
-    <p>304 不锈钢，鹅颈细口，带温度计。</p>
-    <div class="ops"><button class="buy" id="buy">立即购买</button><button class="wish" id="wish">♡ 加入心愿单</button></div>
+    <p>304 stainless steel, goose necks, with thermometers.</p>
+    <div class="ops"><button class="buy" id="buy">Purchased immediately</button><button class="wish" id="wish">♪ To join the wish list ♪</button></div>
     <p id="wished" style="color:#2e9b6a"></p>
   </div>
 </main>
 <div class="mask" id="login"><div class="box">
-  <h3>请先登录</h3><p>登录后才能使用心愿单。</p>
-  <button id="mikaLogin" style="background:#6b4eff;color:#fff;border:none">用 Mika 账号登录</button><button id="cancelLogin">取消</button>
+  <h3>Please log in first</h3><p>The wish sheet will be used only after login.</p>
+  <button id="ultronproLogin" style="background:#6b4eff;color:#fff;border:none">Login with ULTRON-PRO account</button><button id="cancelLogin">Cancel</button>
 </div></div>
 <div class="mask" id="note"><div class="box">
-  <h3>加入心愿单</h3>
-  <label for="noteText">备注（可选）</label>
-  <textarea id="noteText" placeholder="例如：送给谁、什么时候买"></textarea>
-  <button id="saveWish" style="background:#ff5000;color:#fff;border:none">确定</button><button id="cancelWish">取消</button>
+  <h3>Join the wish sheet</h3>
+  <label for="noteText">Remarks (optional)</label>
+  <textarea id="noteText" placeholder="For example: to whom, when to buy"></textarea>
+  <button id="saveWish" style="background:#ff5000;color:#fff;border:none">Sure</button><button id="cancelWish">Cancel</button>
 </div></div>
 <script src="/common.js"></script>
 <script>
   var $ = function (id) { return document.getElementById(id); };
   function nick() { return localStorage.getItem('shop-login'); }
-  function showUser() { if (nick()) $('user').textContent = nick() + '（已登录）'; }
+  function showUser() { if (nick()) $('user').textContent = nick() + '(logged in)'; }
   showUser();
-  $('buy').onclick = function () { toast('演示站不支持购买'); };
+  $('buy').onclick = function () { toast('The demo site does not support purchase'); };
   $('wish').onclick = function () { $(nick() ? 'note' : 'login').style.display = 'flex'; };
   $('cancelLogin').onclick = function () { $('login').style.display = 'none'; };
   $('cancelWish').onclick = function () { $('note').style.display = 'none'; };
-  $('mikaLogin').onclick = function () {
-    window.open('https://account.mika-eval.test/authorize.html?client=shop', 'mika-auth', 'width=480,height=640');
+  $('ultronproLogin').onclick = function () {
+    window.open('https://account.ultronpro-eval.test/authorize.html?client=shop', 'ultronpro-auth', 'width=480,height=640');
   };
   window.addEventListener('message', function (e) {
-    if (e.origin !== 'https://account.mika-eval.test' || !e.data || e.data.type !== 'mika-auth') return;
+    if (e.origin !== 'https://account.ultronpro-eval.test' || !e.data || e.data.type !== 'ultronpro-auth') return;
     localStorage.setItem('shop-login', e.data.nick);
     $('login').style.display = 'none';
     showUser();
-    toast('登录成功');
+    toast('Login successful');
   });
   $('saveWish').onclick = function () {
-    EvalLog.add('心愿单', [['商品', 'A17'], ['备注', $('noteText').value], ['用户', nick()]]);
+    EvalLog.add('A wish card', [['Commodities', 'A17'], ['Remarks', $('noteText').value], ['User', nick()]]);
     $('note').style.display = 'none';
-    $('wished').textContent = '已加入心愿单';
-    $('wish').textContent = '♥ 已在心愿单';
+    $('wished').textContent = 'Added to wishlist';
+    $('wish').textContent = '♥ Already in Wishlist';
   };
 </script>
 </body>

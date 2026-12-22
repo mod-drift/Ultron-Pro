@@ -1,19 +1,19 @@
 #!/bin/sh
-# 主机侧 pty 验证（Linux，不是安卓）：编译 mikarun 的 host 版本，在 PRoot 里跑一个 shell，
-# 检查 tty、窗口大小（含运行中改大小）、输出转发和 Ctrl+C。只用于开发，不进 APK。
-# 用法（在 Alpine 容器里）：
+# hostside pty authentication (Linux, not Anjo): compile host version of ultronrun, run a shell in PRoot,
+# Check tty, window size (including resize in running), output forward and Ctrl+C. Only for development, not for APK.
+# Usage (in Alpine containers):
 #   docker run --rm --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
 #     -v "$PWD:/src:ro" alpine:3.22 sh /src/tools/sandbox/pty-host-test.sh
 set -eu
 
 SRC="${SRC:-/src}"
 CC="${CC:-gcc}"
-BIN=/tmp/mikarun
+BIN=/tmp/ultronrun
 
 apk add --no-cache build-base linux-headers python3 >/dev/null 2>&1
-# proot 不在 3.22 的 main/community 里，用 edge/community 的 5.4.0（和本仓库同一个上游版本）。
+# proot is not in 3.22, using edge/community, 5.4.0 (same upstream version of this repository).
 apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community proot >/dev/null 2>&1
-"$CC" -O2 -Wall -Wextra -Werror -DMIKARUN_HOST_API_LEVEL=30 -o "$BIN" "$SRC/app/src/main/cpp/mikarun/mikarun.c"
+"$CC" -O2 -Wall -Wextra -Werror -DULTRONPRORUN_HOST_API_LEVEL=30 -o "$BIN" "$SRC/app/src/main/cpp/ultronrun/ultronrun.c"
 echo "COMPILE_OK"
 
 "$BIN" --self-test
@@ -22,7 +22,7 @@ python3 - "$BIN" <<'PY'
 import queue, re, subprocess, sys, threading, time
 
 bin = sys.argv[1]
-size_path = "/tmp/mika-pty-size"
+size_path = "/tmp/ultronpro-pty-size"
 with open(size_path, "w") as f:
     f.write("80 24")
 cmd = [bin, "--pty", "--pty-cols", "80", "--pty-rows", "24", "--pty-size", size_path, "--net", "on",

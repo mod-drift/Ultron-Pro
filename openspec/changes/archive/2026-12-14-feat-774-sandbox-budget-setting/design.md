@@ -1,32 +1,32 @@
-# 每任务沙箱时间上限做成设置里可调的档位（#774）
+# The upper limit of the sandbox time for each task is made an adjustable level in the settings (#774)
 
 ## Context
 
-`SandboxGuard`（core/cap/sandbox）从任务开始累计每条沙箱命令的 `durationMs`，超过 `SANDBOX_BUDGET_MS = 30 分钟` 后 `exhausted()` 返回拒绝结果，`capTimeout()` 把单条命令的 `timeoutSec` 压到剩余时间内。构造函数本就有 `budgetMs` 参数（JVM 测试用过小预算），只是 app 侧从未传入，恒为默认。设置里已有三个同类先例：任务步数上限（自定义数字）、定时任务时长（固定档位 15/30/60/120，null=不限制）、token 预算——档位弹窗范式取「定时任务时长」（`TriggerRunLimitDialog`：RadioRow 列档位）。
+`SandboxGuard`（core/cap/sandboxFrom the start of the mission, each sandbox command is accumulated. `durationMs`More than `SANDBOX_BUDGET_MS = 30 min` Back `exhausted()` The blogger says:`capTimeout()` The one who ordered the order. `timeoutSec` Press the rest of the time. Construct the function. `budgetMs` Parameters (%2)JVM It's just... app Side never entered, constant default. Three similar precedents already exist in the settings: maximum number of tasks (auto-defined numbers), fixed time (fixed slot) 15/30/60/120，null=Unlimited,token Budget - the slot window pattern takes the term "time-timed task" (see figure).`TriggerRunLimitDialog`：RadioRow .
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 用户能把每任务沙箱命令累计时长上限在 30/60/120/240 分钟里选一档，默认 30（与现状一致），下一个任务起生效。
-- 耗尽提示里的分钟数与实际预算一致（不再硬编码 30）。
-- 子任务（ChildAgent）拿与主任务同一档位的预算（各自独立累计，与各自独立步数预算一致）。
+- The user can select a maximum of 30/60/120/240 minutes for each task sandbox command, default 30 (consistent with the status quo), and the next task will take effect.
+- The number of minutes in the exhaustion prompt matches the actual budget (no longer hard-coded 30).
+- The subtask (ChildAgent) gets the same budget as the main task (each independently accumulates, consistent with its independent step budget).
 
 **Non-Goals:**
-- 不做「不限制」档：时长守卫是耗电/发热的兜底，同命令重复失败另有 `sandbox_loop` 守卫，不靠时间上限兜循环。
-- 不动单条命令 1..600 秒的 `timeoutSec` 校验。
-- 不动「沙箱空间」（物理存储余量 + 500 MB 门槛）与「上传体积」（relay 链路 200 MB）——issue 另两项诉求，另行处理。
-- 不进 SelfConfig（`settings_set`）：定时任务时长等同类限制也没暴露给模型。
+- No "unlimited" slot: Long-time guards are the bottom of the electric / heat, and there are `sandbox_loop` guards who fail to repeat the order, not to be allowed to circle by the time limit.
+- Do not change the `timeoutSec` check of 1..600 seconds for a single command.
+- The two other claims, which are not moving, are addressed separately.
+- Not entering SelfConfig (`settings_set`): Similar restrictions such as scheduled task duration are not exposed to the model.
 
 ## Decisions
 
-- **档位 30/60/120/240，存分钟数（Int），0=未设置按默认 30。** 与 `TRIGGER_RUN_MINUTES` 同风格：只认档位内的值，存了非法值按未设置算。240 封顶足够覆盖装依赖+编译的长活，又不会把守卫形同虚设。
-- **core 传 `Long` 毫秒，app 侧换算。** `FeatureFlags.sandboxBudgetMinutes(): Int` 给 UI/存储用；`TaskRun` 接线时 `* 60_000L` 传给 `toolDispatcher(sandboxBudgetMs = …)`（新参数，默认 `SANDBOX_BUDGET_MS`，core 单测与其他调用方零改动）。
-- **`SandboxCapability` 加 `budgetMs` 构造参数**，`guard() = SandboxGuard(budgetMs)`；`SANDBOX_BUDGET_MS` 常量保留为默认值与换算基准。
-- **耗尽消息动态化**：`"Sandbox commands in this task have used their ${budgetMs / 60_000} minutes. …"`，英文给模型，与现有文案只差分钟数。
-- **设置入口放「干活时」页**，紧跟「定时任务最长运行时间」之后（同属任务时长类限制），复用 `MikaIcons.Clock`、`RadioRow`、`trPlural`。
+- **Gear 30/60/120/240, storage minutes (Int), 0=not set, default 30. ** Same style as `TRIGGER_RUN_MINUTES`: only recognize the value in the gear, and any illegal value stored will be counted as unset. The 240 cap is enough to cover the long life of installing dependencies + compilation, but will not make the guard useless.
+- **core passes `Long` milliseconds, converted on the app side. ** `FeatureFlags.sandboxBudgetMinutes(): Int` is used for UI/storage; `* 60_000L` is passed to `toolDispatcher(sandboxBudgetMs = …)` when `TaskRun` is wired (new parameters, default `SANDBOX_BUDGET_MS`, core single test and other callers have zero changes).
+- **`SandboxCapability` Add `budgetMs` structuring number **, `guard() = SandboxGuard(budgetMs)`; `SANDBOX_BUDGET_MS` Constant amount reservation reservation calculation basis.
+- **Exhaust message dynamization**: `"Sandbox commands in this task have used their ${budgetMs / 60_000} minutes. …"`, given in English to the model, which is only a few minutes different from the existing copy.
+- ** sets the entry point for **, which is attached to the " maximum running time of a fixed task " (the long-term limit for the same task), and which is re-used as `UltronProIcons.Clock`, `RadioRow`, `trPlural`.
 
 ## Risks / Trade-offs
 
-- 240 分钟前台任务耗电/发热——用户自选自担，档位不提供「无限」已是最小妥协；默认档位不变，存量用户行为零变化。
-- 子任务各自满额预算理论上可叠加出 240×N 的沙箱时间——子任务由主任务编排且各有步数预算，现状（各自 30 分钟）本就如此，比例不变。
-- 新字符串需 11 个语言目录同步，靠 `tools/i18n` 检查兜底。
+- 240 front desk task consumes electricity / heat - the user takes his own responsibility, and the uninfinite slot is the smallest compromise; the default slot remains unchanged and the inventory user behaviour changes zero.
+- The full budget of each sub-task can theoretically add up to a sandbox time of 240×N - the sub-tasks are arranged by the main task and each has a step budget. This is the status quo (each 30 minutes), and the proportion remains unchanged.
+- The new string needs to be synchronized with 11 language directories, check with `tools/i18n`.

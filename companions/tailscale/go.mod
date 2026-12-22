@@ -1,4 +1,4 @@
-module github.com/wangzan101/mika/companions/tailscale
+module github.com/mod-drift/Ultron-Pro/companions/tailscale
 
 go 1.27.4
 

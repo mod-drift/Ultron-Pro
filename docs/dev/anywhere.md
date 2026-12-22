@@ -1,39 +1,39 @@
-# 只读 Web 控制台：手机端只读端点（ULTRON-PRO Anywhere P0）
+# Read-only web console: mobile read-only endpoint (ULTRON-PRO Anywhere P0)
 
-这是「ULTRON-PRO Anywhere」的第一阶段。本文只讲**手机端**：给 Web 控制台用的三个只读接口。浏览器页面和网关会话在网关里（`companions/relay/console.go`），部署和会话细节见 [`companions/relay/CONSOLE.md`](../../companions/relay/CONSOLE.md)（英文）；设计与分期讨论见上游 issue #372。
+This is the first phase of ULTRON-PRO Anywhere. This is only about **: Three read-only interfaces for the Web console. Browser pages and gateway sessions are in the gateway (`companions/relay/console.go`), where deployment and session details are available in LD0KL (English); design and structured discussions are available upstream in issue #372.
 
-只读——不派工、不回答、不取消，也不碰手机上的任何设置。
+Read only - no work, no answers, no cancellations, and no settings on the mobile phone.
 
-## 范围
+## Scope
 
-- **手机新增三个只读端点**：对话列表、一个对话的轮次（分页）、正在运行的任务。
-- **不改执行路径**：不新增工具、不放宽审批、不碰付款与接管；回答、派工、取消仍走现有任务 API。
-- **网关侧**：`/app` 页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`；手机只负责下面的端点。
+- **Three new read-only endpoints are added to mobile phones**: conversation list, turns of a conversation (pagination), and running tasks.
+- **No change to the execution path**: No new tools, no relaxation of approval, no payment and takeover; the existing task API is still used for answering, dispatching, and canceling tasks.
+- **Gateway side**: `/app` page, login session and `/web/api` read-only proxy in `companions/relay/console.go`; the mobile phone is only responsible for the following endpoints.
 
-## 信任边界
+## Trust Boundary
 
 ```text
-浏览器 ──HTTPS/Cookie──> relay 网关 ──WSS（已配对设备通道）──> 手机
+Browser - HTTPS/Cookie - > relay gateway - WSS (System Pair Channel) - > mobile
                                    │
-                          网关内存里保存会话对应的手机令牌
+                          Save cell phone tokens for sessions in the memory of the gateway
 ```
 
-- 手机仍然只认 `Authorization: Bearer <手机访问令牌>`，并且**拒绝带 `Origin` 的请求**（防 DNS 重绑定）。网关负责去掉浏览器发来的 `Origin` 和 Cookie，换上网关保存的令牌后转发。
-- 网关因此从「只透明转发」变成「会话期间持有手机令牌」；令牌不落盘，网关重启即失效。网关仍然能看到转发的内容（和现有 CLI / MCP 一样，不是端到端加密），用自己的、可信的网关是前提。
-- 这三个端点不新增信任判断：它们和现有 `/api/v1` 走同一个 `RemoteAccess`，失败冷却、私有地址限制不变。
+- The phone still recognizes only `Authorization: Bearer <Phone Access Cards>`And...**Rejected tape `Origin` Request**- (Clears throat) DNS Re-lock. The gateway removes the browser. `Origin` and Cookie, replace the tokens saved at the Internet level and forward them.
+- The gateway thus changes from "transparent " to "held a mobile phone token during a session"; the token does not drop, and the gateway is restarted or invalidated. The gateway can still see the content of the transfer (like the existing CLI /TMCP, not end-to-end encryption), and using its own credible gateway is a prerequisite.
+- There is no new trust judgment for these three endpoints: they use the same `RemoteAccess` as the existing `/api/v1`, and the failure cooling and private address restrictions remain unchanged.
 
-## HTTP 契约
+## HTTP Contract
 
-认证方式和任务 API 相同（`RemoteAccess`），失败冷却、私有地址限制不变。只读端点挂在 `/api/v1` 下：
+The authentication method is the same as the task API (`RemoteAccess`), which failed to cool and the private address limit remains unchanged. Read-only endpoints are attached to `/api/v1`:
 
 ### `GET /api/v1/conversations?limit=20`
 
-`limit` 1–50，默认 20。最近的在前；没有内容的对话不列。
+`limit` 1KT-50, default 20. Recent; no content dialogue.
 
 ```json
 {
   "conversations": [
-    { "conversation": "8f…", "title": "订一张高铁票", "updated_at_ms": 1762400000000,
+    { "conversation": "8f…", "title": "Order a high-level ticket.", "updated_at_ms": 1762400000000,
       "pinned_at_ms": 1762400001000, "turn_count": 6 }
   ]
 }
@@ -41,68 +41,68 @@
 
 ### `GET /api/v1/conversations/{id}?from=0&limit=10`
 
-- `limit` 1–10，默认 8；`from` 不传时返回最后一段（打开对话先看到最新的几轮）。
-- 返回的 `from` 是实际起点，`total` 是总轮数；往前翻用 `from = 当前 from − limit`。
-- 字段超长会截断并以 `truncated` 标出：用户原话 2,000 字、回答 4,000 字、备注 500 字、单条插话 500 字，插话最多 10 条。截断按码点，不会切出半个 emoji。
-- 一页最多 10 轮、单轮各项合计约 35 KB（按 CJK 3 字节/字符估算），整页留在 relay 单帧 1 MiB 以内。
+- `limit` 1–10, default 8; when `from` is not passed, the last paragraph is returned (open the conversation to see the latest rounds first).
+- Returned `from` The first step is to start the process.`total` is the total number of rounds; moving forward `from = Current from − limit`。
+- Fields are cut off and marked with `truncated`: The original text of the user, the 2,000, the answer to 4,000, the comment 500, the single entry for 500, the most plug-in for 10. The cut-off number point does not cut half of emoji.
+- A page can contain up to 10 rounds, and the total size of a single round is about 35 KB (estimated based on CJK 3 bytes/character). The entire page remains within 1 MiB of a single relay frame.
 
 ```json
 {
-  "conversation": "8f…", "title": "订一张高铁票", "total": 6, "from": 4,
+  "conversation": "8f…", "title": "Order a high-level ticket.", "total": 6, "from": 4,
   "turns": [
-    { "index": 4, "user_text": "帮我改签到下午", "outcome": "改好了…", "status": "succeeded",
-      "run_id": "…", "steers": ["顺便选靠窗"], "truncated": false }
+    { "index": 4, "user_text": "I need you to sign it till the afternoon.", "outcome": "I've changed...", "status": "succeeded",
+      "run_id": "…", "steers": ["By the way, choose the window"], "truncated": false }
   ]
 }
 ```
 
-`status` 与对话文件里的一致：`succeeded` / `unverified` / `failed` / `cancelled`。
+`status` Consistent with the dialogue paper:`succeeded` / `unverified` / `failed` / `cancelled`。
 
 ### `GET /api/v1/running`
 
-此刻在跑、排队、等用户的任务，**包括手机上发起的**。`status` 沿用任务 API 的说法（`running`、`queued`、`paused`、`waiting_for_answer`、`waiting_on_phone`）；`needs_you` 表示要用户在场处理（回答、确认、接管）。目标 1,000 字、进度 500 字，超长标 `truncated`；最多 20 条。
+** includes ** launched on a mobile phone. `status` follows the mission API (`running`, `queued`, `paused`, `waiting_for_answer`, `needs_you`) and `needs_you` indicates that it is to be handled in person (responses, confirmations, taking over). Target 1,000 words, progress 500 words, exceeding `truncated`; maximum 20 bars.
 
 ```json
 {
   "running": [
-    { "conversation": "8f…", "goal": "整理昨天会议的待办", "status": "running", "run_id": "…",
-      "step": 4, "progress": "正在读会议记录", "needs_you": false, "truncated": false }
+    { "conversation": "8f…", "goal": "Collating the to-dos at yesterday's meeting", "status": "running", "run_id": "…",
+      "step": 4, "progress": "Reading the meeting minutes", "needs_you": false, "truncated": false }
   ]
 }
 ```
 
-`/api/v1` 的 `capabilities` 会多出 `conversations`、`running`。
+`/api/v1`'s `capabilities` will be over `conversations`, `running`.
 
-## 网关侧
+## Gateway side
 
-浏览器页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`，详见 [`CONSOLE.md`](../../companions/relay/CONSOLE.md)。要点：浏览器用同一手机访问令牌登录一次，令牌只存网关内存；只放行这几个只读路径且只允许 GET；手机 `/api/v1` 的 `capabilities` 里出现 `conversations`、`running` 时控制台才启用，否则提示手机端升级。
+Browser page, login session and `/web/api` read-only agent at `companions/relay/console.go`, as detailed in [`CONSOLE.md`](../../companions/relay/CONSOLE.md). Point: Browser logs in with the same phone, only the sign is stored in the gateway; only these read paths are allowed and only GET is allowed; the `conversations` control table is only enabled when `conversations`, `running` is on `capabilities` on `/api/v1`. Otherwise, the phone is moved up.
 
-## 安全红线（本阶段及以后）
+## Safety red line (this stage and beyond)
 
-- 付款确认、接管仍只能在手机上；远程运行一律按询问开工。
-- 模型 Key、OAuth 令牌、锁屏 PIN、ADB 钥匙永不下发到浏览器。
-- Web 会话不能新开或扩大手机能力（无障碍、无线调试、Root、沙盒联网、应用访问名单）。
-- 控制台只能读，不能经这些端点派工、回答、插话或取消。
+- Payment confirmation and takeover can still only be done on the mobile phone; remote operation must be started by asking.
+- Model Key, OAuth token, lock screen PIN, and ADB key are never sent to the browser.
+- Web sessions cannot be opened or expanded phone capabilities (accessibility, wireless debugging, Root, sandbox networking, application access list).
+- The console can only read and cannot dispatch, answer, interrupt, or cancel via these endpoints.
 
-## 已知限制
+## Known limitations
 
-- 只读：不能发消息、派工、回答、插话、取消，也不能改设置。
-- 没有屏幕画面、文件、文件卡片、运行过程、定时任务、记忆/技能设置。
-- 对话内容按原样读：用户当时发的屏幕标记、附件行等仍在文本里；每轮做了截断（见上面的上限），完整内容仍只在手机上。
-- 没有流式输出；调用方看到的回答只在写入对话后出现。
-- 列表按对话文件的修改时间排序；还没有搜索、置顶优先排序或按任务筛选。
+- Read-only: Cannot send messages, assign work, answer, interrupt, cancel, or change settings.
+- There are no screens, files, file cards, running processes, scheduled tasks, memory/skill settings.
+- The conversation content is read as it is: the screen marks, attachment lines, etc. sent by the user at that time are still in the text; each round is truncated (see the upper limit above), and the complete content is still only on the mobile phone.
+- No streaming output; the answers seen by the caller only appear after the conversation has been written.
+- List sorted by conversation file modification time; no search, top priority, or filtering by task yet.
 
-## 验证
+## Verify
 
 ```sh
-# Kotlin 只读 API 与 App 读取
-./gradlew :core:test --tests "com.wangzan101.mika.core.remote.CompanionApiTest" \
-  :app:testDebugUnitTest --tests "com.wangzan101.mika.chat.RemoteConversationReaderTest"
+# Kotlin read-only API and App reading
+./gradlew :core:test --tests "com.wangzan101.ultronpro.core.remote.CompanionApiTest" \
+  :app:testDebugUnitTest --tests "com.wangzan101.ultronpro.chat.RemoteConversationReaderTest"
 
-# 编译
+# compile
 ./gradlew :app:compileDebugKotlin
 ```
 
-## 下一步
+## Next step
 
-P1 要让浏览器发消息/派工、插话、回答、取消：除了网关的受控 POST 白名单和 CSRF，还要先决定任务 API 怎么操作手机上的普通对话——现有远程入口只认 `mcp-` 前缀的对话，不能直接写进手机上的对话。屏幕预览、文件分块、SSE 再往后。
+P1 sends a message to the browser about / workers, interjects, answers, cancellations: apart from the controlled POST white list and CSRF at the gateway, it is also up to the task of API to handle normal conversations on the mobile phone - the existing remote access only recognizes `mcp-` prefix conversations and cannot be written directly on the phone. Screen previews, file segments, SSE are then left.
