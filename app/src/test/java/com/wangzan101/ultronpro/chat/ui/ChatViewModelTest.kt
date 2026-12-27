@@ -122,6 +122,50 @@ class ChatViewModelTest {
         assertTrue(errors.isEmpty())
     }
 
+    @Test fun readingStateFollowsVoicePlaybackLifecycle() = runTest {
+        val playback = MutableStateFlow<com.wangzan101.ultronpro.voice.VoicePlayback>(
+            com.wangzan101.ultronpro.voice.VoicePlayback.Idle,
+        )
+        var stops = 0
+        val vm = ChatViewModel(
+            backgroundScope,
+            state,
+            stage,
+            actions,
+            ConversationStore(tmp.newFolder()),
+            voiceReady = MutableStateFlow(true),
+            voicePlayback = playback,
+            stopVoice = {
+                stops++
+                playback.value = com.wangzan101.ultronpro.voice.VoicePlayback.Idle
+            },
+            shownTask = shown,
+            activeConversations = active,
+        )
+        assertTrue(vm.canSpeak.value)
+        assertFalse(vm.reading.value)
+
+        playback.value = com.wangzan101.ultronpro.voice.VoicePlayback.Loading
+        runCurrent()
+        assertTrue(vm.reading.value)
+
+        playback.value = com.wangzan101.ultronpro.voice.VoicePlayback.Playing
+        runCurrent()
+        assertTrue(vm.reading.value)
+
+        vm.stopSpeaking()
+        runCurrent()
+        assertEquals(1, stops)
+        assertFalse(vm.reading.value)
+
+        playback.value = com.wangzan101.ultronpro.voice.VoicePlayback.Playing
+        runCurrent()
+        assertTrue(vm.reading.value)
+        playback.value = com.wangzan101.ultronpro.voice.VoicePlayback.Error("failed")
+        runCurrent()
+        assertFalse(vm.reading.value)
+    }
+
     private val state = MutableStateFlow<TaskState>(TaskState.Idle)
     private val stage = MutableStateFlow(Takeover.Stage.None)
     private val calls = mutableListOf<String>()

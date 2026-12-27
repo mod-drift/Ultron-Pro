@@ -71,7 +71,7 @@ internal fun SystemTtsRows(
     val engines by produceState(emptyList<SystemTtsEngineInfo>()) { value = SystemTtsDiscovery.engines(context) }
     val voices by produceState<List<SystemTtsVoiceInfo>?>(null, engine) {
         value = null
-        val preferred = AppLanguage.resolved(context).speechTag?.let(Locale::forLanguageTag) ?: Locale.getDefault()
+        val preferred = AppLanguage.deviceLocale()
         value = SystemTtsDiscovery.voices(context, engine, preferred)
     }
     var enginesOpen by remember { mutableStateOf(false) }

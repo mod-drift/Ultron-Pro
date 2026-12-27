@@ -57,28 +57,15 @@ import com.wangzan101.ultronpro.settings.ui.models.pick
  */
 internal fun filterLanguages(query: String): List<AppLanguage> {
     val q = query.trim().lowercase()
-    if (q.isEmpty()) return AppLanguage.entries
-    return AppLanguage.entries.filter { l ->
+    val supported = AppLanguage.uiEntries
+    if (q.isEmpty()) return supported
+    return supported.filter { l ->
         val name = l.name.lowercase()
         val tag = l.tag?.lowercase().orEmpty()
         name.contains(q) || tag.contains(q) || when (l) {
-            AppLanguage.System -> "system follow follows the system"
-            AppLanguage.SimplifiedChinese -> "Chinese Chinese Simplified Chinese"
-            AppLanguage.TraditionalChinese -> "Chinese Traditional Chinese Traditional Chinese Chinese"
-            AppLanguage.Uyghur -> "Uyghur ئۇيغۇرچە Uyghur language"
-            AppLanguage.UyghurLatin -> "uyghur latin uyghurche ULY Latin Uyghur Latin Uyghur"
-            AppLanguage.English -> "english English"
-            AppLanguage.Japanese -> "Japanese, Japanese"
-            AppLanguage.Korean -> "Korean: 한국어"
-            AppLanguage.Spanish -> "Spanish español"
-            AppLanguage.Portuguese -> "Portuguese Portuguese"
-            AppLanguage.Russian -> "Russian русский (Russian)."
-            AppLanguage.Indonesian -> "Indonesian Bahasa"
-            AppLanguage.Arabic -> "arabic العربية Arabic"
-            AppLanguage.Persian -> "Persian فارسی Persian"
-            AppLanguage.Turkish -> "Turkish türkçe"
-            AppLanguage.Vietnamese -> "Vietnamese tiếng việt Vietnamese"
-        }.lowercase().contains(q)
+            AppLanguage.English -> "english"
+            else -> ""
+        }.contains(q)
     }
 }
 

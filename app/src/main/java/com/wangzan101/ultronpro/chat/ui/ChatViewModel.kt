@@ -225,6 +225,19 @@ class ChatViewModel(
     /** Whether there are available sound models; Do not display the reading entry when not present. */
     val canSpeak: StateFlow<Boolean> get() = voiceReady
 
+    /** True while read-aloud speech playback is loading or actively playing. */
+    val reading: StateFlow<Boolean> = voicePlayback
+        .map {
+            it is com.wangzan101.ultronpro.voice.VoicePlayback.Loading ||
+                it is com.wangzan101.ultronpro.voice.VoicePlayback.Playing
+        }
+        .stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            voicePlayback.value is com.wangzan101.ultronpro.voice.VoicePlayback.Loading ||
+                voicePlayback.value is com.wangzan101.ultronpro.voice.VoicePlayback.Playing,
+        )
+
     fun speak(text: String) = launchPlayback { speakText(text) }
 
     private fun launchPlayback(play: suspend () -> Unit) {

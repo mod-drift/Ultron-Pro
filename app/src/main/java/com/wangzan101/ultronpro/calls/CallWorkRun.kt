@@ -98,10 +98,12 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         // Standard call: The status of the task is appended to the front desk of the phone in each round, and the system prompts that the bytes remain unchanged.
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
-        // Call Persona (AI Phone › Call Persona): Only used for Chinese phone calls. It is not used when the call cannot be read or "Disable Person" is selected. For standard calls with outgoing tasks, prepare lines and sentence selections, and only receive what is said to ULTRON-PRO
-        val persona = if (CallPolicy.isChineseLanguage(languageTag)) withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled } else null
+        // Call persona (AI calls › Call persona): enabled for English and Chinese calls (and missing/unknown tags defaulting to English).
+        val persona = if (CallPolicy.supportsPersona(languageTag)) {
+            withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled }
+        } else null
         val planner = if (standard && persona != null && w.direction == CallDirection.OUTGOING) {
-            w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it) } }
+            w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it, languageTag) } }
         } else null
         w.planner = planner
         planner?.start()

@@ -22,14 +22,23 @@ internal object PersonaCalls {
      * A planner for standard calls with outgoing tasks: writing lines using the phone's thinking model (the gears are the same as the phone), and sentence selection using the decision-making service.
      * If the decision service is not configured or the thinking model cannot be built, it will be null, and the call will be processed as usual.
      */
-    fun planner(context: Context, cfg: CallPersonaConfig, brief: CallTaskBrief): CallPlanner? {
+    fun planner(
+        context: Context,
+        cfg: CallPersonaConfig,
+        brief: CallTaskBrief,
+        languageTag: String? = null,
+    ): CallPlanner? {
         val app = context.applicationContext
         val decision = runCatching { DecisionSettings.get(app).createModel() }.getOrNull() ?: return null
         val model = runCatching { deskModel(app, effortCap = phoneEffortCap) }.getOrNull() ?: return null
+        val commonAsks = brief.sceneKind?.let {
+            if (com.wangzan101.ultronpro.calls.CallPolicy.isChineseLanguage(languageTag)) CallScenes.commonAsksZh(it)
+            else CallScenes.commonAsksEn(it)
+        }
         return CallPlanner(
             cfg = cfg,
             task = PersonaPrompt.task(brief),
-            commonAsks = brief.sceneKind?.let(CallScenes::commonAsksZh),
+            commonAsks = commonAsks,
             chat = { system, user ->
                 model.complete(system, listOf(Message(Role.User, listOf(Part.Text(user)), Author.User)), emptyList())
                     .parts.filterIsInstance<Part.Text>().joinToString("") { it.text }

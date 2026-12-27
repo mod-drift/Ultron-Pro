@@ -865,6 +865,7 @@ private fun UltronProRoot(
                                 }
                             },
                             openCallSettings = { nav.push(Route.CallMode) },
+                            onAutoRead = { app.voiceSettings.setAutoRead(it) },
                         )
                     }
                     var installUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }

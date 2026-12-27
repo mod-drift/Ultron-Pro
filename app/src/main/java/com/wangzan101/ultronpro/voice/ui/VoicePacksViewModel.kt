@@ -180,7 +180,7 @@ class VoicePacksViewModel(
         /** One copy in the App: the list, storage and installer are all shared among the processes; it is recommended to use the current interface language. */
         fun forApp(context: Context, scope: CoroutineScope): VoicePacksViewModel {
             val ops = AppVoicePackOps.from(context)
-            val recommended = ops.catalog?.let { OnDeviceLanguage.recommended(it, AppLanguage.current(context)) }
+            val recommended = ops.catalog?.let { OnDeviceLanguage.recommended(it, AppLanguage.System, AppLanguage.deviceLocale()) }
             return VoicePacksViewModel(ops, recommended, scope)
         }
     }

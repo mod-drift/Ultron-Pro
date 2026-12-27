@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Language(s) that can be selected in the System "Applicable Language" (Anjo 13 from); and language switches for the set page are the same value -->
+<!-- Supported app UI language (Android 13+ per-app language settings). Voice recognition and spoken-call languages remain separate. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
-    <locale android:name="ar" />
-    <locale android:name="fa" />
-    <locale android:name="zh-Hans" />
-    <locale android:name="zh-Hant" />
-    <locale android:name="ug" />
-    <locale android:name="ug-Latn" />
-    <locale android:name="ja" />
-    <locale android:name="ko" />
-    <locale android:name="es" />
-    <locale android:name="pt" />
-    <locale android:name="ru" />
-    <locale android:name="id" />
-    <locale android:name="tr" />
-    <locale android:name="vi" />
 </locale-config>

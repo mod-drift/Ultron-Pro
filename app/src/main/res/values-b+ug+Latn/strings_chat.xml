@@ -333,4 +333,6 @@
     <string name="chat_source_via">via %1$s</string>
     <string name="chat_source_channel">From a channel</string>
     <string name="chat_source_trigger">Scheduled task</string>
+    <string name="chat_read_aloud">Read aloud</string>
+    <string name="chat_stop_reading">Stop reading</string>
 </resources>

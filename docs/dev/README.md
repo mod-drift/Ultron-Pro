@@ -63,4 +63,4 @@ The one-time record by date is a description of the situation and is not updated
 - [`docs/experience/README.md`](../experience/README.md): Project experience, what are the signals, what mechanisms, and to what extent have the various types of problems that have been investigated been verified.
 - [`tools/sandbox/README.md`](../../tools/sandbox/README.md): Reconstruction of sandbox native programs and built-in runtime environment.
 
-The development document is currently available only in Chinese, except for the knowledge format.
+The application UI is English-only (while multilingual voice recognition and spoken-language settings remain preserved). Individual development docs below reflect the current codebase; see [calls.md](calls.md) for English and Chinese call persona support.

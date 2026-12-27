@@ -97,7 +97,7 @@ class VoiceBriefingController internal constructor(
                 kotlin.runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall == false }
                     .getOrDefault(false)
         },
-        languageTag = { AppLanguage.spokenTag(AppLanguage.current(context)) },
+        languageTag = { AppLanguage.spokenTag(AppLanguage.System, AppLanguage.deviceLocale()) },
         greetingText = { tr(R.string.calls_voice_briefing_greeting) },
     )
 

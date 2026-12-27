@@ -291,7 +291,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
 }
 
 internal fun languageTag(context: Context, language: String?): String =
-    language ?: SystemSpeech.speechTag(AppLanguage.current(context))
+    language ?: SystemSpeech.speechTag(AppLanguage.System, AppLanguage.deviceLocale())
 
 /** The language to be told to the service for streaming recognition; not specified when [tag] is empty (this service is set to "auto"). */
 internal fun asrLanguage(tag: String): AsrLanguage = AsrLanguage.of(SystemSpeech.isoCode(tag))

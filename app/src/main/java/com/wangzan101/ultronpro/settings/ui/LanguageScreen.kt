@@ -152,7 +152,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                 null, stringResource(R.string.language_title), first = true, onClick = { languageOpen = true },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.APP_LANGUAGE).testTag("language-row"),
             ) {
-                RowValue(languageLabel(language))
+                RowValue(languageLabel(AppLanguage.English))
                 RowChevron()
             }
         }

@@ -365,4 +365,88 @@ class VoiceInputUnifiedTest {
         assertEquals(listOf("sense" to "zh-CN"), f.onDevice.started)
         assertTrue(f.cloud.started.isEmpty())
     }
+
+    @Test fun `voice environment init failure returns unavailable spec and failed session instead of crashing`() = runBlocking {
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = null,
+            voiceModelsProvider = { throw IllegalStateException("env init boom") },
+            systemCapability = { SystemCapability(available = true, onDevice = true) },
+            appSpeechTag = { "en-US" },
+        )
+
+        assertEquals(SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.ProviderGone), voice.spec())
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+    }
+
+    @Test fun `legacy spec and start failures return unavailable spec and failed session`() = runBlocking {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false)
+        val settings = SpeechSettings(MemoryPrefs()).apply { set(SpeechChoice.System) }
+        val voice = VoiceInput(
+            context = context,
+            settings = settings,
+            providers = legacyStore(),
+            voiceModels = voiceTestEnvironment(catalog),
+            systemCapability = { throw IllegalStateException("capability boom") },
+            systemCompatibility = { false },
+            appSpeechTag = { "en-US" },
+        )
+
+        assertEquals(SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.ProviderGone), voice.spec())
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+    }
+
+    @Test fun `migrated start throwing returns failed session instead of crashing`() = runBlocking {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        catalog.upsertService(VoiceService("provider:p1", "Provider", VoiceAccount.ExistingProvider("p1")))
+        catalog.upsertModel(VoiceModel("provider:p1", "batch", "Batch", stt = SttBinding(SttProtocol.AudioTranscriptions)))
+        val ref = VoiceModelRef("provider:p1", "batch", VoiceCapability.STT)
+        val factory: SttSessionFactory = { _, _, _, _ -> throw IllegalStateException("adapter start boom") }
+        val registry = VoiceAdapterRegistry(sttAdapters = listOf(ProviderSttAdapter(SttProtocol.AudioTranscriptions, factory)))
+        val env = voiceTestEnvironment(catalog, FakeVoiceProviderAccountSource(voiceTestProvider()), FakeVoiceOwnedAccountSource(), registry)
+        env.stt.select(ref)
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = { SystemCapability(available = true, onDevice = true) },
+            appSpeechTag = { "en-US" },
+        )
+
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+    }
+
+    @Test fun `cancellation during voice environment resolution is rethrown`() {
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = null,
+            voiceModelsProvider = { throw kotlinx.coroutines.CancellationException("cancelled") },
+            systemCapability = { SystemCapability(available = true, onDevice = true) },
+            appSpeechTag = { "en-US" },
+        )
+
+        var specCancelled = false
+        try {
+            voice.spec()
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            specCancelled = true
+        }
+        var startCancelled = false
+        try {
+            voice.start("en-US")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            startCancelled = true
+        }
+        assertTrue(specCancelled)
+        assertTrue(startCancelled)
+    }
 }
+

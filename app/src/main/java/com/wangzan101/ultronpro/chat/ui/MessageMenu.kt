@@ -231,11 +231,13 @@ internal fun MessageMenu(
     onBranch: (() -> Unit)? = null,
     onBranchRetry: (() -> Unit)? = null,
     onSaveTask: (() -> Unit)? = null,
+    onRead: (() -> Unit)? = null,
 ) {
     LongPressMenu(
         target.bounds, progress, pane = stringResource(R.string.chat_message_actions), tag = "message-menu",
         entries = buildList {
             add(MenuEntry(stringResource(R.string.chat_copy), UltronProIcons.Copy, "message-menu-copy", onClick = onCopy))
+            onRead?.let { add(MenuEntry(stringResource(R.string.chat_read_aloud), UltronProIcons.Sound, "message-menu-read", onClick = it)) }
             add(MenuEntry(stringResource(R.string.chat_quote), UltronProIcons.Quote, "message-menu-quote", onClick = onQuote))
             add(MenuEntry(stringResource(R.string.chat_select_text), UltronProIcons.SelectText, "message-menu-select", onClick = onSelect))
             onSaveTask?.let { add(MenuEntry(stringResource(R.string.saved_task_save), UltronProIcons.Star, "message-menu-save-task", onClick = it)) }

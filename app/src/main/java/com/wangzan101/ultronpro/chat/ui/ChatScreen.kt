@@ -143,6 +143,10 @@ fun ChatScreen(
     openDeskRun: (taskId: String, phase: com.wangzan101.ultronpro.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
     /** In the top right corner ... "Call Settings". */
     openCallSettings: () -> Unit = {},
+    /** Toggle reading every completed answer aloud. */
+    onAutoRead: ((Boolean) -> Unit)? = null,
+    /** Override per-message read-aloud action (defaults to [ChatViewModel.speak]). */
+    onRead: ((String) -> Unit)? = null,
 ) {
     val recommendationStore = recommendations
         ?: (LocalContext.current.applicationContext as? UltronProApp)?.recommendedTasks
@@ -155,6 +159,10 @@ fun ChatScreen(
     }
     val recommendedTasks by recommendedTasksFlow.collectAsState()
     val ui by vm.ui.collectAsState()
+    val canSpeak by vm.canSpeak.collectAsState()
+    val autoRead by vm.autoRead.collectAsState()
+    val reading by vm.reading.collectAsState()
+    val showAutoRead = canSpeak && onAutoRead != null
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
     var deviceBrowserConversation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -388,7 +396,7 @@ fun ChatScreen(
     val c = UltronProTheme.colors
     val haze = remember { HazeState() }
     /** The message you long-pressed; The menu is open (only clears after the closed animations are played). */
-    var menu by remember { mutableStateOf<MessageTarget?>(null) }
+    var menu by remember(ui.conversationId) { mutableStateOf<MessageTarget?>(null) }
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.wangzan101.ultronpro.task.QueuedFollowUp?>(null) }
     /** If you select the "Select Text" option, it switches back to the system's long-press to select; Clear it when switching dialogues. */
     var selecting by remember(ui.conversationId) { mutableStateOf<String?>(null) }
@@ -396,7 +404,7 @@ fun ChatScreen(
     val lift = remember { Animatable(0f) }
     val adaptive = LocalAdaptiveLayout.current
     val screenDocked = LocalOperationScreenDocked.current
-    LaunchedEffect(adaptive) {
+    LaunchedEffect(adaptive, ui.conversationId) {
         menu = null
         lift.snapTo(0f)
     }
@@ -416,17 +424,27 @@ fun ChatScreen(
         }
     }
     /** Hide menu: Play the animation that appears in reverse once, then clear it after playing; [then] Done on the spot. */
-    fun closeMenu(then: () -> Unit = {}) {
+    fun closeMenu(conversationId: String? = ui.conversationId, then: () -> Unit = {}) {
+        val closing = menu
+        if (vm.ui.value.conversationId != conversationId) {
+            if (menu === closing) menu = null
+            return
+        }
         then()
         scope.launch {
             if (reduceMotion) lift.snapTo(0f) else lift.animateTo(0f, tween(MENU_OUT_MS, easing = UltronProMotion.Decelerate))
-            menu = null
+            if (vm.ui.value.conversationId == conversationId && menu === closing) menu = null
         }
     }
     val menuHost = remember(vm, ui.conversationId, selecting) {
-        MessageMenuHost(selecting, vm::quote, open = { menu = it }, quoteSelection = { from, text ->
-            selecting = null
-            vm.addAnnotated(from, text)
+        val hostConversationId = ui.conversationId
+        MessageMenuHost(selecting, vm::quote, open = { target ->
+            if (vm.ui.value.conversationId == hostConversationId) menu = target
+        }, quoteSelection = { from, text ->
+            if (vm.ui.value.conversationId == hostConversationId) {
+                selecting = null
+                vm.addAnnotated(from, text)
+            }
         })
     }
     val menuOpen = menu != null
@@ -523,6 +541,9 @@ fun ChatScreen(
                                 onCallSettings = openCallSettings,
                                 onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                 bare = true,
+                                showAutoRead = showAutoRead,
+                                autoRead = autoRead,
+                                onAutoRead = onAutoRead?.let { toggle -> { toggle(!autoRead) } },
                             )
                         }
                     }
@@ -603,6 +624,32 @@ fun ChatScreen(
         )
 
         val composerBottomDp = with(density) { composerHeight.toDp() }
+        if (reading) {
+            val stopLabel = stringResource(R.string.chat_stop_reading)
+            GlassSurface(
+                haze = haze,
+                shape = TopBarShape,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .behindMenu(menuOpen) { lift.value }
+                    .voiceDim(voiceHolding, reduceMotion)
+                    .padding(bottom = composerBottomDp + 8.dp),
+            ) {
+                Row(
+                    Modifier
+                        .clip(TopBarShape)
+                        .clickable(role = Role.Button, onClickLabel = stopLabel) { vm.stopSpeaking() }
+                        .testTag("chat-stop-reading")
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(UltronProIcons.Stop, stopLabel, Modifier.size(16.dp), tint = c.accent)
+                    Text(stringResource(R.string.voice_playing), style = UltronProType.Caption, color = c.ink, maxLines = 1)
+                    Text(stringResource(R.string.chat_audio_stop), style = UltronProType.Caption, color = c.accent, maxLines = 1)
+                }
+            }
+        }
         ScrollToBottomButton(
             visible = showScrollToBottom,
             onClick = {
@@ -623,7 +670,7 @@ fun ChatScreen(
                 .align(Alignment.BottomCenter)
                 .behindMenu(menuOpen) { lift.value }
                 .voiceDim(voiceHolding, reduceMotion)
-                .padding(bottom = composerBottomDp + 8.dp),
+                .padding(bottom = composerBottomDp + if (reading) 56.dp else 8.dp),
             haze = haze,
             reduceMotion = reduceMotion,
         )
@@ -760,6 +807,7 @@ fun ChatScreen(
         // Long-press the message menu to cover the top: copy plain text; Place the reference above the input box; Select text and press the long press to select the text that switches back to the system;
         // A round that has already been answered can branch out from here
         menu?.let { m ->
+            val menuConversation = ui.conversationId
             fun missingHistoryDetails() = vm.branchCopy.value?.missingHistoryFiles.orEmpty().map { name ->
                 context.getString(R.string.chat_retry_missing, name)
             }
@@ -771,19 +819,20 @@ fun ChatScreen(
             MessageMenu(
                 m, progress = { lift.value },
                 onSaveTask = if (recommendationStore != null && m.from == QuoteMessage.From.You && m.text.isNotBlank()) ({
-                    closeMenu { saveTaskPrompt = m.text }
+                    closeMenu(menuConversation) { saveTaskPrompt = m.text }
                 }) else null,
-                onCopy = { closeMenu { copyMessage(context, m.text) } },
-                onQuote = { closeMenu { menuHost.quote(m.from, m.text) } },
+                onCopy = { closeMenu(menuConversation) { copyMessage(context, m.text) } },
+                onRead = if (canSpeak && m.text.isNotBlank()) ({ closeMenu(menuConversation) { (onRead ?: vm::speak)(m.text) } }) else null,
+                onQuote = { closeMenu(menuConversation) { menuHost.quote(m.from, m.text) } },
                 onSelect = {
-                    closeMenu {
+                    closeMenu(menuConversation) {
                         selecting = m.key
                         Toast.makeText(context, context.getString(R.string.chat_select_hint), Toast.LENGTH_SHORT).show()
                     }
                 },
-                onDismiss = { closeMenu() },
+                onDismiss = { closeMenu(menuConversation) },
                 onBranch = branchTurn?.let { turn -> {
-                    closeMenu {
+                    closeMenu(menuConversation) {
                         scope.launch {
                             val id = vm.branchFrom(turn)
                             val copy = vm.branchCopy.value
@@ -803,7 +852,7 @@ fun ChatScreen(
                     }
                 } },
                 onBranchRetry = retryTurn?.let { turn -> {
-                    closeMenu {
+                    closeMenu(menuConversation) {
                         scope.launch {
                             val result = vm.branchBefore(turn)
                             val missing = missingHistoryDetails()
@@ -832,15 +881,15 @@ fun ChatScreen(
                     }
                 } },
                 onEdit = when {
-                    pending != null && canEdit && editableSteer(pending.text) -> ({ closeMenu {
+                    pending != null && canEdit && editableSteer(pending.text) -> ({ closeMenu(menuConversation) {
                         vm.editSteer(pending.id)?.let { editRequest++ }
                     } })
-                    pending == null && editableUser != null -> ({ closeMenu {
+                    pending == null && editableUser != null -> ({ closeMenu(menuConversation) {
                         if (vm.startEditMessage(editableUser)) editRequest++
                     } })
                     else -> null
                 },
-                onWithdraw = pending?.let { n -> ({ closeMenu { vm.withdrawSteer(n.id) } }) },
+                onWithdraw = pending?.let { n -> ({ closeMenu(menuConversation) { vm.withdrawSteer(n.id) } }) },
             )
         }
     }

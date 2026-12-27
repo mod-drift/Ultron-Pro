@@ -51,6 +51,9 @@ internal fun ChatMoreMenu(
     onExport: (() -> Unit)? = null,
     /** Placed in the shared glass block of the top bar: only the icon is drawn, no background included. */
     bare: Boolean = false,
+    showAutoRead: Boolean = false,
+    autoRead: Boolean = false,
+    onAutoRead: (() -> Unit)? = null,
 ) {
     val c = UltronProTheme.colors
     var open by remember { mutableStateOf(false) }
@@ -71,6 +74,15 @@ internal fun ChatMoreMenu(
             MenuRow(R.string.voicecall_records, UltronProIcons.Clock, "chat-menu-records") { open = false; onRecords() }
             MenuRow(R.string.chat_menu_tasks, UltronProIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
             MenuRow(R.string.voicecall_settings, UltronProIcons.Wave, "chat-menu-call-settings") { open = false; onCallSettings() }
+            if (showAutoRead && onAutoRead != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.voice_auto_read)) },
+                    leadingIcon = { Icon(if (autoRead) UltronProIcons.Sound else UltronProIcons.Mute, null, Modifier.size(18.dp)) },
+                    trailingIcon = if (autoRead) ({ Icon(UltronProIcons.Check, null, Modifier.size(16.dp)) }) else null,
+                    onClick = { open = false; onAutoRead() },
+                    modifier = Modifier.testTag("chat-menu-auto-read"),
+                )
+            }
             onExport?.let { export -> MenuRow(R.string.export_conversation, UltronProIcons.Share, "chat-menu-export") { open = false; export() } }
         }
     }

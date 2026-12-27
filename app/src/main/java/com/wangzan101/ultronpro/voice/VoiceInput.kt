@@ -38,24 +38,57 @@ class VoiceInput(
     private val settings: SpeechSettings,
     private val providers: ProviderStore,
     private val transcriber: (Provider) -> Transcriber = { p -> Transcriber(ProviderStore.modelHttp, providers.clientHeaders(p)) },
-    private val voiceModels: VoiceModelEnvironment = VoiceModelEnvironment.get(context),
+    private val voiceModels: VoiceModelEnvironment? = null,
     private val systemCapability: () -> SystemCapability = {
         SystemSpeech.capability(context, settings.systemSilent.value)
     },
     private val systemCompatibility: () -> Boolean = { SystemSpeech.serviceCompatibility() },
     /** "Automatic" will fall back to which installed voice package (select according to the recognition language) when the built-in recognition of the mobile phone cannot be used; if not, it will be null. */
-    private val autoPack: (speechTag: String?) -> String? = { tag -> OnDeviceAuto.installedPack(voiceModels, tag) },
-    /** The language used when recognizing the language is not specified: and the App interface language. */
-    private val appSpeechTag: () -> String = { SystemSpeech.speechTag(AppLanguage.current(context)) },
+    private val autoPack: ((speechTag: String?) -> String?)? = null,
+    /** The language used when recognizing the language is not specified: follows the device spoken language independently of the English-only UI. */
+    private val appSpeechTag: () -> String = { SystemSpeech.speechTag(AppLanguage.System, AppLanguage.deviceLocale()) },
+    private val voiceModelsProvider: () -> VoiceModelEnvironment = { voiceModels ?: VoiceModelEnvironment.get(context.applicationContext) },
 ) : VoiceSource {
     private val context = context.applicationContext
 
+    @Volatile
+    private var resolvedVoiceModels: VoiceModelEnvironment? = voiceModels
+
+    private fun resolveVoiceModels(): VoiceModelEnvironment =
+        resolvedVoiceModels ?: synchronized(this) {
+            resolvedVoiceModels ?: voiceModelsProvider().also { resolvedVoiceModels = it }
+        }
+
     /** The interface first asks if it can be used and which one is used (the small label on the top of the card). */
     override fun spec(): SpeechEngineSpec {
-        if (!voiceModels.stt.migrated) return legacySpec()
+        val models = try {
+            resolveVoiceModels()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            return SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
+        }
+        val migrated = try {
+            models.stt.migrated
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            return SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
+        }
+        if (!migrated) {
+            return try {
+                legacySpec()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
+            }
+        }
         return try {
-            migratedSpec(appSpeechTag)
-        } catch (error: VoiceModelError) {
+            migratedSpec(models, appSpeechTag)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
             SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
         }
     }
@@ -75,37 +108,58 @@ class VoiceInput(
         SpeechResolver.resolve(settings.choice.value, systemCapability(), providers.providers.value)
 
     /** [speechTag] Only select it when you want to select the voice package in "Automatic" (you need to touch the system to select the interface language). */
-    private fun migratedSpec(speechTag: () -> String?): SpeechEngineSpec {
-        if (voiceModels.stt.catalog.state.value.error != null) {
+    private fun migratedSpec(models: VoiceModelEnvironment, speechTag: () -> String?): SpeechEngineSpec {
+        if (models.stt.catalog.state.value.error != null) {
             throw VoiceModelError.IncompleteConfig("Voice catalog is not readable")
         }
-        return when (val selection = voiceModels.stt.current()) {
+        return when (val selection = models.stt.current()) {
             SttSelection.Auto -> {
                 val system = systemCapability()
                 // Don’t look at the voice package when the built-in recognition is available: don’t let “automatic” quietly switch to the offline model
-                val pack = if (system.usable) null else autoPack(speechTag())
+                val pack = if (system.usable) null else {
+                    val tag = speechTag()
+                    if (autoPack != null) autoPack.invoke(tag)
+                    else runCatching { OnDeviceAuto.installedPack(models, tag) }.getOrNull()
+                }
                 SpeechResolver.resolve(SpeechChoice.Auto, system, emptyList(), pack)
             }
             SttSelection.Off -> SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.Off)
             is SttSelection.Model -> if (selection.ref == SttSelectionController.SYSTEM_STT_REF) {
                 SpeechResolver.resolve(SpeechChoice.System, systemCapability(), emptyList())
             } else {
-                voiceModels.stt.spec(selection.ref)
+                models.stt.spec(selection.ref)
             }
         }
     }
 
     /**
-     * Open a session and press the time call (it must be on the main thread). [language] is the recognition language (BCP-47); null is the App interface language (self-built streaming recognition does not look at it, and uses the language set by the service itself).
+     * Open a session and press the time call (it must be on the main thread). [language] is the recognition language (BCP-47); null uses the spoken/device language (self-built streaming recognition uses the language set by the service itself).
      * When there is no recording permission and the engine cannot be used, only one Failed session will be sent, and the interface will be processed in the same way.
      */
-    override fun start(language: String?): SpeechSession =
-        if (voiceModels.stt.migrated) startMigrated(language) else startLegacy(language)
+    override fun start(language: String?): SpeechSession {
+        val models = try {
+            resolveVoiceModels()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            onDeviceWhy(error)?.let { return FailedSession(SpeechFailure.Unavailable(it)) }
+            return FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
+        }
+        val migrated = try {
+            models.stt.migrated
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            onDeviceWhy(error)?.let { return FailedSession(SpeechFailure.Unavailable(it)) }
+            return FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
+        }
+        return if (migrated) startMigrated(models, language) else startLegacy(language)
+    }
 
-    private fun startMigrated(language: String?): SpeechSession {
+    private fun startMigrated(models: VoiceModelEnvironment, language: String?): SpeechSession {
         val tag by lazy { language ?: appSpeechTag() }
         val spec = try {
-            migratedSpec { tag }
+            migratedSpec(models) { tag }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -116,7 +170,14 @@ class VoiceInput(
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return FailedSession(SpeechFailure.NoPermission)
         }
-        val selection = voiceModels.stt.current()
+        val selection = try {
+            models.stt.current()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            onDeviceWhy(error)?.let { return FailedSession(SpeechFailure.Unavailable(it)) }
+            return FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
+        }
         val ref = when (selection) {
             // When automatically returning to the voice package, use spec to select the one (selected with the same recognition language), otherwise it will be recognized by the mobile phone itself.
             SttSelection.Auto -> (spec as? SpeechEngineSpec.OnDevice)?.let { OnDeviceCatalog.ref(it.packId) }
@@ -138,8 +199,8 @@ class VoiceInput(
         }
         return try {
             // Automatically does not require a backup chain: it chooses between its own recognition and voice packets
-            val backups = if (selection == SttSelection.Auto) emptyList() else voiceModels.stt.backupsFor(ref)
-            voiceModels.stt.start(context, ref, tag, hooks, backups)
+            val backups = if (selection == SttSelection.Auto) emptyList() else models.stt.backupsFor(ref)
+            models.stt.start(context, ref, tag, hooks, backups)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -148,13 +209,14 @@ class VoiceInput(
     }
 
     private fun startLegacy(language: String?): SpeechSession {
+        return try {
         val spec = legacySpec()
         if (spec is SpeechEngineSpec.Unavailable) return FailedSession(SpeechFailure.Unavailable(spec.why))
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return FailedSession(SpeechFailure.NoPermission)
         }
-        val tag = language ?: SystemSpeech.speechTag(AppLanguage.current(context))
-        return when (spec) {
+        val tag = language ?: appSpeechTag()
+        when (spec) {
             is SpeechEngineSpec.Doubao -> {
                 val credentials = settings.doubaoCredentials()
                     ?: return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.DoubaoNotConfigured))
@@ -199,5 +261,11 @@ class VoiceInput(
             is SpeechEngineSpec.Vendor, is SpeechEngineSpec.OnDevice ->
                 FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemGone))
         }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        onDeviceWhy(error)?.let { return FailedSession(SpeechFailure.Unavailable(it)) }
+        FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
+    }
     }
 }

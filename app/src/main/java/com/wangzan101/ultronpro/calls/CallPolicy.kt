@@ -194,8 +194,15 @@ internal object CallPolicy {
     }
 
     internal fun isChineseLanguage(languageTag: String?): Boolean {
-        if (languageTag.isNullOrBlank()) return true
+        if (languageTag.isNullOrBlank()) return false
         return java.util.Locale.forLanguageTag(languageTag).language.equals("zh", ignoreCase = true)
+    }
+
+    /** Whether call personas apply: English, Chinese, and missing/unknown tags (safe English fallback). */
+    internal fun supportsPersona(languageTag: String?): Boolean {
+        if (languageTag.isNullOrBlank()) return true
+        val lang = java.util.Locale.forLanguageTag(languageTag).language.lowercase(java.util.Locale.ROOT)
+        return lang.isEmpty() || lang == "und" || lang == "en" || lang == "zh"
     }
 
     private fun displayLanguage(languageTag: String?): String {

@@ -45,6 +45,17 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         private const val PREFS = "app_language"
         private const val KEY_TAG = "tag"
         private const val KEY_PROMPTED = "language_prompted"
+        private const val UI_TAG = "en"
+
+        /** UI languages supported by this build. Spoken and voice-recognition languages remain separate. */
+        val uiEntries: List<AppLanguage> = listOf(English)
+
+        private val uiLocaleList: LocaleList by lazy { LocaleList.forLanguageTags(UI_TAG) }
+
+        /** Device locale independent of the English-only app UI override, used for voice/spoken-language defaults. */
+        fun deviceLocale(): Locale =
+            runCatching { Resources.getSystem().configuration.locales.takeUnless { it.isEmpty }?.get(0) }.getOrNull()
+                ?: Locale.getDefault()
 
         /** Whether the initial/update language selection prompt has been shown to the user. */
         fun hasPrompted(context: Context): Boolean =
@@ -55,36 +66,17 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPTED, true).apply()
         }
 
-        /** The selected language for Android 12 and earlier; null means follow the system. Read once in the process and update when changing. */
-        @Volatile
-        private var legacyTag: String? = null
-        @Volatile
-        private var legacyLoaded = false
-
-        /** Resources created in Android 12 and earlier according to the selected language will be changed according to the language. */
+        /** Cached English-configured Resources for non-Activity lookups. */
         @Volatile
         private var cached: Pair<String, Resources>? = null
 
         private val systemManaged get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-        fun current(context: Context): AppLanguage = fromTag(
-            if (systemManaged) {
-                context.getSystemService(LocaleManager::class.java).applicationLocales.takeUnless { it.isEmpty }?.get(0)?.toLanguageTag()
-            } else {
-                legacy(context)
-            },
-        )
+        /** Current UI language. This build exposes an English-only UI regardless of device locale. */
+        fun current(context: Context): AppLanguage = English
 
-        /**
-         * Actual language in effect: The selected language is returned directly; when following the system, it is mapped to a supported item according to the current language of the system.
-         * (Chinese is divided into simplified and traditional according to the writing system, and English is not supported). Used to write parking instructions, language commands, etc. on the interface.
-         * Determine the language label, and do not get the place where the user explicitly selects it, so as to avoid treating "following the system" as Chinese.
-         */
-        fun resolved(context: Context): AppLanguage {
-            val cur = current(context)
-            if (cur != System) return cur
-            return fromTag(Locale.getDefault().toLanguageTag())
-        }
+        /** Effective UI language. Always English in this build; use [spokenTag] with [deviceLocale] for voice. */
+        fun resolved(context: Context): AppLanguage = English
 
         /**
          * Language tags for "speaking" scenarios such as phone calls and voice briefings: tags for the selected language when selecting a language;
@@ -121,72 +113,55 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             else -> language
         }
 
-        /** Change the language and rebuild the interface. Hand it over to the system starting from Android 13 (the system rebuilds itself); previously recorded locally, rebuild the interface where [context] is located. */
+        /** Keep the app UI in English; any legacy or unsupported selection falls back to [English]. */
         fun set(context: Context, language: AppLanguage) {
             markPrompted(context)
+            val uiLanguage = English
             if (systemManaged) {
-                context.getSystemService(LocaleManager::class.java).applicationLocales =
-                    language.tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()
+                context.getSystemService(LocaleManager::class.java)?.applicationLocales = uiLocaleList
                 return
             }
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TAG, language.tag).commit()
-            legacyTag = language.tag
-            legacyLoaded = true
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TAG, uiLanguage.tag).commit()
             cached = null
             applyDefaultLocale(context)
             context.activity()?.recreate()
         }
 
-        /** When restoring the backup, write the language tags in the backup back to the system (Android 13+) or clear the memory cache so that the old configuration can be reread at next startup. */
+        /** When restoring a backup, normalize the app UI language back to English. */
         fun restoreTag(context: Context, tag: String?) {
             if (systemManaged) {
-                context.getSystemService(LocaleManager::class.java).applicationLocales =
-                    tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()
+                context.getSystemService(LocaleManager::class.java)?.applicationLocales = uiLocaleList
                 return
             }
-            legacyLoaded = false
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TAG, UI_TAG).commit()
             cached = null
         }
 
-        /** Adjust when app starts: When selecting a language in Android 12 and before, change the default Locale of the process (date and number format) to it. */
+        /** Ensure the Android 13+ per-app UI locale stays English without overwriting the device's spoken locale. */
         fun applyDefaultLocale(context: Context) {
-            if (systemManaged) return
-            val locales = legacyLocales(context) ?: Resources.getSystem().configuration.locales
-            Locale.setDefault(locales[0])
+            if (systemManaged) {
+                val manager = context.getSystemService(LocaleManager::class.java) ?: return
+                if (manager.applicationLocales.toLanguageTags() != UI_TAG) {
+                    manager.applicationLocales = uiLocaleList
+                }
+                return
+            }
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TAG, UI_TAG).apply()
+            cached = null
         }
 
-        /** Apply App language Context: Used in Activity's attachBaseContext and non-Activity interfaces. Returns as is since Android 13. */
+        /** Wrap Activity and overlay contexts so UI strings always render in English regardless of device locale. */
         fun wrap(base: Context): Context {
-            val locales = legacyLocales(base) ?: return base
-            return base.createConfigurationContext(Configuration().apply { setLocales(locales) })
+            val config = Configuration(base.resources.configuration).apply { setLocales(uiLocaleList) }
+            return base.createConfigurationContext(config)
         }
 
-        /**
-         * Resources for fetching text outside the interface: Follow the App language. Starting from Android 13, another copy will be created according to the application language recorded by the system.
-         * Application resources are not used directly: when the process is not started normally by the system according to the App (such as test startup), the resources are still the system language.
-         */
+        /** Return English-configured resources for text lookups outside an Activity. */
         fun resources(app: Context): Resources {
-            val tag = if (systemManaged) {
-                app.getSystemService(LocaleManager::class.java).applicationLocales.takeUnless { it.isEmpty }?.toLanguageTags()
-            } else {
-                legacy(app)
-            }
-            if (tag == null) return app.resources
-            cached?.takeIf { it.first == tag }?.let { return it.second }
-            val r = app.createConfigurationContext(Configuration().apply { setLocales(LocaleList.forLanguageTags(tag)) }).resources
-            cached = tag to r
+            cached?.takeIf { it.first == UI_TAG }?.let { return it.second }
+            val r = app.createConfigurationContext(Configuration(app.resources.configuration).apply { setLocales(uiLocaleList) }).resources
+            cached = UI_TAG to r
             return r
-        }
-
-        private fun legacyLocales(context: Context): LocaleList? =
-            if (systemManaged) null else legacy(context)?.let(LocaleList::forLanguageTags)
-
-        private fun legacy(context: Context): String? {
-            if (!legacyLoaded) {
-                legacyTag = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TAG, null)
-                legacyLoaded = true
-            }
-            return legacyTag
         }
 
         private fun Context.activity(): Activity? {

@@ -460,7 +460,7 @@ class CallRuntime(internal val app: UltronProApp) {
      * The language used for this call: The same as the App interface language (the opening remarks and goodbyes are based on the resources of the interface language, and the prompts and summaries must also be the same).
      * Use the system's current language when following the system (rather than mapping to the 15 languages with interfaces), see [AppLanguage.spokenTag].
      */
-    internal fun callLanguageTag(): String = AppLanguage.spokenTag(AppLanguage.current(app))
+    internal fun callLanguageTag(): String = AppLanguage.spokenTag(AppLanguage.System, AppLanguage.deviceLocale())
 
     internal class Work(
         val direction: CallDirection,

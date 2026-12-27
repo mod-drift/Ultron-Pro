@@ -105,8 +105,10 @@ import com.wangzan101.ultronpro.voice.HoldToTalk
 import com.wangzan101.ultronpro.voice.SpeechEngineSpec
 import com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment
 import com.wangzan101.ultronpro.voice.ondevice.OnDeviceSttException
+import com.wangzan101.ultronpro.voice.SpeechEvent
 import com.wangzan101.ultronpro.voice.SpeechFailure
 import com.wangzan101.ultronpro.voice.VoiceSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -296,18 +298,35 @@ internal object VoiceCopy {
  * The interface status of speaking when the input field is pressed once: whether the finger is still pressed ([holding]), the engine label on the card, the pop-up layer and the light prompt.
  * Opening a session, transferring events, and finishing are all left to [hold].
  */
+internal fun safeVoiceSpec(voice: VoiceSource?): SpeechEngineSpec {
+    if (voice == null) return SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.Off)
+    return try {
+        voice.spec()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.ProviderGone)
+    }
+}
+
 @Stable
-internal class VoiceHold(private val voice: VoiceSource, private val scope: CoroutineScope) {
+internal class VoiceHold(
+    private val voice: VoiceSource,
+    private val scope: CoroutineScope,
+    clock: () -> Long = SystemClock::elapsedRealtime,
+) {
     // "Too short" is less than half a second when you press your finger: HOLD_MS has been pressed when you start listening, and the state machine only counts the remaining ones.
-    val hold = HoldToTalk(clock = SystemClock::elapsedRealtime, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
+    val hold = HoldToTalk(clock = clock, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
+
+    private fun safeSpec(): SpeechEngineSpec = safeVoiceSpec(voice)
 
     /** The engine is currently unavailable (the identification service is not responding/no service provider is configured). The gesture enters the voice process as usual (begin to play the explanation page). This only determines whether clicking on the microphone prompts or directly plays the explanation. */
-    internal val engineUsable: Boolean get() = voice.spec() !is SpeechEngineSpec.Unavailable
+    internal val engineUsable: Boolean get() = safeSpec() !is SpeechEngineSpec.Unavailable
 
     /** The engine is not available when clicking the microphone: the "Voice input is not yet available" explanation page pops up (reason + go to the engine selection path). If the function is not available, don't pretend to be dead. */
     fun explainUnavailable() {
         toast = null
-        (voice.spec() as? SpeechEngineSpec.Unavailable)?.let { sheet = VoiceSheet.Unavailable(it.why) }
+        (safeSpec() as? SpeechEngineSpec.Unavailable)?.let { sheet = VoiceSheet.Unavailable(it.why) }
     }
 
     /** After long pressing to start, your finger has not left. */
@@ -339,19 +358,61 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
         if (holding) return
         toast = null
         hold.reset()
-        val spec = voice.spec()
+        val spec = safeSpec()
         if (spec is SpeechEngineSpec.Unavailable) {
             sheet = VoiceSheet.Unavailable(spec.why)
             return
         }
         if (!ensureMic()) return
         haptic()
-        val session = voice.start()
+        val session = try {
+            voice.start()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            holding = false
+            collector?.cancel()
+            collector = null
+            hold.dispose()
+            toast = VoiceCopy.failure(SpeechFailure.Provider(VoiceModelError.from(error)))
+            return
+        }
         engine = VoiceCopy.engine(spec)
-        hold.press(session)
-        holding = true
-        collector?.cancel()
-        collector = scope.launch { session.events.collect { hold.onEvent(it) } }
+        var pressed = false
+        try {
+            hold.press(session)
+            pressed = true
+            holding = true
+            collector?.cancel()
+            collector = scope.launch {
+                val thisJob = coroutineContext[Job]
+                try {
+                    session.events.collect { hold.onEvent(it) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    holding = false
+                    runCatching { session.cancel() }
+                    hold.onEvent(SpeechEvent.Failed(SpeechFailure.Provider(VoiceModelError.from(error))))
+                } finally {
+                    if (collector === thisJob) collector = null
+                }
+            }
+        } catch (error: CancellationException) {
+            holding = false
+            collector?.cancel()
+            collector = null
+            if (!pressed) runCatching { session.cancel() }
+            hold.dispose()
+            throw error
+        } catch (error: Exception) {
+            holding = false
+            collector?.cancel()
+            collector = null
+            if (!pressed) runCatching { session.cancel() }
+            hold.dispose()
+            toast = VoiceCopy.failure(SpeechFailure.Provider(VoiceModelError.from(error)))
+        }
     }
 
     /** The finger moved to [finger] in the root layout, which is higher than where it was pressed [upPx]: Calculate the landing point and tell the state machine. */
@@ -386,7 +447,7 @@ private val IdleState = MutableStateFlow<HoldToTalk.State>(HoldToTalk.State.Idle
 @Composable
 internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, onSend: ((String) -> Unit)? = null): VoiceHold? {
     val off = remember(voice) {
-        val spec = voice?.spec()
+        val spec = safeVoiceSpec(voice)
         voice == null || (spec is SpeechEngineSpec.Unavailable && spec.why == SpeechEngineSpec.Why.Off)
     }
     val scope = rememberCoroutineScope()
@@ -756,8 +817,13 @@ internal fun VoiceSheetHost(
     val c = UltronProTheme.colors
     val context = LocalContext.current
     val packsHere = remember(sheet) {
-        (sheet as? VoiceSheet.Unavailable)?.let { VoiceCopy.offersVoicePacks(it.why) } == true &&
-            (voicePacksAvailable?.invoke() ?: VoiceModelEnvironment.get(context).hasRunnableVoicePacks())
+        (sheet as? VoiceSheet.Unavailable)?.let { VoiceCopy.offersVoicePacks(it.why) } == true && try {
+            voicePacksAvailable?.invoke() ?: VoiceModelEnvironment.get(context).hasRunnableVoicePacks()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
     }
     // The voice package is missing: the main button is to download; if there is no other engine, add one below
     val packFirst = packsHere && (sheet as VoiceSheet.Unavailable).why == SpeechEngineSpec.Why.VoicePackMissing
